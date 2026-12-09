@@ -1,5 +1,5 @@
 {
-  "versionCode": 6,
-  "versionName": "1.5",
-  "notes": "• Flüssige Seitenleiste\n• Kamera ganz abschaltbar\n• Update-Popup repariert"
+  "versionCode": 7,
+  "versionName": "1.6",
+  "notes": "• Deutlich flüssiger\n• Wetter-Ansicht ohne Ruckeln\n• Kamera arbeitet im Hintergrund sparsamer"
 }

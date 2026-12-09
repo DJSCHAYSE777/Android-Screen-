@@ -78,7 +78,8 @@
     list.forEach(function (a) {
       if (a.pkg === 'de.maxmakes.hub') return;
       var b = document.createElement('button'); b.className = 'app';
-      b.innerHTML = '<div class="icon" style="background-image:url(' + a.icon + ')"></div><div class="label"></div>';
+      b.innerHTML = '<div class="icon"></div><div class="label"></div>';
+      (function (ic) { tone(a.icon, 96, function (t) { ic.style.backgroundImage = 'url(' + t + ')'; }, true); })(b.firstChild);
       b.lastChild.textContent = a.label;
       b.addEventListener('click', function () { closeSheets(); call('launch', a.pkg); });
       frag.appendChild(b);
@@ -132,10 +133,10 @@
       '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset' +
       '&timezone=Europe%2FBerlin&forecast_days=7')
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (j && j.current) { WX = j; wxTile(); if (openId === 'wx') wxRender(false); } })
+      .then(function (j) { if (j && j.current) { WX = j; wxTile(); wxRender(); } })
       .catch(function () {});
   }
-  window.__setWx = function (j) { WX = j; wxTile(); };
+  window.__setWx = function (j) { WX = j; wxTile(); wxRender(); };
   function wxTile() {
     var c = WX.current, d = WX.daily;
     $('wtIco').innerHTML = wIcon(c.weather_code, !c.is_day);
@@ -166,27 +167,31 @@
     var lo = Math.min.apply(null, d.temperature_2m_min), hi = Math.max.apply(null, d.temperature_2m_max), span = Math.max(1, hi - lo), dh = '';
     for (i = 0; i < d.time.length; i++) {
       var dt = new Date(d.time[i] + 'T12:00:00'), a = (d.temperature_2m_min[i] - lo) / span, b = (d.temperature_2m_max[i] - lo) / span;
-      dh += '<div class="day" style="animation-delay:' + (animate ? 140 + i * 55 : 0) + 'ms"><div class="day-n">' + (i === 0 ? 'Heute' : WD[dt.getDay()]) + '</div>' +
+      dh += '<div class="day"><div class="day-n">' + (i === 0 ? 'Heute' : WD[dt.getDay()]) + '</div>' +
         wIcon(d.weather_code[i], false) + '<div class="day-p">' + (d.precipitation_probability_max[i] >= 20 ? d.precipitation_probability_max[i] + ' %' : '') + '</div>' +
         '<div class="day-lo">' + Math.round(d.temperature_2m_min[i]) + '°</div>' +
-        '<div class="range"><div class="range-f" style="left:' + (a * 100).toFixed(1) + '%;width:' + ((b - a) * 100).toFixed(1) + '%;animation-delay:' + (animate ? 300 + i * 55 : 0) + 'ms"></div></div>' +
+        '<div class="range"><div class="range-f" style="left:' + (a * 100).toFixed(1) + '%;width:' + ((b - a) * 100).toFixed(1) + '%;-webkit-animation-delay:' + (i * 45) + 'ms;animation-delay:' + (i * 45) + 'ms"></div></div>' +
         '<div class="day-hi">' + Math.round(d.temperature_2m_max[i]) + '°</div></div>';
     }
     $('wxDays').innerHTML = dh;
-    $('wx').className = 'sheet open wx' + (animate ? ' enter' : '');
+    wxBuilt = true;
   }
+  var wxBuilt = false;
+  // Kachel wächst zur Wetter-Ansicht (nur transform/opacity → GPU), Inhalt ist schon fertig gebaut
   function openWx() {
     var tile = $('wtile'), sh = $('wx');
+    if (!wxBuilt) wxRender();
     openId = 'wx';
-    wxRender(true);
+    sh.className = 'sheet wx open';
     if (sh.animate) {
       var a = tile.getBoundingClientRect(), b = sh.getBoundingClientRect();
-      sh.animate([
-        { transform: 'translate(' + (a.left - b.left) + 'px,' + (a.top - b.top) + 'px) scale(' + (a.width / b.width) + ',' + (a.height / b.height) + ')', opacity: 0.4 },
-        { transform: 'translate(0,0) scale(1,1)', opacity: 1 }
-      ], { duration: 520, easing: 'cubic-bezier(.2,.85,.25,1)' });
       sh.style.transformOrigin = '0 0';
+      sh.animate([
+        { transform: 'translate(' + Math.round(a.left - b.left) + 'px,' + Math.round(a.top - b.top) + 'px) scale(' + (a.width / b.width).toFixed(3) + ',' + (a.height / b.height).toFixed(3) + ')', opacity: 0 },
+        { transform: 'translate(0px,0px) scale(1,1)', opacity: 1 }
+      ], { duration: 460, easing: 'cubic-bezier(.2,.85,.25,1)' });
     }
+    setTimeout(function () { if (openId === 'wx') sh.className = 'sheet wx open enter'; }, 260);
     if (!WX) weather();
   }
 
@@ -195,6 +200,26 @@
   var PLAY = '<path d="M8 5.3v13.4c0 .5.6.9 1 .6l10.4-6.7a.7.7 0 0 0 0-1.2L9 4.7c-.4-.3-1 0-1 .6z"/>';
   var PAUSE = '<rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/>';
   var SRC = { 'com.spotify.music': 'Spotify', 'org.videolan.vlc': 'VLC' };
+  // Bild einmalig monochrom-beige einfärben (statt teurer CSS-Filter bei jedem Frame)
+  function tone(url, size, cb, png) {
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var w = Math.min(size, img.width || size), h = Math.round(w * (img.height || size) / (img.width || size));
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
+        var x = c.getContext('2d'); x.drawImage(img, 0, 0, w, h);
+        var d = x.getImageData(0, 0, w, h), p = d.data;
+        for (var i = 0; i < p.length; i += 4) {
+          var l = p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11;
+          p[i] = Math.min(255, l * 0.96 + 18); p[i + 1] = Math.min(255, l * 0.9 + 14); p[i + 2] = Math.min(255, l * 0.78 + 8);
+        }
+        x.putImageData(d, 0, 0);
+        cb(png ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.88));
+      } catch (e) { cb(url); }
+    };
+    img.onerror = function () { cb(url); };
+    img.src = url;
+  }
   function fmt(ms) { ms = Math.max(0, ms | 0); var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + pad(s % 60); }
 
   function media() {
@@ -217,7 +242,7 @@
     if (m.artKey !== lastArtKey) {
       lastArtKey = m.artKey;
       var url = m.artKey ? call('art') : '', a = $('art'), sa = $('sideArt');
-      if (url) { a.className = 'art'; sa.className = 'side-art'; a.style.backgroundImage = sa.style.backgroundImage = 'url(' + url + ')'; }
+      if (url) tone(url, 300, function (t) { a.className = 'art'; sa.className = 'side-art'; a.style.backgroundImage = sa.style.backgroundImage = 'url(' + t + ')'; });
       else { a.className = 'art empty'; sa.className = 'side-art empty'; a.style.backgroundImage = sa.style.backgroundImage = ''; }
     }
     miniLogic(p);
