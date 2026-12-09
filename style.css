@@ -114,3 +114,33 @@ svg { fill: currentColor; stroke: currentColor; stroke-width: 0; }
 .toast { position: fixed; left: 50%; top: 4vh; transform: translate(-50%, -16vh); background: rgba(40,40,46,.96); padding: 1.8vh 3.4vh;
   border-radius: 3vh; font-size: 2.5vh; font-weight: 500; z-index: 40; transition: transform .35s cubic-bezier(.2,.8,.2,1); }
 .toast.show { transform: translate(-50%, 0); }
+
+/* Einstellungen */
+.set-body { flex: 1; display: flex; margin-top: 4vh; min-height: 0; }
+.set-nav { width: 22%; display: flex; flex-direction: column; }
+.nav { text-align: left; font-size: 2.8vh; font-weight: 600; padding: 1.8vh 2.4vh; border-radius: 2.4vh; margin-bottom: 1vh; color: rgba(255,255,255,.6); }
+.nav.on { background: rgba(255,255,255,.12); color: #fff; }
+.set-panes { flex: 1; margin-left: 4vw; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.pane { display: none; }
+.pane.on { display: block; }
+.group { background: rgba(255,255,255,.08); border-radius: 2.6vh; margin-bottom: 3vh; overflow: hidden; }
+.row { display: flex; justify-content: space-between; align-items: center; padding: 2vh 2.8vh; font-size: 2.6vh; border-bottom: 1px solid rgba(255,255,255,.07); }
+.row:last-child { border-bottom: 0; }
+.row b { font-weight: 600; color: rgba(255,255,255,.75); text-align: right; max-width: 60%; }
+.row small { color: rgba(255,255,255,.45); font-size: 2.1vh; margin-left: 1vh; }
+.row.head { font-size: 2.1vh; color: rgba(255,255,255,.45); text-transform: uppercase; letter-spacing: .06em; padding-bottom: 1vh; }
+.notes { font-size: 2.4vh; line-height: 1.45; color: rgba(255,255,255,.7); white-space: pre-line; margin: -1vh 0 3vh 1vh; }
+.btns { display: flex; flex-wrap: wrap; margin-bottom: 3vh; }
+.btn { font-size: 2.5vh; font-weight: 600; padding: 1.6vh 3vh; border-radius: 3vh; background: rgba(255,255,255,.12); margin: 0 1.6vh 1.6vh 0; }
+.btn.primary { background: #0a84ff; }
+.btn:active, .nav:active { transform: scale(.96); }
+.switch { width: 8vh; height: 4.6vh; border-radius: 2.3vh; background: rgba(255,255,255,.2); position: relative; transition: background .2s; }
+.switch i { position: absolute; left: .5vh; top: .5vh; width: 3.6vh; height: 3.6vh; border-radius: 50%; background: #fff; transition: transform .2s; }
+.switch.on { background: #30d158; }
+.switch.on i { transform: translateX(3.4vh); }
+.seg { display: flex; background: rgba(255,255,255,.1); border-radius: 2vh; padding: .5vh; }
+.seg button { font-size: 2.2vh; font-weight: 600; padding: 1vh 2vh; border-radius: 1.6vh; color: rgba(255,255,255,.7); }
+.seg button.on { background: rgba(255,255,255,.22); color: #fff; }
+.keytest { text-align: center; padding: 4vh 0; }
+.keybig { font-size: 6vh; font-weight: 700; letter-spacing: -0.02em; }
+.keysub { font-size: 2.3vh; color: rgba(255,255,255,.5); margin-top: 1vh; }

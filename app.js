@@ -26,7 +26,9 @@
     { id: 'apps', label: 'Apps', action: 'drawer', bg: 'linear-gradient(160deg,#636370,#3a3a44)',
       svg: '<svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.2"/><circle cx="12" cy="6" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="6" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="18" cy="12" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="12" cy="18" r="2.2"/><circle cx="18" cy="18" r="2.2"/></svg>' },
     { id: 'cc', label: 'Steuerung', action: 'cc', bg: 'linear-gradient(160deg,#8e8e98,#55555f)',
-      svg: '<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" fill="none" stroke-width="2" stroke-linecap="round"/><circle cx="15" cy="7" r="2.4" fill="none" stroke-width="2"/><circle cx="9" cy="17" r="2.4" fill="none" stroke-width="2"/></svg>' }
+      svg: '<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" fill="none" stroke-width="2" stroke-linecap="round"/><circle cx="15" cy="7" r="2.4" fill="none" stroke-width="2"/><circle cx="9" cy="17" r="2.4" fill="none" stroke-width="2"/></svg>' },
+    { id: 'set', label: 'Einstellungen', action: 'set', bg: 'linear-gradient(160deg,#7d7d87,#46464f)',
+      svg: '<svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.4 5-.1-3 2-1.6-2-3.4-2.4.9a8 8 0 0 0-2.6-1.5L14.9 2h-4l-.4 2.9a8 8 0 0 0-2.6 1.5l-2.4-.9-2 3.4 2 1.6a8 8 0 0 0 0 3l-2 1.6 2 3.4 2.4-.9c.8.6 1.6 1.1 2.6 1.5l.4 2.9h4l.4-2.9c1-.4 1.8-.9 2.6-1.5l2.4.9 2-3.4z"/></svg>' }
   ];
   var appList = [];
 
@@ -38,6 +40,7 @@
       b.addEventListener('click', function () {
         if (it.action === 'drawer') return openSheet('drawer');
         if (it.action === 'cc') return openSheet('cc');
+        if (it.action === 'set') return openSheet('set');
         launchFirst(it.pkgs, it.label);
       });
       d.appendChild(b);
@@ -160,9 +163,10 @@
   function openSheet(id) {
     if (id === 'drawer') loadApps();
     if (id === 'cc') syncSliders();
+    if (id === 'set') { updRender(); updTimer = setInterval(updRender, 1000); devRender(); }
     $(id).className += ' open';
   }
-  function closeSheets() { ['drawer', 'cc'].forEach(function (id) { $(id).className = $(id).className.replace(' open', ''); }); }
+  function closeSheets() { clearInterval(updTimer); ['drawer', 'cc', 'set'].forEach(function (id) { $(id).className = $(id).className.replace(' open', ''); }); }
   window.hubBack = function () { closeSheets(); wake(); };
 
   // ---------- Schieberegler (Apple-Stil, vertikal ziehen) ----------
@@ -186,7 +190,75 @@
   function syncSliders() { syncVol(); syncBri(); }
 
   // ---------- Standby ----------
-  var idle = 0, IDLE_MIN = 3;
+  var idle = 0, IDLE_MIN = store('idleMin', 3);
+  function store(k, def) { try { var v = localStorage.getItem('hub.' + k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } }
+  function save(k, v) { try { localStorage.setItem('hub.' + k, JSON.stringify(v)); } catch (e) {} }
+
+  // ---------- Einstellungen ----------
+  var updTimer = null;
+  var STATES = { idle: 'Noch nicht geprüft', checking: 'Prüfe …', uptodate: 'Aktuell', available: 'Update verfügbar',
+    downloading: 'Lädt herunter …', installing: 'Bitte „Installieren“ tippen', error: 'Fehler', permission: 'Erlaubnis nötig – „Zulassen“ aktivieren, dann nochmal' };
+  function ago(t) {
+    if (!t) return 'nie';
+    var m = Math.round((Date.now() - t) / 60000);
+    return m < 1 ? 'gerade eben' : m < 60 ? 'vor ' + m + ' Min' : 'vor ' + Math.round(m / 60) + ' Std';
+  }
+  function updRender() {
+    var u = json(call('updateInfo'), null);
+    if (!u) { $('uState').textContent = 'Nicht verfügbar'; return; }
+    $('uMine').textContent = u.version + ' (' + u.code + ')';
+    $('uRemote').textContent = u.remoteCode ? (u.remoteName + ' (' + u.remoteCode + ')') : '–';
+    $('uState').textContent = (STATES[u.state] || u.state) + (u.state === 'error' && u.error ? ': ' + u.error : '');
+    $('uLast').textContent = ago(u.lastCheck);
+    $('uNotes').textContent = u.notes || '';
+    $('uInstall').style.display = (u.state === 'available' || u.state === 'permission') ? '' : 'none';
+    $('uAuto').className = 'switch' + (u.auto ? ' on' : '');
+  }
+  function li(label, val) { return '<div class="row"><span>' + label + '</span><b>' + val + '</b></div>'; }
+  function escH(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function devRender() {
+    var d = json(call('deviceInfo'), null), h = '';
+    if (!d) { $('devInfo').innerHTML = li('Info', 'Nicht verfügbar'); return; }
+    h += li('Android', escH(d.android)) + li('Modell', escH(d.model));
+    h += li('Kopfhörer eingesteckt', d.headset ? 'Ja' : 'Nein');
+    h += '<div class="row head"><span>Audio-Eingänge</span></div>';
+    (d.inputs.length ? d.inputs : ['keine gefunden']).forEach(function (x) { h += li('', escH(x)); });
+    h += '<div class="row head"><span>Audio-Ausgänge</span></div>';
+    (d.outputs.length ? d.outputs : ['keine gefunden']).forEach(function (x) { h += li('', escH(x)); });
+    h += '<div class="row head"><span>Eingabegeräte</span></div>';
+    d.keys.forEach(function (x) { h += li('', escH(x)); });
+    $('devInfo').innerHTML = h;
+  }
+  var keyLog = [];
+  function onKey(e) {
+    if ($('set').className.indexOf('open') < 0) return;
+    var name = e.key && e.key !== 'Unidentified' ? e.key : ('Code ' + e.keyCode);
+    $('keyLast').textContent = name;
+    $('keySub').textContent = 'keyCode ' + e.keyCode;
+    keyLog.unshift(name + ' · ' + e.keyCode); keyLog = keyLog.slice(0, 6);
+    $('keyLog').innerHTML = keyLog.map(function (k) { return li('', escH(k)); }).join('');
+  }
+  function initSettings() {
+    Array.prototype.forEach.call(document.querySelectorAll('.nav'), function (b) {
+      b.addEventListener('click', function () {
+        Array.prototype.forEach.call(document.querySelectorAll('.nav'), function (x) { x.className = 'nav'; });
+        Array.prototype.forEach.call(document.querySelectorAll('.pane'), function (x) { x.className = 'pane'; });
+        b.className = 'nav on'; $(b.getAttribute('data-pane')).className = 'pane on';
+        if (b.getAttribute('data-pane') === 'pDev') devRender();
+      });
+    });
+    $('uCheck').addEventListener('click', function () { call('updateCheck'); setTimeout(updRender, 150); });
+    $('uInstall').addEventListener('click', function () { call('updateInstall'); setTimeout(updRender, 150); });
+    $('uReload').addEventListener('click', function () { location.reload(); });
+    $('uAuto').addEventListener('click', function () { var on = $('uAuto').className.indexOf(' on') < 0; call('setAutoUpdate', on); updRender(); });
+    $('devRefresh').addEventListener('click', devRender);
+    function segSync() { Array.prototype.forEach.call(document.querySelectorAll('#sbSeg button'), function (b) { b.className = +b.getAttribute('data-v') === IDLE_MIN ? 'on' : ''; }); }
+    Array.prototype.forEach.call(document.querySelectorAll('#sbSeg button'), function (b) {
+      b.addEventListener('click', function () { IDLE_MIN = +b.getAttribute('data-v'); save('idleMin', IDLE_MIN); segSync(); });
+    });
+    segSync();
+    document.addEventListener('keydown', onKey);
+  }
   function wake() { idle = 0; $('standby').className = ''; }
   function standby() { $('standby').className = 'on'; }
 
@@ -197,7 +269,7 @@
 
   // ---------- Start ----------
   document.addEventListener('DOMContentLoaded', function () {
-    buildDock(); tick(); weather(); media(); status(); setColors(null);
+    buildDock(); initSettings(); tick(); weather(); media(); status(); setColors(null);
     syncVol = slider('volTile', 'volFill', function () { return call('getVolume'); }, function (v) { call('setVolume', v); });
     syncBri = slider('briTile', 'briFill', function () { return call('getBrightness'); }, function (v) { call('setBrightness', v); });
     Array.prototype.forEach.call(document.querySelectorAll('.ctl'), function (b) {
@@ -216,7 +288,7 @@
     setInterval(media, 1000);
     setInterval(status, 15000);
     setInterval(weather, 30 * 60 * 1000);
-    setInterval(function () { if (++idle >= IDLE_MIN * 6 && !playing) standby(); }, 10000);
+    setInterval(function () { if (IDLE_MIN > 0 && ++idle >= IDLE_MIN * 6 && !playing) standby(); }, 10000);
   });
 
   // ---------- Vorschau-Attrappe ----------
@@ -238,7 +310,10 @@
       launch: function () { return false; },
       getVolume: function () { return vol; }, setVolume: function (v) { vol = v; },
       getBrightness: function () { return bri; }, setBrightness: function (v) { bri = v; },
-      online: function () { return true; }, openSettings: function () {}, requestMediaAccess: function () {}
+      online: function () { return true; }, openSettings: function () {}, requestMediaAccess: function () {},
+      updateInfo: function () { return JSON.stringify({ version: '1.2', code: 3, remoteCode: 3, remoteName: '1.2', notes: '• Einstellungen-App\n• Update-Verwaltung', state: 'uptodate', error: '', lastCheck: Date.now() - 120000, auto: true, canInstall: true }); },
+      updateCheck: function () {}, updateInstall: function () {}, setAutoUpdate: function () {},
+      deviceInfo: function () { return JSON.stringify({ android: '8.0.0', model: 'SABRESD-MX6DQ', headset: false, inputs: ['Mikrofon · wm8962-audio'], outputs: ['Lautsprecher · wm8962-audio', 'HDMI · imx-hdmi'], keys: ['gpio-keys', 'Touchscreen'] }); }
     };
   }
 })();

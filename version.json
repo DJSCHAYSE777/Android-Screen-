@@ -1,4 +1,5 @@
 {
-  "versionCode": 2,
-  "versionName": "1.1"
+  "versionCode": 3,
+  "versionName": "1.2",
+  "notes": "• Neue App: Einstellungen\n• Updates selbst prüfen und installieren\n• Auto-Update an/aus\n• Gerät: Mikro, Kopfhörer, Eingabegeräte\n• Tasten-Test für Knöpfe\n• Standby-Zeit einstellbar"
 }

@@ -69,6 +69,51 @@
   </div>
 </div>
 
+<!-- Einstellungen -->
+<div class="sheet" id="set">
+  <div class="sheet-head"><span>Einstellungen</span><button class="close" data-close="set">Fertig</button></div>
+  <div class="set-body">
+    <div class="set-nav">
+      <button class="nav on" data-pane="pUpd">Updates</button>
+      <button class="nav" data-pane="pDev">Gerät</button>
+      <button class="nav" data-pane="pKeys">Tasten</button>
+      <button class="nav" data-pane="pDisp">Anzeige</button>
+    </div>
+    <div class="set-panes">
+      <section class="pane on" id="pUpd">
+        <div class="group">
+          <div class="row"><span>Installiert</span><b id="uMine">–</b></div>
+          <div class="row"><span>Verfügbar</span><b id="uRemote">–</b></div>
+          <div class="row"><span>Status</span><b id="uState">–</b></div>
+          <div class="row"><span>Zuletzt geprüft</span><b id="uLast">nie</b></div>
+        </div>
+        <div class="notes" id="uNotes"></div>
+        <div class="btns">
+          <button class="btn" id="uCheck">Jetzt prüfen</button>
+          <button class="btn primary" id="uInstall" style="display:none">Installieren</button>
+          <button class="btn" id="uReload">Oberfläche neu laden</button>
+        </div>
+        <div class="group">
+          <div class="row"><span>Automatisch updaten <small>alle 6 Std.</small></span><button class="switch" id="uAuto"><i></i></button></div>
+        </div>
+      </section>
+      <section class="pane" id="pDev">
+        <div class="group" id="devInfo"></div>
+        <div class="btns"><button class="btn" id="devRefresh">Aktualisieren</button></div>
+      </section>
+      <section class="pane" id="pKeys">
+        <div class="keytest"><div class="keybig" id="keyLast">Drück eine Taste</div><div class="keysub" id="keySub">Tastatur, USB-Knöpfe oder ESP32 als Tastatur</div></div>
+        <div class="group" id="keyLog"></div>
+      </section>
+      <section class="pane" id="pDisp">
+        <div class="group">
+          <div class="row"><span>Standby nach</span><span class="seg" id="sbSeg"><button data-v="1">1 Min</button><button data-v="3">3 Min</button><button data-v="10">10 Min</button><button data-v="0">Nie</button></span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
 <!-- Standby -->
 <div id="standby">
   <div class="sb-clock" id="sbClock">--:--</div>
