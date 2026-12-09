@@ -421,23 +421,229 @@
     }, ON_MS);
   }
 
-  // Uhr-Schoner: große, gedimmte Uhr, die langsam wandert (schont das Display)
+  // ================= Uhren für den Bildschirmschoner =================
+  // 5×7-Ziffern für Punktmatrix und ASCII
+  var F57 = ['01110100011001110101110011000101110', '00100011000010000100001000010001110', '01110100010000100010001000100011111',
+    '11111000100010000010000011000101110', '00010001100101010010111110001000010', '11111100001111000001000011000101110',
+    '00110010001000011110100011000101110', '11111000010001000100010000100001000', '01110100011000101110100011000101110',
+    '01110100011000101111000010001001100'];
+  var COLS = 25;  // 5 + 1 + 5 + 1 + 1(:) + 1 + 5 + 1 + 5
+  var DX = [0, 6, 14, 20];
+  function litCells(hh, mm) {
+    var digs = [hh[0], hh[1], mm[0], mm[1]], out = [];
+    for (var d = 0; d < 4; d++) {
+      var f = F57[+digs[d]];
+      for (var i = 0; i < 35; i++) if (f[i] === '1') out.push({ d: d, c: DX[d] + i % 5, r: (i / 5) | 0 });
+    }
+    out.push({ d: -1, c: 12, r: 2 }, { d: -1, c: 12, r: 4 });
+    return out;
+  }
+  function easeIO(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  var INK = 'rgba(235,228,215,', INK_A = .62;
+
+  // --- Punktmatrix: LED-Punkte fliegen von der alten zur neuen Ziffer ---
+  function clockMatrix(el) {
+    var cv = document.createElement('canvas'), x = cv.getContext('2d'), dots = [], raf = 0, cell = 10, W = 0, H = 0, cur = null;
+    el.appendChild(cv);
+    function size() {
+      W = el.clientWidth; cell = W / COLS; H = Math.round(cell * 7);
+      cv.width = W; cv.height = H; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    }
+    function px(c) { return (c + .5) * cell; }
+    function draw(now) {
+      x.clearRect(0, 0, W, H);
+      var r = cell * .36, i, d;
+      x.fillStyle = INK + '.06)';
+      for (var cc = 0; cc < COLS; cc++) for (var rr = 0; rr < 7; rr++) { if (cc === 5 || cc === 11 || cc === 13 || cc === 19) continue; x.beginPath(); x.arc(px(cc), px(rr), r, 0, 6.3); x.fill(); }
+      var busy = false;
+      for (i = 0; i < dots.length; i++) {
+        d = dots[i];
+        var t = Math.max(0, Math.min(1, (now - d.t0) / d.dur)), e = easeIO(t);
+        if (t < 1) busy = true;
+        var X = d.x0 + (d.x1 - d.x0) * e + Math.sin(e * Math.PI) * d.arc, Y = d.y0 + (d.y1 - d.y0) * e - Math.sin(e * Math.PI) * d.arc * .6;
+        var a = d.a0 + (d.a1 - d.a0) * e;
+        if (a <= 0.01) continue;
+        x.fillStyle = INK + (INK_A * a).toFixed(3) + ')';
+        x.beginPath(); x.arc(X, Y, r * (d.s0 + (d.s1 - d.s0) * e), 0, 6.3); x.fill();
+      }
+      if (busy) raf = requestAnimationFrame(draw);
+      else { raf = 0; dots = dots.filter(function (q) { return q.a1 > 0; }); }
+    }
+    function set(hh, mm, anim) {
+      if (!W) size();
+      var next = litCells(hh, mm), now = performance.now();
+      if (!cur || !anim) {
+        dots = next.map(function (q) { return { x0: px(q.c), y0: px(q.r), x1: px(q.c), y1: px(q.r), a0: 1, a1: 1, s0: 1, s1: 1, arc: 0, t0: now, dur: 1, d: q.d }; });
+      } else {
+        var keep = [], changed = {};
+        for (var k = 0; k < 4; k++) changed[k] = (hh + mm)[k] !== cur[k];
+        var oldBy = {}, newBy = {};
+        dots.forEach(function (q) { if (q.a1 > 0) { if (q.d >= 0 && changed[q.d]) (oldBy[q.d] = oldBy[q.d] || []).push(q); else keep.push(q); } });
+        next.forEach(function (q) { if (q.d >= 0 && changed[q.d]) (newBy[q.d] = newBy[q.d] || []).push(q); });
+        Object.keys(newBy).forEach(function (dk) {
+          var olds = (oldBy[dk] || []).slice().sort(function () { return Math.random() - .5; }), news = newBy[dk];
+          news.forEach(function (q, i) {
+            var o = olds[i], delay = Math.random() * 380;
+            if (o) keep.push({ x0: o.x1, y0: o.y1, x1: px(q.c), y1: px(q.r), a0: 1, a1: 1, s0: 1, s1: 1, arc: (Math.random() - .5) * cell * 6, t0: now + delay, dur: 1100, d: q.d });
+            else keep.push({ x0: px(q.c) + (Math.random() - .5) * cell * 10, y0: px(q.r) - cell * (4 + Math.random() * 6), x1: px(q.c), y1: px(q.r), a0: 0, a1: 1, s0: .2, s1: 1, arc: 0, t0: now + 300 + delay, dur: 1000, d: q.d });
+          });
+          olds.slice(news.length).forEach(function (o) {     // übrige Punkte zerstieben
+            keep.push({ x0: o.x1, y0: o.y1, x1: o.x1 + (Math.random() - .5) * cell * 8, y1: o.y1 + cell * (3 + Math.random() * 5), a0: 1, a1: 0, s0: 1, s1: .2, arc: 0, t0: now + Math.random() * 250, dur: 900, d: -2 });
+          });
+        });
+        dots = keep;
+      }
+      cur = hh + mm;
+      if (!raf) raf = requestAnimationFrame(draw);
+    }
+    return { set: set, kill: function () { cancelAnimationFrame(raf); el.innerHTML = ''; } };
+  }
+
+  // --- ASCII: Zeichen rattern wild durch und rasten dann ein ---
+  function clockAscii(el) {
+    var pre = document.createElement('pre'), cur = null, grid = null, settle = null, timer = 0, glitch = 0;
+    var NOISE = '#$%&*+=?@01<>/\\|{}[]~^';
+    pre.className = 'ascii'; el.appendChild(pre);
+    function cellsFor(hh, mm) {
+      var g = []; for (var r = 0; r < 7; r++) { g.push([]); for (var c = 0; c < COLS; c++) g[r].push(0); }
+      litCells(hh, mm).forEach(function (q) { g[q.r][q.c] = 1; });
+      return g;
+    }
+    function fit() { var w = el.clientWidth; pre.style.fontSize = (w / (COLS * 2 * 0.6)).toFixed(1) + 'px'; }
+    function render(now) {
+      var out = '', busy = false;
+      for (var r = 0; r < 7; r++) {
+        for (var c = 0; c < COLS; c++) {
+          var s = settle && settle[r][c];
+          if (s && now < s) { busy = true; out += NOISE[(Math.random() * NOISE.length) | 0] + NOISE[(Math.random() * NOISE.length) | 0]; }
+          else out += grid[r][c] ? '##' : '  ';
+        }
+        out += '\n';
+      }
+      pre.textContent = out;
+      return busy;
+    }
+    function loop() {
+      if (render(performance.now())) timer = setTimeout(loop, 55);
+      else { timer = 0; settle = null; }
+    }
+    function set(hh, mm, anim) {
+      if (!pre.style.fontSize) fit();
+      var g = cellsFor(hh, mm), now = performance.now();
+      if (anim && grid) {
+        settle = [];
+        for (var r = 0; r < 7; r++) {
+          settle.push([]);
+          for (var c = 0; c < COLS; c++) settle[r].push((grid[r][c] || g[r][c]) && grid[r][c] !== g[r][c] || ((grid[r][c] || g[r][c]) && Math.random() < .12) ? now + 150 + Math.random() * 900 : 0);
+        }
+      }
+      grid = g; cur = hh + mm;
+      if (!timer) loop();
+    }
+    // ab und zu ein kleiner Glitch
+    glitch = setInterval(function () {
+      if (!grid || timer) return;
+      var now = performance.now(); settle = [];
+      for (var r = 0; r < 7; r++) { settle.push([]); for (var c = 0; c < COLS; c++) settle[r].push(grid[r][c] && Math.random() < .06 ? now + 120 + Math.random() * 200 : 0); }
+      loop();
+    }, 4200);
+    return { set: set, kill: function () { clearTimeout(timer); clearInterval(glitch); el.innerHTML = ''; } };
+  }
+
+  // --- Fallblatt: Blätter klappen in 3D um wie am Bahnhof ---
+  function clockFlap(el) {
+    var wrap = document.createElement('div'), flaps = [], cur = null;
+    wrap.className = 'flaps';
+    for (var i = 0; i < 4; i++) {
+      if (i === 2) { var col = document.createElement('div'); col.className = 'flap-colon'; col.innerHTML = '<i></i><i></i>'; wrap.appendChild(col); }
+      var f = document.createElement('div'); f.className = 'flap';
+      f.innerHTML = '<div class="h top"><span>0</span></div><div class="h bot"><span>0</span></div><div class="h ftop"><span>0</span></div><div class="h fbot"><span>0</span></div>';
+      wrap.appendChild(f); flaps.push(f);
+    }
+    el.appendChild(wrap);
+    function fit() { wrap.style.fontSize = (el.clientWidth / 6.2).toFixed(1) + 'px'; }
+    function q(f, s) { return f.querySelector('.' + s + ' span'); }
+    function set(hh, mm, anim) {
+      if (!wrap.style.fontSize) fit();
+      var v = hh + mm;
+      flaps.forEach(function (f, i) {
+        var n = v[i], o = cur ? cur[i] : n;
+        if (!anim || n === o) { q(f, 'top').textContent = q(f, 'bot').textContent = q(f, 'ftop').textContent = q(f, 'fbot').textContent = n; f.className = 'flap'; return; }
+        q(f, 'top').textContent = n; q(f, 'ftop').textContent = o; q(f, 'fbot').textContent = n; q(f, 'bot').textContent = o;
+        f.className = 'flap'; void f.offsetWidth;
+        setTimeout(function () { f.className = 'flap go'; }, i * 90);
+        setTimeout(function () { q(f, 'bot').textContent = n; }, i * 90 + 620);
+      });
+      cur = v;
+    }
+    return { set: set, kill: function () { el.innerHTML = ''; } };
+  }
+
+  // --- Klassisch ---
+  function clockClassic(el) {
+    var d = document.createElement('div'); d.className = 'classic'; el.appendChild(d);
+    return { set: function (hh, mm, anim) {
+      d.textContent = hh + ':' + mm;
+      d.style.fontSize = (el.clientWidth / 3.1).toFixed(1) + 'px';
+      if (anim && d.animate) d.animate([{ opacity: .2, letterSpacing: '.1em' }, { opacity: 1, letterSpacing: '-0.05em' }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }, kill: function () { el.innerHTML = ''; } };
+  }
+
+  var CLOCKS = { classic: clockClassic, matrix: clockMatrix, ascii: clockAscii, flap: clockFlap };
+  var STYLES = [['classic', 'Klassisch'], ['matrix', 'Punktmatrix'], ['ascii', 'ASCII'], ['flap', 'Fallblatt']];
+  SAVER.style = store('saverStyle', 'matrix');
+
+  // ---------- Bildschirmschoner ----------
+  var svClock = null, svMin = '', svTimer = 0;
+  function hhmm() { var d = new Date(); return [pad(d.getHours()), pad(d.getMinutes())]; }
   function saverTick() {
-    var d = new Date();
-    txt('svClock', pad(d.getHours()) + ':' + pad(d.getMinutes()));
+    var t = hhmm(), d = new Date();
+    if (t[0] + t[1] !== svMin) { var first = !svMin; svMin = t[0] + t[1]; svClock.set(t[0], t[1], !first); }
     txt('svDate', DAYS[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()]);
+    txt('svWx', WX ? Math.round(WX.current.temperature_2m) + '°  ·  ' + (WMO[WX.current.weather_code] || '') : '');
   }
   function saverDrift() {
-    var x = (Math.random() * 2 - 1) * window.innerWidth * 0.12, y = (Math.random() * 2 - 1) * window.innerHeight * 0.12;
+    var x = (Math.random() * 2 - 1) * window.innerWidth * 0.08, y = (Math.random() * 2 - 1) * window.innerHeight * 0.1;
     $('svBox').style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
   }
   function saverStart() {
+    var host = $('svClock');
+    if (svClock) svClock.kill();
+    host.className = 'sv-clock st-' + SAVER.style;
+    svClock = CLOCKS[SAVER.style](host); svMin = '';
     saverTick(); $('svBox').style.transform = '';
-    clearInterval(driftTimer);
-    driftTimer = setInterval(function () { saverTick(); saverDrift(); }, 20000);
-    setTimeout(saverDrift, 1500);
+    clearInterval(driftTimer); clearInterval(svTimer);
+    svTimer = setInterval(saverTick, 1000);
+    driftTimer = setInterval(saverDrift, 25000);
+    setTimeout(saverDrift, 2500);
   }
-  function saverStop() { clearInterval(driftTimer); }
+  function saverStop() { clearInterval(driftTimer); clearInterval(svTimer); if (svClock) { svClock.kill(); svClock = null; } }
+
+  // Vorschau in den Einstellungen: jede Uhr zeigt alle 3,5 s ihren Effekt
+  var prev = [], prevTimer = 0, prevMin = 0;
+  function previewStart() {
+    previewStop();
+    var host = $('styleGrid'); host.innerHTML = '';
+    STYLES.forEach(function (st) {
+      var b = document.createElement('button'); b.className = 'stile' + (SAVER.style === st[0] ? ' on' : '');
+      b.innerHTML = '<div class="stile-screen"><div class="stile-clock st-' + st[0] + '"></div></div><div class="stile-name">' + st[1] + '</div>';
+      host.appendChild(b);
+      b.addEventListener('click', function () {
+        SAVER.style = st[0]; save('saverStyle', SAVER.style);
+        SAVER.mode = 'clock'; save('saverMode', 'clock');
+        each('.stile', function (x) { x.className = 'stile'; }); b.className = 'stile on pick';
+        scrRender();
+      });
+      prev.push(CLOCKS[st[0]](b.querySelector('.stile-clock')));
+    });
+    var t = hhmm(); prevMin = +t[1];
+    prev.forEach(function (c) { c.set(t[0], t[1], false); });
+    prevTimer = setInterval(function () {
+      prevMin = (prevMin + 1) % 60; var h = hhmm()[0];
+      prev.forEach(function (c) { c.set(h, pad(prevMin), true); });
+    }, 3500);
+  }
+  function previewStop() { clearInterval(prevTimer); prev.forEach(function (c) { c.kill(); }); prev = []; }
 
   window.hubPresence = function (present) {
     if (present) wake();
@@ -526,6 +732,7 @@
                      : 'Geht nach ' + fmtSec(SAVER.sec) + ' ohne Berührung aus (Kamera ist aus). Läuft Musik, bleibt er an.');
   }
   function scrRender() {
+    if (!prev.length) previewStart();
     $('tVal').textContent = fmtSec(SAVER.sec);
     scrRenderTrack(); scrHint();
     each('#modeSeg button', function (b) { b.className = b.getAttribute('data-v') === SAVER.mode ? 'on' : ''; });
@@ -565,7 +772,7 @@
 
   var scrShown = false;
   function setOpen() { renderPane(); clearInterval(setTimer); setTimer = setInterval(renderPane, 400); }
-  function setClose() { clearInterval(setTimer); call('camPreviewOff'); }
+  function setClose() { clearInterval(setTimer); call('camPreviewOff'); previewStop(); }
   function renderPane() {
     if (pane === 'pUpd') updRender();
     else if (pane === 'pCam') camRender();
@@ -733,7 +940,7 @@
         each('.pane', function (x) { x.className = 'pane'; });
         b.className = 'nav on';
         if (pane === 'pCam') call('camPreviewOff');
-        pane = b.getAttribute('data-pane'); scrShown = false;
+        pane = b.getAttribute('data-pane'); scrShown = false; if (pane !== 'pScr') previewStop();
         $(pane).className = 'pane on';
         if (pane === 'pDev') devRender();
         renderPane();
