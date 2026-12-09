@@ -1,5 +1,5 @@
 /* Media-Hub UI-Logik. Spricht über window.Hub (Java-Bridge) mit Android.
-   ES2015, kein ?. / ?? (alte WebView). */
+   ES2015, kein ?. / ?? (alte WebView). DOM wird nur bei Änderungen angefasst. */
 (function () {
   'use strict';
 
@@ -12,35 +12,42 @@
   function json(s, fb) { try { return s ? JSON.parse(s) : fb; } catch (e) { return fb; } }
 
   var $ = function (id) { return document.getElementById(id); };
+  var each = function (sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); };
   var DAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
   var MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 
+  // Nur schreiben, wenn sich etwas ändert (spart Layout-Arbeit)
+  var cache = {};
+  function txt(id, v) { if (cache[id] !== v) { cache[id] = v; $(id).textContent = v; } }
+  function cls(el, k, v) { var key = 'c:' + (el.id || k); if (cache[key] !== v) { cache[key] = v; el.className = v; } }
+  function scaleX(id, f) {
+    f = Math.max(0, Math.min(1, f)); var v = 'scaleX(' + f.toFixed(3) + ')';
+    if (cache['s:' + id] !== v) { cache['s:' + id] = v; $(id).style.transform = v; }
+  }
+
   // ---------- Dock ----------
   var DOCK = [
-    { id: 'music', label: 'Spotify', pkgs: ['com.spotify.music'], bg: 'linear-gradient(160deg,#2fd468,#139a47)',
+    { label: 'Musik', pkgs: ['com.spotify.music'],
       svg: '<svg viewBox="0 0 24 24"><path d="M9 17.5V6.2a1 1 0 0 1 .8-1l9-2A1 1 0 0 1 20 4.2v11.3a3 3 0 1 1-2-2.8V8.1l-7 1.6v7.8a3 3 0 1 1-2-2.8z"/></svg>' },
-    { id: 'video', label: 'Videos', pkgs: ['org.videolan.vlc'], bg: 'linear-gradient(160deg,#ff9f45,#f2601d)',
-      svg: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke-width="2"/><path d="M10 9.3v5.4c0 .4.4.6.7.4l4.4-2.7a.5.5 0 0 0 0-.8l-4.4-2.7c-.3-.2-.7 0-.7.4z"/></svg>' },
-    { id: 'files', label: 'Dateien', pkgs: ['com.android.documentsui', 'com.android.documentsui.files'], bg: 'linear-gradient(160deg,#5ac8fa,#1f7fe0)',
+    { label: 'Videos', pkgs: ['org.videolan.vlc'],
+      svg: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3.5" fill="none" stroke-width="2"/><path d="M10 9.3v5.4c0 .4.4.6.7.4l4.4-2.7a.5.5 0 0 0 0-.8l-4.4-2.7c-.3-.2-.7 0-.7.4z"/></svg>' },
+    { label: 'Dateien', pkgs: ['com.android.documentsui', 'com.android.documentsui.files'],
       svg: '<svg viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.6l2 2h7.4A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5z"/></svg>' },
-    { id: 'apps', label: 'Apps', action: 'drawer', bg: 'linear-gradient(160deg,#636370,#3a3a44)',
-      svg: '<svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.2"/><circle cx="12" cy="6" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="6" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="18" cy="12" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="12" cy="18" r="2.2"/><circle cx="18" cy="18" r="2.2"/></svg>' },
-    { id: 'cc', label: 'Steuerung', action: 'cc', bg: 'linear-gradient(160deg,#8e8e98,#55555f)',
+    { label: 'Apps', action: 'drawer',
+      svg: '<svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>' },
+    { label: 'Steuerung', action: 'cc',
       svg: '<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" fill="none" stroke-width="2" stroke-linecap="round"/><circle cx="15" cy="7" r="2.4" fill="none" stroke-width="2"/><circle cx="9" cy="17" r="2.4" fill="none" stroke-width="2"/></svg>' },
-    { id: 'set', label: 'Einstellungen', action: 'set', bg: 'linear-gradient(160deg,#7d7d87,#46464f)',
+    { label: 'Einstellungen', action: 'set',
       svg: '<svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.4 5-.1-3 2-1.6-2-3.4-2.4.9a8 8 0 0 0-2.6-1.5L14.9 2h-4l-.4 2.9a8 8 0 0 0-2.6 1.5l-2.4-.9-2 3.4 2 1.6a8 8 0 0 0 0 3l-2 1.6 2 3.4 2.4-.9c.8.6 1.6 1.1 2.6 1.5l.4 2.9h4l.4-2.9c1-.4 1.8-.9 2.6-1.5l2.4.9 2-3.4z"/></svg>' }
   ];
-  var appList = [];
 
   function buildDock() {
     var d = $('dock'); d.innerHTML = '';
     DOCK.forEach(function (it) {
       var b = document.createElement('button'); b.className = 'app';
-      b.innerHTML = '<div class="icon" style="background:' + it.bg + '">' + it.svg + '</div><div class="label">' + it.label + '</div>';
+      b.innerHTML = '<div class="icon">' + it.svg + '</div><div class="label">' + it.label + '</div>';
       b.addEventListener('click', function () {
-        if (it.action === 'drawer') return openSheet('drawer');
-        if (it.action === 'cc') return openSheet('cc');
-        if (it.action === 'set') return openSheet('set');
+        if (it.action) return openSheet(it.action);
         launchFirst(it.pkgs, it.label);
       });
       d.appendChild(b);
@@ -51,26 +58,29 @@
     toast(label + ' ist nicht installiert');
   }
 
+  var appsLoaded = false;
   function loadApps() {
-    appList = json(call('apps'), []);
-    var g = $('grid'); g.innerHTML = '';
-    appList.forEach(function (a) {
+    if (appsLoaded) return;
+    appsLoaded = true;
+    var list = json(call('apps'), []), g = $('grid'), frag = document.createDocumentFragment();
+    g.innerHTML = '';
+    list.forEach(function (a) {
       if (a.pkg === 'de.maxmakes.hub') return;
       var b = document.createElement('button'); b.className = 'app';
-      b.innerHTML = '<div class="icon" style="background-image:url(' + a.icon + ');box-shadow:none"></div><div class="label"></div>';
+      b.innerHTML = '<div class="icon" style="background-image:url(' + a.icon + ')"></div><div class="label"></div>';
       b.lastChild.textContent = a.label;
       b.addEventListener('click', function () { closeSheets(); call('launch', a.pkg); });
-      g.appendChild(b);
+      frag.appendChild(b);
     });
+    g.appendChild(frag);
   }
 
   // ---------- Uhr ----------
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function tick() {
-    var d = new Date(), t = pad(d.getHours()) + ':' + pad(d.getMinutes());
-    var ds = DAYS[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()];
-    $('clock').textContent = t; $('sbClock').textContent = t;
-    $('date').textContent = ds; $('sbDate').textContent = ds;
+    var d = new Date();
+    txt('clock', pad(d.getHours()) + ':' + pad(d.getMinutes()));
+    txt('date', DAYS[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()]);
   }
 
   // ---------- Wetter (Open-Meteo, ohne Schlüssel) ----------
@@ -93,88 +103,68 @@
   }
 
   // ---------- Medien ----------
-  var lastArtKey = null, lastState = null, playing = false;
+  var lastArtKey = null, playing = null;
   var PLAY = '<path d="M8 5.3v13.4c0 .5.6.9 1 .6l10.4-6.7a.7.7 0 0 0 0-1.2L9 4.7c-.4-.3-1 0-1 .6z"/>';
   var PAUSE = '<rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/>';
   var SRC = { 'com.spotify.music': 'Spotify', 'org.videolan.vlc': 'VLC' };
-
   function fmt(ms) { ms = Math.max(0, ms | 0); var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + pad(s % 60); }
 
   function media() {
     var m = json(call('media'), null);
     if (!m) return;
-    $('grant').style.display = m.access === false ? 'block' : 'none';
-    var has = !!(m.title);
-    playing = !!m.playing;
-    $('player').className = 'card' + (playing ? '' : ' paused');
-    $('ppIcon').innerHTML = playing ? PAUSE : PLAY;
-    $('source').textContent = has ? ('Jetzt läuft · ' + (SRC[m.pkg] || m.app || '')) : 'Jetzt läuft';
-    $('title').textContent = has ? m.title : 'Nichts wird abgespielt';
-    $('artist').textContent = has ? (m.artist || m.album || '') : (m.access === false ? 'Erlaube den Zugriff, damit Titel hier erscheinen' : 'Tippe auf Spotify, um Musik zu starten');
+    var grant = m.access === false ? 'block' : 'none';
+    if (cache.grant !== grant) { cache.grant = grant; $('grant').style.display = grant; }
+    var has = !!m.title, p = !!m.playing;
+    if (p !== playing) {
+      playing = p;
+      cls($('player'), 'player', 'card' + (p ? '' : ' paused'));
+      $('ppIcon').innerHTML = p ? PAUSE : PLAY;
+    }
+    txt('source', has ? ('Jetzt läuft · ' + (SRC[m.pkg] || m.app || '')) : 'Jetzt läuft');
+    txt('title', has ? m.title : 'Nichts wird abgespielt');
+    txt('artist', has ? (m.artist || m.album || '') : (m.access === false ? 'Erlaube den Zugriff, damit Titel hier erscheinen' : 'Tippe auf Musik, um Spotify zu starten'));
     var dur = m.duration || 0, pos = m.position || 0;
-    $('fill').style.width = dur > 0 ? Math.min(100, pos / dur * 100) + '%' : '0';
-    $('tPos').textContent = fmt(pos); $('tDur').textContent = dur > 0 ? '-' + fmt(dur - pos) : '0:00';
-    $('sbNow').textContent = has && playing ? ('♪  ' + m.title + (m.artist ? ' — ' + m.artist : '')) : '';
+    scaleX('fill', dur > 0 ? pos / dur : 0);
+    txt('tPos', fmt(pos)); txt('tDur', dur > 0 ? '-' + fmt(dur - pos) : '0:00');
     if (m.artKey !== lastArtKey) {
       lastArtKey = m.artKey;
-      var url = m.artKey ? call('art') : '';
-      setArt(url);
+      var url = m.artKey ? call('art') : '', a = $('art');
+      if (url) { a.className = 'art'; a.style.backgroundImage = 'url(' + url + ')'; }
+      else { a.className = 'art empty'; a.style.backgroundImage = ''; }
     }
   }
 
-  function setArt(url) {
-    var a = $('art');
-    if (!url) { a.style.backgroundImage = ''; a.className = 'art empty'; setColors(null); return; }
-    a.className = 'art'; a.style.backgroundImage = 'url(' + url + ')';
-    var img = new Image();
-    img.onload = function () { setColors(dominant(img)); };
-    img.src = url;
-  }
-
-  function dominant(img) {
-    try {
-      var c = document.createElement('canvas'); c.width = 24; c.height = 24;
-      var x = c.getContext('2d'); x.drawImage(img, 0, 0, 24, 24);
-      var d = x.getImageData(0, 0, 24, 24).data, best = [], i;
-      for (i = 0; i < d.length; i += 4) {
-        var r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-        best.push({ c: [r, g, b], s: (mx - mn) * (mx > 40 ? 1 : 0.2) });
-      }
-      best.sort(function (p, q) { return q.s - p.s; });
-      var a = avg(best.slice(0, 40)), b2 = avg(best.slice(40, 140));
-      return [a, b2];
-    } catch (e) { return null; }
-  }
-  function avg(arr) { var r = 0, g = 0, b = 0; arr.forEach(function (p) { r += p.c[0]; g += p.c[1]; b += p.c[2]; }); var n = arr.length || 1; return [r / n | 0, g / n | 0, b / n | 0]; }
-  function setColors(cols) {
-    var c1 = cols ? cols[0] : [58, 63, 143], c2 = cols ? cols[1] : [143, 58, 92];
-    $('blob1').style.background = 'radial-gradient(closest-side, rgb(' + c1 + '), rgba(' + c1 + ',0))';
-    $('blob2').style.background = 'radial-gradient(closest-side, rgb(' + c2 + '), rgba(' + c2 + ',0))';
-  }
-
-  // ---------- Status ----------
   function status() {
     var on = call('online') === true;
-    $('status').className = 'status' + (on ? ' on' : '');
-    $('statusText').textContent = on ? 'Online' : 'Offline';
+    cls($('status'), 'status', 'status' + (on ? ' on' : ''));
+    txt('statusText', on ? 'Online' : 'Offline');
   }
 
   // ---------- Sheets ----------
+  var openId = null;
   function openSheet(id) {
     if (id === 'drawer') loadApps();
     if (id === 'cc') syncSliders();
-    if (id === 'set') { updRender(); updTimer = setInterval(updRender, 1000); devRender(); }
-    $(id).className += ' open';
+    if (id === 'set') setOpen();
+    openId = id;
+    $(id).className = 'sheet open';
   }
-  function closeSheets() { clearInterval(updTimer); ['drawer', 'cc', 'set'].forEach(function (id) { $(id).className = $(id).className.replace(' open', ''); }); }
+  function closeSheets() {
+    if (openId === 'set') setClose();
+    openId = null;
+    ['drawer', 'cc', 'set'].forEach(function (id) { $(id).className = 'sheet'; });
+  }
   window.hubBack = function () { closeSheets(); wake(); };
 
-  // ---------- Schieberegler (Apple-Stil, vertikal ziehen) ----------
+  // ---------- Schieberegler (vertikal ziehen) ----------
   function slider(tileId, fillId, getter, setter) {
-    var t = $(tileId), f = $(fillId);
+    var t = $(tileId), f = $(fillId), last = -1, raf = 0, pend = 0;
+    function show(v) { f.style.transform = 'scaleY(' + (v / 100) + ')'; }
     function setFromY(y) {
-      var r = t.getBoundingClientRect(); var v = Math.round(Math.max(0, Math.min(1, (r.bottom - y) / r.height)) * 100);
-      f.style.height = v + '%'; setter(v);
+      var r = t.getBoundingClientRect();
+      var v = Math.round(Math.max(0, Math.min(1, (r.bottom - y) / r.height)) * 100);
+      show(v); pend = v;
+      if (!raf) raf = requestAnimationFrame(function () { raf = 0; if (pend !== last) { last = pend; setter(pend); } });
     }
     t.addEventListener('touchstart', function (e) { setFromY(e.touches[0].clientY); e.preventDefault(); });
     t.addEventListener('touchmove', function (e) { setFromY(e.touches[0].clientY); e.preventDefault(); });
@@ -184,20 +174,88 @@
       function up() { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); }
       document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up);
     });
-    return function () { var v = getter(); f.style.height = (v == null ? 50 : v) + '%'; };
+    return function () { var v = getter(); show(v == null ? 50 : v); };
   }
   var syncVol, syncBri;
   function syncSliders() { syncVol(); syncBri(); }
 
-  // ---------- Standby ----------
-  var idle = 0, IDLE_MIN = store('idleMin', 3);
-  function store(k, def) { try { var v = localStorage.getItem('hub.' + k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } }
-  function save(k, v) { try { localStorage.setItem('hub.' + k, JSON.stringify(v)); } catch (e) {} }
+  // ---------- Bildschirm aus/an (Röhren-TV-Effekt) ----------
+  var screenState = 'on', screenTimer = 0, idle = 0, IDLE_MIN = 3;
+  var OFF_MS = 950, ON_MS = 800;
+
+  function sleep() {
+    if (screenState !== 'on') return;
+    screenState = 'goingOff';
+    document.body.className = 'anim going-off';
+    clearTimeout(screenTimer);
+    screenTimer = setTimeout(function () {
+      screenState = 'off';
+      document.body.className = 'off';
+      call('screen', false);
+      stopLoops();
+    }, OFF_MS);
+  }
+
+  function wake() {
+    idle = 0;
+    if (screenState === 'on' || screenState === 'waking') return;
+    clearTimeout(screenTimer);
+    call('screen', true);
+    screenState = 'waking';
+    document.body.className = 'anim waking';
+    startLoops(); tick(); media();
+    screenTimer = setTimeout(function () {
+      screenState = 'on';
+      document.body.className = '';
+    }, ON_MS);
+  }
+
+  window.hubPresence = function (present) {
+    if (present) wake();
+    else if (!(openId === 'set' && pane === 'pCam')) sleep();
+  };
+
+  // Tippen auf den dunklen Bildschirm weckt ihn – ohne dass der Tipp etwas auslöst
+  function swallow(e) {
+    idle = 0;
+    if (screenState === 'on') return;
+    e.preventDefault(); e.stopPropagation();
+    if (screenState === 'off' || screenState === 'goingOff') { call('poke'); wake(); }
+  }
+  ['touchstart', 'mousedown', 'click'].forEach(function (ev) { document.addEventListener(ev, swallow, true); });
+
+  // ---------- Schleifen ----------
+  var loops = [];
+  function startLoops() {
+    if (loops.length) return;
+    loops.push(setInterval(tick, 5000));
+    loops.push(setInterval(media, 1000));
+    loops.push(setInterval(status, 15000));
+  }
+  function stopLoops() { loops.forEach(clearInterval); loops = []; }
+
+  // Ohne Kamera: klassischer Standby nach x Minuten ohne Berührung
+  setInterval(function () {
+    if (screenState !== 'on') return;
+    var p = json(call('presenceInfo'), {});
+    if (p.running) { idle = 0; return; }
+    if (++idle >= IDLE_MIN * 6 && !playing) sleep();
+  }, 10000);
 
   // ---------- Einstellungen ----------
-  var updTimer = null;
+  var pane = 'pUpd', setTimer = 0;
   var STATES = { idle: 'Noch nicht geprüft', checking: 'Prüfe …', uptodate: 'Aktuell', available: 'Update verfügbar',
     downloading: 'Lädt herunter …', installing: 'Bitte „Installieren“ tippen', error: 'Fehler', permission: 'Erlaubnis nötig – „Zulassen“ aktivieren, dann nochmal' };
+  var MIC = { idle: 'Bereit', recording: 'Nimmt auf … sprich was', playing: 'Spielt ab …', done: 'Fertig', error: 'Fehler' };
+
+  function setOpen() { renderPane(); clearInterval(setTimer); setTimer = setInterval(renderPane, 400); }
+  function setClose() { clearInterval(setTimer); call('camPreviewOff'); }
+  function renderPane() {
+    if (pane === 'pUpd') updRender();
+    else if (pane === 'pCam') camRender();
+    else if (pane === 'pDev') micRender();
+  }
+
   function ago(t) {
     if (!t) return 'nie';
     var m = Math.round((Date.now() - t) / 60000);
@@ -205,15 +263,39 @@
   }
   function updRender() {
     var u = json(call('updateInfo'), null);
-    if (!u) { $('uState').textContent = 'Nicht verfügbar'; return; }
-    $('uMine').textContent = u.version + ' (' + u.code + ')';
-    $('uRemote').textContent = u.remoteCode ? (u.remoteName + ' (' + u.remoteCode + ')') : '–';
-    $('uState').textContent = (STATES[u.state] || u.state) + (u.state === 'error' && u.error ? ': ' + u.error : '');
-    $('uLast').textContent = ago(u.lastCheck);
-    $('uNotes').textContent = u.notes || '';
-    $('uInstall').style.display = (u.state === 'available' || u.state === 'permission') ? '' : 'none';
-    $('uAuto').className = 'switch' + (u.auto ? ' on' : '');
+    if (!u) { txt('uState', 'Nicht verfügbar'); return; }
+    txt('uMine', u.version + ' (' + u.code + ')');
+    txt('uRemote', u.remoteCode ? (u.remoteName + ' (' + u.remoteCode + ')') : '–');
+    txt('uState', (STATES[u.state] || u.state) + (u.state === 'error' && u.error ? ': ' + u.error : ''));
+    txt('uLast', ago(u.lastCheck));
+    txt('uNotes', u.notes || '');
+    var show = (u.state === 'available' || u.state === 'permission') ? '' : 'none';
+    if (cache.uInst !== show) { cache.uInst = show; $('uInstall').style.display = show; }
+    cls($('uAuto'), 'uAuto', 'switch' + (u.auto ? ' on' : ''));
   }
+
+  function camRender() {
+    var p = json(call('presenceInfo'), null);
+    if (!p) return;
+    cls($('pEnable'), 'pEnable', 'switch' + (p.enabled ? ' on' : ''));
+    each('#holdSeg button', function (b) { b.className = +b.getAttribute('data-v') === p.hold ? 'on' : ''; });
+    scaleX('camMotion', p.motion / 100);
+    txt('camFace', p.face ? 'Erkannt' : 'Keins');
+    txt('camBadge', !p.running ? 'Aus' : p.present ? 'Person da' : 'Niemand da');
+    var hint = !p.perm ? 'Kamera-Zugriff fehlt – hier tippen und „Zulassen“ wählen.' : (p.error || (p.running ? 'Live-Bild der Kamera. Bewegung oder ein Gesicht halten den Bildschirm an.' : ''));
+    txt('camHint', hint);
+    if (p.running) { var f = call('camFrame'); if (f) $('camImg').src = f; }
+  }
+
+  var micRun = false;
+  function micRender() {
+    var m = json(call('micInfo'), null);
+    if (!m) { txt('micState', 'Nicht verfügbar'); return; }
+    txt('micState', (MIC[m.state] || m.state) + (m.state === 'done' ? ' · Spitze ' + m.peak + ' %' : '') + (m.error ? ': ' + m.error : ''));
+    scaleX('micLevel', m.level / 100);
+    micRun = m.state === 'recording' || m.state === 'playing';
+  }
+
   function li(label, val) { return '<div class="row"><span>' + label + '</span><b>' + val + '</b></div>'; }
   function escH(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function devRender() {
@@ -229,38 +311,43 @@
     d.keys.forEach(function (x) { h += li('', escH(x)); });
     $('devInfo').innerHTML = h;
   }
+
   var keyLog = [];
   function onKey(e) {
-    if ($('set').className.indexOf('open') < 0) return;
+    if (openId !== 'set' || pane !== 'pKeys') return;
     var name = e.key && e.key !== 'Unidentified' ? e.key : ('Code ' + e.keyCode);
     $('keyLast').textContent = name;
     $('keySub').textContent = 'keyCode ' + e.keyCode;
     keyLog.unshift(name + ' · ' + e.keyCode); keyLog = keyLog.slice(0, 6);
     $('keyLog').innerHTML = keyLog.map(function (k) { return li('', escH(k)); }).join('');
   }
+
   function initSettings() {
-    Array.prototype.forEach.call(document.querySelectorAll('.nav'), function (b) {
+    each('.nav', function (b) {
       b.addEventListener('click', function () {
-        Array.prototype.forEach.call(document.querySelectorAll('.nav'), function (x) { x.className = 'nav'; });
-        Array.prototype.forEach.call(document.querySelectorAll('.pane'), function (x) { x.className = 'pane'; });
-        b.className = 'nav on'; $(b.getAttribute('data-pane')).className = 'pane on';
-        if (b.getAttribute('data-pane') === 'pDev') devRender();
+        each('.nav', function (x) { x.className = 'nav'; });
+        each('.pane', function (x) { x.className = 'pane'; });
+        b.className = 'nav on';
+        if (pane === 'pCam') call('camPreviewOff');
+        pane = b.getAttribute('data-pane');
+        $(pane).className = 'pane on';
+        if (pane === 'pDev') devRender();
+        renderPane();
       });
     });
     $('uCheck').addEventListener('click', function () { call('updateCheck'); setTimeout(updRender, 150); });
     $('uInstall').addEventListener('click', function () { call('updateInstall'); setTimeout(updRender, 150); });
     $('uReload').addEventListener('click', function () { location.reload(); });
-    $('uAuto').addEventListener('click', function () { var on = $('uAuto').className.indexOf(' on') < 0; call('setAutoUpdate', on); updRender(); });
-    $('devRefresh').addEventListener('click', devRender);
-    function segSync() { Array.prototype.forEach.call(document.querySelectorAll('#sbSeg button'), function (b) { b.className = +b.getAttribute('data-v') === IDLE_MIN ? 'on' : ''; }); }
-    Array.prototype.forEach.call(document.querySelectorAll('#sbSeg button'), function (b) {
-      b.addEventListener('click', function () { IDLE_MIN = +b.getAttribute('data-v'); save('idleMin', IDLE_MIN); segSync(); });
+    $('uAuto').addEventListener('click', function () { call('setAutoUpdate', $('uAuto').className.indexOf(' on') < 0); updRender(); });
+    $('pEnable').addEventListener('click', function () { call('setPresence', $('pEnable').className.indexOf(' on') < 0); camRender(); });
+    each('#holdSeg button', function (b) {
+      b.addEventListener('click', function () { call('setHold', +b.getAttribute('data-v')); camRender(); });
     });
-    segSync();
+    $('camHint').addEventListener('click', function () { call('requestPerms'); });
+    $('micBtn').addEventListener('click', function () { if (!micRun) call('micTest'); });
+    $('devRefresh').addEventListener('click', devRender);
     document.addEventListener('keydown', onKey);
   }
-  function wake() { idle = 0; $('standby').className = ''; }
-  function standby() { $('standby').className = 'on'; }
 
   function toast(msg) {
     var t = $('toast'); t.textContent = msg; t.className = 'toast show';
@@ -269,31 +356,26 @@
 
   // ---------- Start ----------
   document.addEventListener('DOMContentLoaded', function () {
-    buildDock(); initSettings(); tick(); weather(); media(); status(); setColors(null);
+    buildDock(); initSettings(); tick(); weather(); media(); status();
     syncVol = slider('volTile', 'volFill', function () { return call('getVolume'); }, function (v) { call('setVolume', v); });
     syncBri = slider('briTile', 'briFill', function () { return call('getBrightness'); }, function (v) { call('setBrightness', v); });
-    Array.prototype.forEach.call(document.querySelectorAll('.ctl'), function (b) {
+    each('.ctl', function (b) {
       b.addEventListener('click', function () { call('mediaCmd', b.getAttribute('data-cmd')); setTimeout(media, 250); });
     });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) { b.addEventListener('click', closeSheets); });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-settings]'), function (b) {
+    each('[data-close]', function (b) { b.addEventListener('click', closeSheets); });
+    each('[data-settings]', function (b) {
       b.addEventListener('click', function () { closeSheets(); call('openSettings', b.getAttribute('data-settings')); });
     });
     $('grant').addEventListener('click', function () { call('requestMediaAccess'); });
-    $('standbyBtn').addEventListener('click', function () { closeSheets(); standby(); });
-    $('clock').addEventListener('click', standby);
-    $('standby').addEventListener('click', wake);
-    ['touchstart', 'mousedown'].forEach(function (ev) { document.addEventListener(ev, function () { idle = 0; }, true); });
-    setInterval(tick, 1000 * 5);
-    setInterval(media, 1000);
-    setInterval(status, 15000);
+    $('sleepBtn').addEventListener('click', function () { closeSheets(); setTimeout(sleep, 300); });
+    $('clock').addEventListener('click', sleep);
+    startLoops();
     setInterval(weather, 30 * 60 * 1000);
-    setInterval(function () { if (IDLE_MIN > 0 && ++idle >= IDLE_MIN * 6 && !playing) standby(); }, 10000);
   });
 
-  // ---------- Vorschau-Attrappe ----------
+  // ---------- Vorschau-Attrappe (nur im Browser) ----------
   function makeMock() {
-    var pos = 62000, on = true, vol = 60, bri = 70;
+    var pos = 62000, on = true, vol = 60, bri = 70, hold = 10, en = true;
     var art = (function () {
       var c = document.createElement('canvas'); c.width = c.height = 300; var x = c.getContext('2d');
       var g = x.createLinearGradient(0, 0, 300, 300); g.addColorStop(0, '#f2994a'); g.addColorStop(1, '#b8326b');
@@ -311,9 +393,13 @@
       getVolume: function () { return vol; }, setVolume: function (v) { vol = v; },
       getBrightness: function () { return bri; }, setBrightness: function (v) { bri = v; },
       online: function () { return true; }, openSettings: function () {}, requestMediaAccess: function () {},
-      updateInfo: function () { return JSON.stringify({ version: '1.2', code: 3, remoteCode: 3, remoteName: '1.2', notes: '• Einstellungen-App\n• Update-Verwaltung', state: 'uptodate', error: '', lastCheck: Date.now() - 120000, auto: true, canInstall: true }); },
+      updateInfo: function () { return JSON.stringify({ version: '1.3', code: 4, remoteCode: 4, remoteName: '1.3', notes: '• Kamera-Standby\n• Neues Design', state: 'uptodate', error: '', lastCheck: Date.now() - 120000, auto: true, canInstall: true }); },
       updateCheck: function () {}, updateInstall: function () {}, setAutoUpdate: function () {},
-      deviceInfo: function () { return JSON.stringify({ android: '8.0.0', model: 'SABRESD-MX6DQ', headset: false, inputs: ['Mikrofon · wm8962-audio'], outputs: ['Lautsprecher · wm8962-audio', 'HDMI · imx-hdmi'], keys: ['gpio-keys', 'Touchscreen'] }); }
+      deviceInfo: function () { return JSON.stringify({ android: '8.0.0', model: 'SABRESD-MX6DQ', headset: false, inputs: ['Mikrofon · SABRESD-MX6DQ'], outputs: ['Lautsprecher · SABRESD-MX6DQ'], keys: ['Goodix Capacitive TouchScreen'] }); },
+      presenceInfo: function () { return JSON.stringify({ enabled: en, perm: true, running: en, present: true, motion: Math.random() * 60 | 0, face: Math.random() > .5, hold: hold, error: '' }); },
+      setPresence: function (v) { en = v; }, setHold: function (v) { hold = v; }, camFrame: function () { return ''; }, camPreviewOff: function () {},
+      poke: function () {}, screen: function () {}, requestPerms: function () {},
+      micTest: function () {}, micInfo: function () { return JSON.stringify({ state: 'idle', level: 0, peak: 0, error: '' }); }
     };
   }
 })();

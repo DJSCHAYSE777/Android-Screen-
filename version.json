@@ -1,5 +1,5 @@
 {
-  "versionCode": 3,
-  "versionName": "1.2",
-  "notes": "• Neue App: Einstellungen\n• Updates selbst prüfen und installieren\n• Auto-Update an/aus\n• Gerät: Mikro, Kopfhörer, Eingabegeräte\n• Tasten-Test für Knöpfe\n• Standby-Zeit einstellbar"
+  "versionCode": 4,
+  "versionName": "1.3",
+  "notes": "• Neues Design: monochrom beige\n• Kamera: Bildschirm geht aus, wenn niemand da ist\n• Röhren-TV-Animation beim Aus- und Einschalten\n• Mikrofon-Test\n• Flüssiger: weniger Neuzeichnen, nur GPU-Animationen"
 }
