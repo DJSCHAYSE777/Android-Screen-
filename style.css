@@ -32,7 +32,13 @@ svg { fill: currentColor; stroke: currentColor; stroke-width: 0; }
 #home { position: absolute; left: 0; top: 0; right: 0; bottom: 20vh; display: flex; padding: 6vh 5.5vw 2vh; }
 .left { width: 38%; display: flex; flex-direction: column; padding-right: 3vw; }
 .right { width: 62%; display: flex; align-items: center; }
-.clock { font-weight: 300; font-size: 19vh; line-height: .92; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; }
+.clock { width: 100%; color: var(--ink); }
+.clock .classic { color: var(--ink); line-height: .92; }
+.clock .ascii { color: var(--ink); }
+.clock .flap { color: var(--bg); }
+.clock .flap .h { background: var(--ink); }
+.clock .flap .top { border-bottom-color: var(--bg); }
+.clock .flap-colon i { background: var(--ink); }
 .date { margin-top: 2vh; font-size: 3.2vh; font-weight: 500; color: var(--ink2); }
 .weather { margin-top: 3.2vh; display: flex; align-items: center; font-size: 3vh; color: var(--ink); min-height: 4vh; }
 .weather svg { width: 4vh; height: 4vh; margin-right: 1.2vh; }
@@ -376,8 +382,8 @@ body.saver #saver { display: flex; }
 .stile:not(.on) .stile-name { color: var(--ink2); }
 
 /* ---------- Performance: feste GPU-Ebenen für alles, was sich bewegt ---------- */
-.sheet, .card, .side, .upd-card, .dock { will-change: transform, opacity; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
-.clock, .date, .wtile { will-change: transform; }
+.card, .side, .upd-card, .dock { will-change: transform, opacity; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.date, .wtile { will-change: transform; }
 .sheet { contain: strict; }
 
 /* ---------- Funktionen ---------- */
@@ -395,3 +401,16 @@ html.nocrt body.waking #flash, html.nocrt body.waking #glow { animation: none; o
 html.nocrt body.waking #app { animation: softOn .6s ease forwards; }
 @keyframes softOff { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.97); } }
 @keyframes softOn { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: scale(1); } }
+
+/* ---------- Dunkles Design ---------- */
+html.dark { --bg: #16140f; --s1: #221f19; --s2: #2e2a23; --s3: #403a31; --ink: #ebe4d7;
+  --ink2: rgba(235,228,215,.62); --ink3: rgba(235,228,215,.38); --line: rgba(235,228,215,.08); }
+html.dark .upd::before { background: rgba(0,0,0,.5); }
+.theme-wave { position: fixed; border-radius: 50%; z-index: 200; pointer-events: none; will-change: transform; }
+.stile-screen.light { background: var(--s1); }
+.stile-screen.light .classic, .stile-screen.light .ascii, .stile-screen.light .st-matrix { color: var(--ink); }
+.stile-screen.light .flap { color: var(--bg); }
+.stile-screen.light .flap .h { background: var(--ink); }
+.stile-screen.light .flap-colon i { background: var(--ink); }
+.st-matrix { color: rgba(235,228,215,.62); }
+.clock.st-matrix { color: var(--ink); }

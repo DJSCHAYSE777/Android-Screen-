@@ -16,7 +16,7 @@
 
   <main id="home">
     <section class="left">
-      <div class="clock" id="clock">--:--</div>
+      <div class="clock" id="clock"></div>
       <div class="date" id="date"></div>
       <button class="wtile" id="wtile">
         <div class="wt-ico" id="wtIco"></div>
@@ -121,10 +121,14 @@
         </section>
 
         <section class="pane" id="pFeat">
+          <div class="fhead">Erscheinungsbild</div>
+          <div class="group">
+            <div class="row"><span>Design</span><span class="seg" id="themeSeg"><button data-v="light">Hell</button><button data-v="dark">Dunkel</button><button data-v="auto">Automatisch</button></span></div>
+          </div>
           <div class="fhead">Startseite</div>
           <div class="group">
             <div class="row"><span>Wetter-Kachel</span><button class="switch" id="f_weather"><i></i></button></div>
-            <div class="row"><span>Musik wird zur Seitenleiste <small>wenn nichts läuft</small></span><button class="switch" id="f_mini"><i></i></button></div>
+            <div class="row"><span>Musik-Seitenleiste <small>wenn nichts läuft, sonst verschwindet die Karte</small></span><button class="switch" id="f_sidebar"><i></i></button></div>
             <div class="row"><span>Uhr rückt in die Mitte <small>wenn die Leiste da ist</small></span><button class="switch" id="f_center"><i></i></button></div>
           </div>
           <div class="fhead">Bildschirm</div>
@@ -158,6 +162,8 @@
             <div class="track-scale"><span style="left:0">5 s</span><span style="left:24.8%">1 min</span><span style="left:57.4%">5 min</span><span style="left:100%">15 min</span></div>
           </div>
           <div class="hint" id="tHint"></div>
+          <div class="fhead">Uhr auf der Startseite</div>
+          <div class="style-grid" id="styleGridHome"></div>
           <div class="fhead">Uhr im Bildschirmschoner</div>
           <div class="style-grid" id="styleGrid"></div>
           <div class="group">

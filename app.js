@@ -21,14 +21,41 @@
   function store(k, def) { try { var v = localStorage.getItem('hub.' + k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } }
   function save(k, v) { try { localStorage.setItem('hub.' + k, JSON.stringify(v)); } catch (e) {} }
   // ---------- Funktionen an/aus ----------
-  var FEAT = { weather: true, mini: true, center: true, autoOff: true, crt: true, bob: true };
+  var FEAT = { weather: true, sidebar: false, center: true, autoOff: true, crt: true, bob: true };
+  var THEME = store('theme', 'light');   // light | dark | auto
   (function () { var f = store('feat', {}); for (var k in f) if (FEAT.hasOwnProperty(k)) FEAT[k] = f[k]; })();
   function featApply() {
     var h = [];
     if (!FEAT.crt) h.push('nocrt');
     if (!FEAT.bob) h.push('nobob');
     if (!FEAT.weather) h.push('nowx');
+    if (isDark()) h.push('dark');
     document.documentElement.className = h.join(' ');
+  }
+  function isDark() {
+    if (THEME === 'dark') return true;
+    if (THEME !== 'auto') return false;
+    var now = new Date(), rise = 7 * 60, set = 18 * 60;
+    try { if (WX) { rise = +WX.daily.sunrise[0].slice(11, 13) * 60 + +WX.daily.sunrise[0].slice(14, 16); set = +WX.daily.sunset[0].slice(11, 13) * 60 + +WX.daily.sunset[0].slice(14, 16); } } catch (e) {}
+    var m = now.getHours() * 60 + now.getMinutes();
+    return m < rise || m >= set;
+  }
+  // Theme-Wechsel: eine Welle in der neuen Farbe rollt vom Finger aus über den Bildschirm
+  function setTheme(t, x, y) {
+    var was = isDark(); THEME = t; save('theme', t);
+    var will = isDark();
+    if (was === will) { featApply(); return; }
+    var w = document.createElement('div'), R = Math.hypot(window.innerWidth, window.innerHeight);
+    w.className = 'theme-wave';
+    w.style.background = will ? '#16140f' : '#ebe4d7';
+    w.style.left = (x - R) + 'px'; w.style.top = (y - R) + 'px'; w.style.width = w.style.height = (R * 2) + 'px';
+    document.body.appendChild(w);
+    var a = w.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: 560, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
+    setTimeout(function () {
+      featApply(); homeClockRefresh();
+      w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-out', fill: 'forwards' });
+      setTimeout(function () { if (w.parentNode) w.parentNode.removeChild(w); }, 450);
+    }, 560);
   }
   function json(s, fb) { try { return s ? JSON.parse(s) : fb; } catch (e) { return fb; } }
 
@@ -99,9 +126,20 @@
 
   // ---------- Uhr ----------
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  var homeClock = null, homeMin = '';
+  function homeClockStart() {
+    var host = $('clock');
+    if (homeClock) homeClock.kill();
+    host.className = 'clock st-' + HOME_STYLE;
+    homeClock = CLOCKS[HOME_STYLE](host); homeMin = '';
+    tick();
+  }
+  function homeClockRefresh() { if (HOME_STYLE === 'matrix') homeClockStart(); }   // Farbe neu lesen
   function tick() {
     var d = new Date();
-    txt('clock', pad(d.getHours()) + ':' + pad(d.getMinutes()));
+    var hm = pad(d.getHours()) + pad(d.getMinutes());
+    if (homeClock && hm !== homeMin) { var first = !homeMin; homeMin = hm; homeClock.set(hm.slice(0, 2), hm.slice(2), !first); }
+    if (THEME === 'auto' && isDark() !== (document.documentElement.className.indexOf('dark') >= 0)) featApply();
     txt('date', DAYS[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()]);
   }
 
@@ -265,7 +303,6 @@
 
   function miniLogic(p) {
     var now = Date.now();
-    if (!FEAT.mini) { if (mini) expand(); firstMedia = false; return; }
     if (p) { idleSince = 0; if (mini) expand(); }
     else {
       if (!idleSince) idleSince = now;
@@ -279,11 +316,11 @@
     var els = [$('clock'), $('date'), $('wtile')];
     if (!FEAT.center) on = false;
     if (!on) { els.forEach(function (e) { e.style.transform = ''; }); return; }
-    var side = $('side').getBoundingClientRect(), cx = side.left / 2;
+    var side = $('side').getBoundingClientRect(), cx = FEAT.sidebar ? side.left / 2 : window.innerWidth / 2;
     var top = $('clock').getBoundingClientRect().top, bot = $('wtile').getBoundingClientRect().bottom;
     var availBottom = $('dock').getBoundingClientRect().top;
     var dy = Math.round((availBottom - (bot - top)) / 2 - top - window.innerHeight * 0.02);
-    var big = 1.22;
+    var big = 1.7;
     els.forEach(function (e, i) {
       var r = e.getBoundingClientRect(), s = i === 0 ? big : 1;
       var extra = i === 0 ? 0 : (r.height * 0 + $('clock').getBoundingClientRect().height * (big - 1));
@@ -302,7 +339,7 @@
     mini = true;
     var card = $('player'), side = $('side');
     stop(animCard); stop(animSide);
-    if (instant || !card.animate) { card.style.visibility = 'hidden'; side.className = 'side on'; leftShift(true); return; }
+    if (instant || !card.animate) { card.style.visibility = 'hidden'; side.className = FEAT.sidebar ? 'side on' : 'side'; leftShift(true); return; }
     miniBusy = true;
     var dx = wallDx(card);
     card.style.transformOrigin = '100% 50%';
@@ -312,8 +349,8 @@
       { transform: T(dx, 0.84, 1.015), opacity: 1, offset: 0.58, easing: 'cubic-bezier(.5,0,.3,1)' },
       { transform: T(dx, 0.07, 1.06), opacity: 0, offset: 1 }
     ], { duration: 1400, fill: 'forwards' });
-    side.className = 'side on';
-    animSide = side.animate([
+    if (FEAT.sidebar) side.className = 'side on';
+    animSide = !FEAT.sidebar ? null : side.animate([
       { transform: 'scale(.15,.92)', opacity: 0, offset: 0 },
       { transform: 'scale(.15,.92)', opacity: 0, offset: 0.6, easing: 'cubic-bezier(.25,.7,.3,1)' },
       { transform: 'scale(1,1)', opacity: 1, offset: 1 }
@@ -334,7 +371,7 @@
     miniBusy = true;
     var dx = wallDx(card);
     card.style.transformOrigin = '100% 50%';
-    animSide = side.animate([
+    animSide = !FEAT.sidebar ? null : side.animate([
       { transform: 'scale(1,1)', opacity: 1, easing: 'cubic-bezier(.5,0,.6,1)' },
       { transform: 'scale(.15,.92)', opacity: 0 }
     ], { duration: 420, fill: 'forwards' });
@@ -445,15 +482,19 @@
   function clockMatrix(el) {
     var cv = document.createElement('canvas'), x = cv.getContext('2d'), dots = [], raf = 0, cell = 10, W = 0, H = 0, cur = null;
     el.appendChild(cv);
+    var K = 2, LIT = INK, LA = INK_A;
     function size() {
       W = el.clientWidth; cell = W / COLS; H = Math.round(cell * 7);
-      cv.width = W; cv.height = H; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      cv.width = W * K; cv.height = H * K; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      x.setTransform(K, 0, 0, K, 0, 0);
+      var m = (getComputedStyle(el).color || '').match(/[\d.]+/g);
+      if (m && m.length >= 3) { LIT = 'rgba(' + m[0] + ',' + m[1] + ',' + m[2] + ','; LA = m.length > 3 ? +m[3] : 1; }
     }
     function px(c) { return (c + .5) * cell; }
     function draw(now) {
       x.clearRect(0, 0, W, H);
       var r = cell * .36, i, d;
-      x.fillStyle = INK + '.06)';
+      x.fillStyle = LIT + (LA * .1).toFixed(3) + ')';
       for (var cc = 0; cc < COLS; cc++) for (var rr = 0; rr < 7; rr++) { if (cc === 5 || cc === 11 || cc === 13 || cc === 19) continue; x.beginPath(); x.arc(px(cc), px(rr), r, 0, 6.3); x.fill(); }
       var busy = false;
       for (i = 0; i < dots.length; i++) {
@@ -463,7 +504,7 @@
         var X = d.x0 + (d.x1 - d.x0) * e + Math.sin(e * Math.PI) * d.arc, Y = d.y0 + (d.y1 - d.y0) * e - Math.sin(e * Math.PI) * d.arc * .6;
         var a = d.a0 + (d.a1 - d.a0) * e;
         if (a <= 0.01) continue;
-        x.fillStyle = INK + (INK_A * a).toFixed(3) + ')';
+        x.fillStyle = LIT + (LA * a).toFixed(3) + ')';
         x.beginPath(); x.arc(X, Y, r * (d.s0 + (d.s1 - d.s0) * e), 0, 6.3); x.fill();
       }
       if (busy) raf = requestAnimationFrame(draw);
@@ -592,6 +633,7 @@
   var CLOCKS = { classic: clockClassic, matrix: clockMatrix, ascii: clockAscii, flap: clockFlap };
   var STYLES = [['classic', 'Klassisch'], ['matrix', 'Punktmatrix'], ['ascii', 'ASCII'], ['flap', 'Fallblatt']];
   SAVER.style = store('saverStyle', 'matrix');
+  var HOME_STYLE = store('homeStyle', 'classic');
 
   // ---------- Bildschirmschoner ----------
   var svClock = null, svMin = '', svTimer = 0;
@@ -619,28 +661,30 @@
   }
   function saverStop() { clearInterval(driftTimer); clearInterval(svTimer); if (svClock) { svClock.kill(); svClock = null; } }
 
-  // Vorschau in den Einstellungen: jede Uhr zeigt alle 3,5 s ihren Effekt
+  // Vorschau in den Einstellungen: jede Uhr zeigt alle 3,5 s ihren Effekt (Startseite + Schoner)
   var prev = [], prevTimer = 0, prevMin = 0;
-  function previewStart() {
-    previewStop();
-    var host = $('styleGrid'); host.innerHTML = '';
+  function previewGrid(gridId, cur, onPick, light) {
+    var host = $(gridId); host.innerHTML = '';
     STYLES.forEach(function (st) {
-      var b = document.createElement('button'); b.className = 'stile' + (SAVER.style === st[0] ? ' on' : '');
-      b.innerHTML = '<div class="stile-screen"><div class="stile-clock st-' + st[0] + '"></div></div><div class="stile-name">' + st[1] + '</div>';
+      var b = document.createElement('button'); b.className = 'stile' + (cur === st[0] ? ' on' : '');
+      b.innerHTML = '<div class="stile-screen' + (light ? ' light' : '') + '"><div class="stile-clock st-' + st[0] + '"></div></div><div class="stile-name">' + st[1] + '</div>';
       host.appendChild(b);
       b.addEventListener('click', function () {
-        SAVER.style = st[0]; save('saverStyle', SAVER.style);
-        SAVER.mode = 'clock'; save('saverMode', 'clock');
-        each('.stile', function (x) { x.className = 'stile'; }); b.className = 'stile on pick';
-        scrRender();
+        Array.prototype.forEach.call(host.querySelectorAll('.stile'), function (x) { x.className = 'stile'; });
+        b.className = 'stile on pick'; onPick(st[0]);
       });
       prev.push(CLOCKS[st[0]](b.querySelector('.stile-clock')));
     });
+  }
+  function previewStart() {
+    previewStop();
+    previewGrid('styleGridHome', HOME_STYLE, function (k) { HOME_STYLE = k; save('homeStyle', k); homeClockStart(); }, true);
+    previewGrid('styleGrid', SAVER.style, function (k) { SAVER.style = k; save('saverStyle', k); SAVER.mode = 'clock'; save('saverMode', 'clock'); scrRender(); }, false);
     var t = hhmm(); prevMin = +t[1];
     prev.forEach(function (c) { c.set(t[0], t[1], false); });
     prevTimer = setInterval(function () {
       prevMin = (prevMin + 1) % 60; var h = hhmm()[0];
-      prev.forEach(function (c) { c.set(h, pad(prevMin), true); });
+      prev.forEach(function (c, i) { setTimeout(function () { c.set(h, pad(prevMin), true); }, (i % 4) * 140); });
     }, 3500);
   }
   function previewStop() { clearInterval(prevTimer); prev.forEach(function (c) { c.kill(); }); prev = []; }
@@ -678,7 +722,7 @@
   }, 500);
 
   // ---------- Funktionen-Seite ----------
-  var FEAT_JS = ['weather', 'mini', 'center', 'autoOff', 'crt', 'bob'];
+  var FEAT_JS = ['weather', 'sidebar', 'center', 'autoOff', 'crt', 'bob'];
   function featRender() {
     FEAT_JS.forEach(function (k) { cls($('f_' + k), 'f_' + k, 'switch' + (FEAT[k] ? ' on' : '')); });
     var p = json(call('presenceInfo'), {}), u = json(call('updateInfo'), {});
@@ -686,6 +730,7 @@
     cls($('f_face'), 'f_face', 'switch' + (p.faceOn !== false ? ' on' : '') + (p.enabled ? '' : ' dim'));
     cls($('f_motion'), 'f_motion', 'switch' + (p.motionOn !== false ? ' on' : '') + (p.enabled ? '' : ' dim'));
     cls($('f_upd'), 'f_upd', 'switch' + (u.auto ? ' on' : ''));
+    each('#themeSeg button', function (b) { b.className = b.getAttribute('data-v') === THEME ? 'on' : ''; });
     txt('featHint', p.enabled && p.faceOn === false && p.motionOn === false ? 'Gesicht und Bewegung sind beide aus – die Kamera sieht dann niemanden und der Bildschirm geht nach der eingestellten Zeit aus.' : '');
   }
   function initFeat() {
@@ -693,7 +738,14 @@
       $('f_' + k).addEventListener('click', function () {
         FEAT[k] = !FEAT[k]; save('feat', FEAT); featApply(); featRender();
         if (k === 'center') leftShift(mini);
-        if (k === 'mini' && FEAT.mini) { idleSince = Date.now(); }
+        if (k === 'sidebar' && mini) { $('side').className = FEAT.sidebar ? 'side on' : 'side'; leftShift(true); }
+      });
+    });
+    each('#themeSeg button', function (b) {
+      b.addEventListener('click', function (e) {
+        var r = b.getBoundingClientRect();
+        setTheme(b.getAttribute('data-v'), r.left + r.width / 2, r.top + r.height / 2);
+        featRender();
       });
     });
     $('f_cam').addEventListener('click', function () { var p = json(call('presenceInfo'), {}); call('setPresence', !p.enabled); setTimeout(featRender, 150); });
@@ -965,7 +1017,7 @@
 
   // ---------- Start ----------
   document.addEventListener('DOMContentLoaded', function () {
-    featApply(); buildDock(); initSettings(); initSaver(); initFeat(); tick(); weather(); media();
+    featApply(); buildDock(); initSettings(); initSaver(); initFeat(); homeClockStart(); tick(); weather(); media();
     syncVol = slider('volTile', 'volFill', function () { return call('getVolume'); }, function (v) { call('setVolume', v); });
     syncBri = slider('briTile', 'briFill', function () { return call('getBrightness'); }, function (v) { call('setBrightness', v); });
     each('.ctl', function (b) {
