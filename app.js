@@ -18,6 +18,8 @@
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
     catch (e) { return null; }
   }
+  function store(k, def) { try { var v = localStorage.getItem('hub.' + k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } }
+  function save(k, v) { try { localStorage.setItem('hub.' + k, JSON.stringify(v)); } catch (e) {} }
   function json(s, fb) { try { return s ? JSON.parse(s) : fb; } catch (e) { return fb; } }
 
   var $ = function (id) { return document.getElementById(id); };
@@ -348,9 +350,11 @@
   var syncVol, syncBri;
   function syncSliders() { syncVol(); syncBri(); }
 
-  // ---------- Bildschirm aus/an (Röhren-TV-Effekt) ----------
-  var screenState = 'on', screenTimer = 0, idle = 0, IDLE_MIN = 3;
+  // ---------- Bildschirm aus/an (Röhren-TV-Effekt) + Bildschirmschoner ----------
+  var screenState = 'on', screenTimer = 0, lastTouch = Date.now();
   var OFF_MS = 950, ON_MS = 800;
+  var SAVER = { sec: store('saverSec', 10), mode: store('saverMode', 'black') };   // mode: black | clock
+  var driftTimer = 0;
 
   function sleep() {
     if (screenState !== 'on') return;
@@ -359,16 +363,17 @@
     clearTimeout(screenTimer);
     screenTimer = setTimeout(function () {
       screenState = 'off';
-      document.body.className = 'off';
-      call('screen', false);
       stopLoops();
+      if (SAVER.mode === 'clock') { document.body.className = 'off saver'; saverStart(); }
+      else { document.body.className = 'off'; call('screen', false); }
     }, OFF_MS);
   }
 
   function wake() {
-    idle = 0;
+    lastTouch = Date.now();
     if (screenState === 'on' || screenState === 'waking') return;
     clearTimeout(screenTimer);
+    saverStop();
     call('screen', true);
     screenState = 'waking';
     document.body.className = 'anim waking';
@@ -379,14 +384,32 @@
     }, ON_MS);
   }
 
+  // Uhr-Schoner: große, gedimmte Uhr, die langsam wandert (schont das Display)
+  function saverTick() {
+    var d = new Date();
+    txt('svClock', pad(d.getHours()) + ':' + pad(d.getMinutes()));
+    txt('svDate', DAYS[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()]);
+  }
+  function saverDrift() {
+    var x = (Math.random() * 2 - 1) * window.innerWidth * 0.12, y = (Math.random() * 2 - 1) * window.innerHeight * 0.12;
+    $('svBox').style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+  }
+  function saverStart() {
+    saverTick(); $('svBox').style.transform = '';
+    clearInterval(driftTimer);
+    driftTimer = setInterval(function () { saverTick(); saverDrift(); }, 20000);
+    setTimeout(saverDrift, 1500);
+  }
+  function saverStop() { clearInterval(driftTimer); }
+
   window.hubPresence = function (present) {
     if (present) wake();
-    else if (!(openId === 'set' && pane === 'pCam')) sleep();
+    else if (!(openId === 'set' && (pane === 'pCam' || pane === 'pScr'))) sleep();
   };
 
   // Tippen auf den dunklen Bildschirm weckt ihn – ohne dass der Tipp etwas auslöst
   function swallow(e) {
-    idle = 0;
+    lastTouch = Date.now();
     if (screenState === 'on') return;
     e.preventDefault(); e.stopPropagation();
     if (screenState === 'off' || screenState === 'goingOff') { call('poke'); wake(); }
@@ -402,13 +425,75 @@
   }
   function stopLoops() { loops.forEach(clearInterval); loops = []; }
 
-  // Ohne Kamera: klassischer Standby nach x Minuten ohne Berührung
+  // Ohne Kamera: sekundengenau nach x Sekunden ohne Berührung
+  var camRunning = false;
+  setInterval(function () { var p = json(call('presenceInfo'), {}); camRunning = !!p.running; }, 3000);
   setInterval(function () {
-    if (screenState !== 'on') return;
-    var p = json(call('presenceInfo'), {});
-    if (p.running) { idle = 0; return; }
-    if (++idle >= IDLE_MIN * 6 && !playing) sleep();
-  }, 10000);
+    if (screenState !== 'on' || camRunning || playing) return;
+    if (openId === 'set' && pane === 'pScr') return;
+    if (Date.now() - lastTouch >= SAVER.sec * 1000) sleep();
+  }, 500);
+
+  // ---------- Bildschirmschoner-Einstellungen ----------
+  var T_MIN = 5, T_MAX = 900;
+  function fmtSec(v) { return v < 60 ? v + ' s' : Math.floor(v / 60) + ':' + pad(v % 60) + ' min'; }
+  function secToP(v) { return Math.sqrt((v - T_MIN) / (T_MAX - T_MIN)); }
+  function pToSec(p) { return Math.round(T_MIN + (T_MAX - T_MIN) * p * p); }
+  var saveT = 0;
+  function setSaverSec(v, fromDrag) {
+    v = Math.max(T_MIN, Math.min(T_MAX, v));
+    if (v === SAVER.sec && !fromDrag) return;
+    var up = v > SAVER.sec;
+    SAVER.sec = v;
+    var el = $('tVal');
+    el.textContent = fmtSec(v);
+    if (el.animate) el.animate([{ transform: 'translateY(' + (up ? '-' : '') + '0.6vh)', opacity: .5 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    scrRenderTrack();
+    clearTimeout(saveT);
+    saveT = setTimeout(function () { save('saverSec', SAVER.sec); call('setHold', SAVER.sec); }, 250);
+    scrHint();
+  }
+  function scrRenderTrack() {
+    var p = secToP(SAVER.sec);
+    $('tFill').style.transform = 'scaleX(' + p.toFixed(4) + ')';
+    $('tKnob').style.transform = 'translateX(' + ($('tTrack').clientWidth * p).toFixed(1) + 'px)';
+  }
+  function scrHint() {
+    var cam = json(call('presenceInfo'), {}).running;
+    txt('tHint', cam ? 'Geht ' + fmtSec(SAVER.sec) + ' nachdem niemand mehr vor der Kamera ist aus.'
+                     : 'Geht nach ' + fmtSec(SAVER.sec) + ' ohne Berührung aus (Kamera ist aus). Läuft Musik, bleibt er an.');
+  }
+  function scrRender() {
+    $('tVal').textContent = fmtSec(SAVER.sec);
+    scrRenderTrack(); scrHint();
+    each('#modeSeg button', function (b) { b.className = b.getAttribute('data-v') === SAVER.mode ? 'on' : ''; });
+  }
+  function initSaver() {
+    call('setHold', SAVER.sec);
+    var t = $('tTrack');
+    function fromX(x) { var r = t.getBoundingClientRect(); setSaverSec(pToSec(Math.max(0, Math.min(1, (x - r.left) / r.width))), true); }
+    t.addEventListener('touchstart', function (e) { fromX(e.touches[0].clientX); e.preventDefault(); });
+    t.addEventListener('touchmove', function (e) { fromX(e.touches[0].clientX); e.preventDefault(); });
+    t.addEventListener('mousedown', function (e) {
+      fromX(e.clientX);
+      function mv(ev) { fromX(ev.clientX); }
+      function up() { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); }
+      document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up);
+    });
+    // +/- : antippen = 1 s, gedrückt halten = immer schneller
+    [['tMinus', -1], ['tPlus', 1]].forEach(function (d) {
+      var b = $(d[0]), rep = 0, n = 0;
+      function go() { setSaverSec(SAVER.sec + d[1] * (n > 25 ? 10 : n > 10 ? 5 : 1)); n++; rep = setTimeout(go, n < 3 ? 380 : 90); }
+      function end() { clearTimeout(rep); n = 0; }
+      b.addEventListener('touchstart', function (e) { e.preventDefault(); go(); });
+      b.addEventListener('mousedown', go);
+      ['touchend', 'touchcancel', 'mouseup', 'mouseleave'].forEach(function (ev) { b.addEventListener(ev, end); });
+    });
+    each('#modeSeg button', function (b) {
+      b.addEventListener('click', function () { SAVER.mode = b.getAttribute('data-v'); save('saverMode', SAVER.mode); scrRender(); });
+    });
+    $('tTest').addEventListener('click', function () { closeSheets(); setTimeout(sleep, 350); });
+  }
 
   // ---------- Einstellungen ----------
   var pane = 'pUpd', setTimer = 0;
@@ -416,12 +501,14 @@
     downloading: 'Lädt herunter …', installing: 'Bitte „Installieren“ tippen', error: 'Fehler', permission: 'Erlaubnis nötig – „Zulassen“ aktivieren, dann nochmal' };
   var MIC = { idle: 'Bereit', recording: 'Nimmt auf … sprich was', playing: 'Spielt ab …', done: 'Fertig', error: 'Fehler' };
 
+  var scrShown = false;
   function setOpen() { renderPane(); clearInterval(setTimer); setTimer = setInterval(renderPane, 400); }
   function setClose() { clearInterval(setTimer); call('camPreviewOff'); }
   function renderPane() {
     if (pane === 'pUpd') updRender();
     else if (pane === 'pCam') camRender();
     else if (pane === 'pDev') micRender();
+    else if (pane === 'pScr' && !scrShown) { scrShown = true; scrRender(); }
   }
 
   function ago(t) {
@@ -444,7 +531,6 @@
     var p = json(call('presenceInfo'), null);
     if (!p) return;
     cls($('pEnable'), 'pEnable', 'switch' + (p.enabled ? ' on' : ''));
-    each('#holdSeg button', function (b) { b.className = +b.getAttribute('data-v') === p.hold ? 'on' : ''; });
     scaleX('camMotion', p.motion / 100);
     txt('camFace', p.face ? 'Erkannt' : 'Keins');
     txt('camBadge', !p.running ? 'Aus' : p.present ? 'Person da' : 'Niemand da');
@@ -584,7 +670,7 @@
         each('.pane', function (x) { x.className = 'pane'; });
         b.className = 'nav on';
         if (pane === 'pCam') call('camPreviewOff');
-        pane = b.getAttribute('data-pane');
+        pane = b.getAttribute('data-pane'); scrShown = false;
         $(pane).className = 'pane on';
         if (pane === 'pDev') devRender();
         renderPane();
@@ -596,9 +682,6 @@
     $('updDo').addEventListener('click', uiReload);
     $('uAuto').addEventListener('click', function () { call('setAutoUpdate', $('uAuto').className.indexOf(' on') < 0); updRender(); });
     $('pEnable').addEventListener('click', function () { call('setPresence', $('pEnable').className.indexOf(' on') < 0); camRender(); });
-    each('#holdSeg button', function (b) {
-      b.addEventListener('click', function () { call('setHold', +b.getAttribute('data-v')); camRender(); });
-    });
     $('camHint').addEventListener('click', function () { call('requestPerms'); });
     $('micBtn').addEventListener('click', function () { if (!micRun) call('micTest'); });
     $('devRefresh').addEventListener('click', devRender);
@@ -612,7 +695,7 @@
 
   // ---------- Start ----------
   document.addEventListener('DOMContentLoaded', function () {
-    buildDock(); initSettings(); tick(); weather(); media();
+    buildDock(); initSettings(); initSaver(); tick(); weather(); media();
     syncVol = slider('volTile', 'volFill', function () { return call('getVolume'); }, function (v) { call('setVolume', v); });
     syncBri = slider('briTile', 'briFill', function () { return call('getBrightness'); }, function (v) { call('setBrightness', v); });
     each('.ctl', function (b) {

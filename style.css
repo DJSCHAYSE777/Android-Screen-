@@ -178,7 +178,7 @@ body.anim #app { will-change: transform; }
 body.going-off #app { animation: crtOff .95s cubic-bezier(.55,0,.35,1) forwards; }
 body.going-off #flash { animation: flashIn .95s ease-out forwards; }
 body.going-off #glow { animation: glowOut 1.7s ease-out forwards; }
-body.off #app { visibility: hidden; }
+body.off #app { display: none; }
 body.waking #app { animation: crtOn .8s cubic-bezier(.2,.9,.25,1) forwards; }
 body.waking #flash { animation: flashOut .8s ease-out forwards; }
 body.waking #glow { animation: glowIn .5s ease-out forwards; }
@@ -318,3 +318,28 @@ body.waking #glow { animation: glowIn .5s ease-out forwards; }
 .upd.ask .upd-spin { animation: none; opacity: 0; }
 .upd.ask .upd-check { opacity: 1; }
 .upd.ask .upd-check path { animation: draw .5s .1s cubic-bezier(.6,0,.3,1) forwards; }
+
+/* ---------- Bildschirm-Einstellungen ---------- */
+.scr { padding: 2.6vh 3vh 2.2vh; }
+.scr-label { font-size: 2vh; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--ink3); }
+.saver-time { display: flex; align-items: center; justify-content: space-between; margin: 1.4vh 0 2.6vh; }
+.step { width: 7.4vh; height: 7.4vh; border-radius: 50%; background: var(--s2); display: flex; align-items: center; justify-content: center; transition: transform .12s var(--ease); }
+.step:active { transform: scale(.88); background: var(--s3); }
+.step svg { width: 3.4vh; height: 3.4vh; fill: none; stroke: var(--ink); }
+.tval { font-size: 7vh; font-weight: 300; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.track { position: relative; height: 5vh; border-radius: 2.5vh; background: var(--s2); }
+.track-f { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 2.5vh; background: var(--s3); transform-origin: 0 50%; }
+.knob { position: absolute; left: -2.5vh; top: 0; width: 5vh; height: 5vh; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 .7vh var(--bg); }
+.track-scale { position: relative; height: 2.4vh; margin-top: 1.2vh; font-size: 1.8vh; color: var(--ink3); }
+.track-scale span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.track-scale span:first-child { transform: none; }
+.track-scale span:last-child { transform: translateX(-100%); }
+
+/* ---------- Uhr-Bildschirmschoner ---------- */
+#saver { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #000; display: none; align-items: center; justify-content: center; z-index: 80; }
+body.saver #saver { display: flex; }
+.sv-box { text-align: center; transition: transform 7s cubic-bezier(.45,0,.55,1); }
+.sv-clock { font-size: 30vh; font-weight: 300; letter-spacing: -0.05em; color: rgba(235,228,215,.55); line-height: 1; font-variant-numeric: tabular-nums;
+  animation: svIn 1.6s cubic-bezier(.2,.8,.2,1) both; }
+.sv-date { margin-top: 2vh; font-size: 3.4vh; color: rgba(235,228,215,.3); animation: svIn 1.6s .25s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes svIn { from { opacity: 0; letter-spacing: .12em; transform: scale(.92); } to { opacity: 1; transform: none; } }
