@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Hub</title>
-<link rel="stylesheet" href="style.css">
+<script>
+  // immer frische Dateien laden (GitHub-Cache umgehen)
+  var HUB_V = '?t=' + Date.now();
+  document.write('<link rel="stylesheet" href="style.css' + HUB_V + '">');
+</script>
 </head>
 <body>
 <div id="app">
@@ -141,6 +145,6 @@
 </div>
 
 <div id="glow"></div>
-<script src="app.js"></script>
+<script>document.write('<script src="app.js' + HUB_V + '"><\/script>');</script>
 </body>
 </html>

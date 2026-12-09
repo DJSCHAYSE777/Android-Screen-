@@ -419,7 +419,7 @@
     });
     $('uCheck').addEventListener('click', function () { call('updateCheck'); setTimeout(updRender, 150); });
     $('uInstall').addEventListener('click', function () { call('updateInstall'); setTimeout(updRender, 150); });
-    $('uReload').addEventListener('click', function () { location.reload(); });
+    $('uReload').addEventListener('click', function () { location.replace(location.href.split('?')[0] + '?t=' + Date.now()); });
     $('uAuto').addEventListener('click', function () { call('setAutoUpdate', $('uAuto').className.indexOf(' on') < 0); updRender(); });
     $('pEnable').addEventListener('click', function () { call('setPresence', $('pEnable').className.indexOf(' on') < 0); camRender(); });
     each('#holdSeg button', function (b) {
