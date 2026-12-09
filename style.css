@@ -204,3 +204,49 @@ body.waking #glow { animation: glowIn .5s ease-out forwards; }
 }
 @keyframes flashOut { 0%, 30% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes glowIn { 0% { opacity: 1; transform: scale(.2); } 100% { opacity: 0; transform: scale(1.4); } }
+
+/* ---------- Ein-Knopf-Update + Popup ---------- */
+.bigbtn { width: 100%; display: flex; align-items: center; justify-content: center; padding: 2.6vh; margin-bottom: 3vh; border-radius: 3vh;
+  background: var(--ink); color: var(--bg); font-size: 3vh; font-weight: 600; letter-spacing: -0.01em; transition: transform .2s var(--ease); }
+.bigbtn:active { transform: scale(.97); }
+.bigbtn-ico { width: 4vh; height: 4vh; margin-right: 1.4vh; display: flex; }
+.bigbtn-ico svg { width: 100%; height: 100%; animation: nudge 2.4s ease-in-out infinite; }
+@keyframes nudge { 0%, 70%, 100% { transform: translateY(0); } 80% { transform: translateY(.5vh); } 90% { transform: translateY(-.2vh); } }
+
+.upd { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 60; display: flex; align-items: center; justify-content: center;
+  visibility: hidden; }
+.upd.on { visibility: visible; }
+.upd::before { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(42,37,30,.35); opacity: 0; transition: opacity .4s ease; }
+.upd.on::before { opacity: 1; }
+.upd-card { position: relative; width: 62vh; border-radius: 4.4vh; background: var(--bg); overflow: hidden; transform-origin: 50% 50%; }
+.upd-inner { padding: 5vh 5vh 3.4vh; display: flex; flex-direction: column; align-items: center; opacity: 0; transition: opacity .3s ease; }
+.upd.ready .upd-inner { opacity: 1; }
+.upd-ico { position: relative; width: 10vh; height: 10vh; }
+.upd-ico svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; fill: none; stroke: var(--ink); }
+.upd-spin { animation: spin 1s linear infinite; }
+.upd-check, .upd-err { opacity: 0; }
+.upd-check path { stroke-dasharray: 40; stroke-dashoffset: 40; }
+.upd.done .upd-spin, .upd.fail .upd-spin { opacity: 0; animation: none; }
+.upd.done .upd-check { opacity: 1; }
+.upd.done .upd-check path { animation: draw .5s .1s cubic-bezier(.6,0,.3,1) forwards; }
+.upd.fail .upd-err { opacity: 1; animation: shake .5s ease; }
+.upd.done .upd-ico { animation: pop .6s cubic-bezier(.2,1.6,.4,1); }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes pop { 0% { transform: scale(.6); } 100% { transform: scale(1); } }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-1.2vh); } 40% { transform: translateX(1vh); } 60% { transform: translateX(-.6vh); } 80% { transform: translateX(.4vh); } }
+.upd-title { margin-top: 2.6vh; font-size: 3.6vh; font-weight: 700; letter-spacing: -0.03em; }
+.upd-sub { margin-top: .8vh; font-size: 2.3vh; color: var(--ink2); text-align: center; min-height: 3vh; }
+.upd-bar { position: relative; width: 100%; height: 2.2vh; margin-top: 3.4vh; border-radius: 1.1vh; background: var(--s2); overflow: hidden; }
+.upd-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 1.1vh; background: var(--ink); overflow: hidden;
+  transform-origin: 0 50%; transform: scaleX(0); transition: transform .5s cubic-bezier(.3,.7,.3,1); }
+.upd-wave { position: absolute; left: 0; top: 0; bottom: 0; width: 200%;
+  background: repeating-linear-gradient(115deg, rgba(235,228,215,0) 0, rgba(235,228,215,0) 1.6vh, rgba(235,228,215,.22) 1.6vh, rgba(235,228,215,.22) 3.2vh);
+  animation: wave 1s linear infinite; }
+@keyframes wave { to { transform: translateX(-3.4vh); } }
+.upd.indet .upd-fill { transform: scaleX(.32); animation: indet 1.3s cubic-bezier(.6,0,.4,1) infinite; transition: none; }
+@keyframes indet { 0% { transform: translateX(-35%) scaleX(.32); } 100% { transform: translateX(105%) scaleX(.32); } }
+.upd-foot { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-top: 2vh; min-height: 5vh; }
+#updPct { font-size: 2.4vh; font-weight: 600; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.upd-close { font-size: 2.3vh; font-weight: 600; padding: 1.1vh 2.4vh; border-radius: 2.4vh; background: var(--s2); opacity: 0; transition: opacity .3s; pointer-events: none; }
+.upd.closable .upd-close { opacity: 1; pointer-events: auto; }

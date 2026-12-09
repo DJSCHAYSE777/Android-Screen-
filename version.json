@@ -1,5 +1,5 @@
 {
-  "versionCode": 4,
-  "versionName": "1.3",
-  "notes": "• Neues Design: monochrom beige\n• Kamera: Bildschirm geht aus, wenn niemand da ist\n• Röhren-TV-Animation beim Aus- und Einschalten\n• Mikrofon-Test\n• Flüssiger: weniger Neuzeichnen, nur GPU-Animationen"
+  "versionCode": 5,
+  "versionName": "1.4",
+  "notes": "• Ein Knopf für alle Updates\n• Update-Popup mit Ladebalken\n• Oberfläche lädt immer frisch"
 }

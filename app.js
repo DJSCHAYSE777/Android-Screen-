@@ -351,8 +351,6 @@
     txt('uState', (STATES[u.state] || u.state) + (u.state === 'error' && u.error ? ': ' + u.error : ''));
     txt('uLast', ago(u.lastCheck));
     txt('uNotes', u.notes || '');
-    var show = (u.state === 'available' || u.state === 'permission') ? '' : 'none';
-    if (cache.uInst !== show) { cache.uInst = show; $('uInstall').style.display = show; }
     cls($('uAuto'), 'uAuto', 'switch' + (u.auto ? ' on' : ''));
   }
 
@@ -367,6 +365,90 @@
     var hint = !p.perm ? 'Kamera-Zugriff fehlt – hier tippen und „Zulassen“ wählen.' : (p.error || (p.running ? 'Live-Bild der Kamera. Bewegung oder ein Gesicht halten den Bildschirm an.' : ''));
     txt('camHint', hint);
     if (p.running) { var f = call('camFrame'); if (f) $('camImg').src = f; }
+  }
+
+  // ---------- Ein-Knopf-Update: Knopf verwandelt sich ins Popup ----------
+  var updTimer = 0, updFrom = null, updPhase = '', shown = 0, updStart = 0;
+  function updSet(cl, title, sub) {
+    $('upd').className = 'upd on ready ' + cl;
+    txt('updTitle', title); txt('updSub', sub);
+  }
+  function updBar(f) {
+    shown = Math.max(shown, f);
+    $('updFill').style.transform = 'scaleX(' + shown.toFixed(3) + ')';
+    txt('updPct', Math.round(shown * 100) + ' %');
+  }
+  function flipFrom(el, card) {
+    var a = el.getBoundingClientRect(), b = card.getBoundingClientRect();
+    var sx = a.width / b.width, sy = a.height / b.height;
+    var dx = (a.left + a.width / 2) - (b.left + b.width / 2), dy = (a.top + a.height / 2) - (b.top + b.height / 2);
+    return 'translate(' + dx + 'px,' + dy + 'px) scale(' + sx + ',' + sy + ')';
+  }
+  function runUpdate(btn) {
+    if (updPhase) return;
+    updPhase = 'check'; shown = 0; updStart = Date.now();
+    var u = $('upd'), card = $('updCard');
+    u.className = 'upd on indet';
+    $('updFill').style.transform = '';
+    txt('updTitle', 'Suche nach Updates'); txt('updSub', 'Einen Moment …'); txt('updPct', '');
+    updFrom = btn;
+    if (card.animate) {
+      card.animate([
+        { transform: flipFrom(btn, card), borderRadius: '3vh', offset: 0 },
+        { transform: 'translate(0,0) scale(1.04,.97)', offset: 0.7 },
+        { transform: 'none', offset: 1 }
+      ], { duration: 620, easing: 'cubic-bezier(.2,.9,.3,1)' });
+    }
+    setTimeout(function () { u.className = 'upd on ready indet'; }, 260);
+    call('updateCheck');
+    clearInterval(updTimer);
+    updTimer = setInterval(updPoll, 200);
+  }
+  function updPoll() {
+    var u = json(call('updateInfo'), null);
+    if (Date.now() - updStart < 900) return;            // Spannung: kurz suchen lassen
+    if (!u) return uiRefresh();
+    if (u.state === 'checking' || u.state === 'idle') return;
+    if (u.state === 'uptodate') return uiRefresh();
+    if (u.state === 'error') { clearInterval(updTimer); updPhase = 'fail'; updSet('fail closable', 'Hat nicht geklappt', u.error || 'Kein Internet?'); return; }
+    if (u.state === 'permission') { clearInterval(updTimer); updPhase = 'fail'; updSet('fail closable', 'Einmal erlauben', '„Unbekannte Apps“ für den Hub zulassen, dann nochmal tippen'); return; }
+    if (u.state === 'available' && updPhase === 'check') {
+      updPhase = 'dl'; call('updateInstall');
+      updSet('indet', 'Version ' + u.remoteName + ' gefunden', 'Wird geladen …');
+      return;
+    }
+    if (u.state === 'downloading') {
+      if (u.progress >= 0) { updSet('', 'Lade Version ' + u.remoteName, (u.notes || '').split('\n')[0]); updBar(u.progress / 100); }
+      return;
+    }
+    if (u.state === 'installing') {
+      clearInterval(updTimer); updPhase = 'inst';
+      updSet('done closable', 'Bereit', 'Tippe gleich auf „Installieren“'); updBar(1);
+    }
+  }
+  function uiRefresh() {
+    clearInterval(updTimer); updPhase = 'ui';
+    updSet('', 'Alles aktuell', 'Oberfläche wird aufgefrischt …');
+    updBar(0.15);
+    setTimeout(function () { updBar(0.6); }, 250);
+    setTimeout(function () { updBar(1); $('upd').className = 'upd on ready done'; }, 700);
+    setTimeout(function () {
+      var card = $('updCard');
+      if (card.animate) card.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.06,.9)', opacity: 1, offset: .3 }, { transform: 'scale(.02,.02)', opacity: 0 }],
+        { duration: 520, easing: 'cubic-bezier(.6,0,.4,1)', fill: 'forwards' });
+      document.body.className = 'anim going-off';
+    }, 1700);
+    setTimeout(function () { location.replace(location.href.split('?')[0] + '?t=' + Date.now()); }, 2500);
+  }
+  function closeUpd() {
+    clearInterval(updTimer);
+    var u = $('upd'), card = $('updCard'), btn = updFrom;
+    function end() { u.className = 'upd'; updPhase = ''; }
+    if (card.animate && btn) {
+      card.animate([{ transform: 'none', opacity: 1 }, { transform: flipFrom(btn, card), opacity: 0 }],
+        { duration: 420, easing: 'cubic-bezier(.6,0,.4,1)' }).onfinish = end;
+      u.className = 'upd on';
+    } else end();
   }
 
   var micRun = false;
@@ -417,9 +499,8 @@
         renderPane();
       });
     });
-    $('uCheck').addEventListener('click', function () { call('updateCheck'); setTimeout(updRender, 150); });
-    $('uInstall').addEventListener('click', function () { call('updateInstall'); setTimeout(updRender, 150); });
-    $('uReload').addEventListener('click', function () { location.replace(location.href.split('?')[0] + '?t=' + Date.now()); });
+    $('uGo').addEventListener('click', function () { runUpdate($('uGo')); });
+    $('updClose').addEventListener('click', closeUpd);
     $('uAuto').addEventListener('click', function () { call('setAutoUpdate', $('uAuto').className.indexOf(' on') < 0); updRender(); });
     $('pEnable').addEventListener('click', function () { call('setPresence', $('pEnable').className.indexOf(' on') < 0); camRender(); });
     each('#holdSeg button', function (b) {
@@ -482,8 +563,12 @@
       getVolume: function () { return vol; }, setVolume: function (v) { vol = v; },
       getBrightness: function () { return bri; }, setBrightness: function (v) { bri = v; },
       online: function () { return true; }, openSettings: function () {}, requestMediaAccess: function () {},
-      updateInfo: function () { return JSON.stringify({ version: '1.3', code: 4, remoteCode: 4, remoteName: '1.3', notes: '• Kamera-Standby\n• Neues Design', state: 'uptodate', error: '', lastCheck: Date.now() - 120000, auto: true, canInstall: true }); },
-      updateCheck: function () {}, updateInstall: function () {}, setAutoUpdate: function () {},
+      updateInfo: function () {
+        var st = 'idle', pr = -1, t = Date.now() - (window.__u || 0);
+        if (window.__u) { st = t < 1200 ? 'checking' : window.__dl ? (t < 1500 ? 'available' : t < 5500 ? 'downloading' : 'installing') : 'uptodate'; pr = Math.min(100, Math.max(0, (t - 1500) / 40)) | 0; }
+        return JSON.stringify({ version: '1.3', code: 4, remoteCode: 5, remoteName: '1.4', notes: '• Ein-Knopf-Update\n• Neues Design', state: st, error: '', lastCheck: Date.now() - 120000, auto: true, canInstall: true, progress: pr });
+      },
+      updateCheck: function () { window.__u = Date.now(); }, updateInstall: function () {}, setAutoUpdate: function () {},
       deviceInfo: function () { return JSON.stringify({ android: '8.0.0', model: 'SABRESD-MX6DQ', headset: false, inputs: ['Mikrofon · SABRESD-MX6DQ'], outputs: ['Lautsprecher · SABRESD-MX6DQ'], keys: ['Goodix Capacitive TouchScreen'] }); },
       presenceInfo: function () { return JSON.stringify({ enabled: en, perm: true, running: en, present: true, motion: Math.random() * 60 | 0, face: Math.random() > .5, hold: hold, error: '' }); },
       setPresence: function (v) { en = v; }, setHold: function (v) { hold = v; }, camFrame: function () { return ''; }, camPreviewOff: function () {},
