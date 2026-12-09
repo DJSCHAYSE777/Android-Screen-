@@ -3,6 +3,15 @@
 (function () {
   'use strict';
 
+  // Alte WebView: Animationen dürfen nie die Logik abbrechen
+  if (Element.prototype.animate) {
+    var _anim = Element.prototype.animate;
+    Element.prototype.animate = function (k, o) {
+      try { return _anim.call(this, k, o); }
+      catch (e) { var self = this; var fake = { cancel: function () {}, onfinish: null }; setTimeout(function () { if (fake.onfinish) fake.onfinish(); }, (o && o.duration) || 0); return fake; }
+    };
+  }
+
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
   var H = window.Hub || makeMock();
   function call(name) {
@@ -520,7 +529,7 @@
     updFrom = btn;
     if (card.animate) {
       card.animate([
-        { transform: flipFrom(btn, card), borderRadius: '3vh', offset: 0 },
+        { transform: flipFrom(btn, card), offset: 0 },
         { transform: 'translate(0,0) scale(1.04,.97)', offset: 0.7 },
         { transform: 'none', offset: 1 }
       ], { duration: 620, easing: 'cubic-bezier(.2,.9,.3,1)' });
