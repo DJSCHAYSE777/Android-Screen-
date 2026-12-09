@@ -20,6 +20,16 @@
   }
   function store(k, def) { try { var v = localStorage.getItem('hub.' + k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } }
   function save(k, v) { try { localStorage.setItem('hub.' + k, JSON.stringify(v)); } catch (e) {} }
+  // ---------- Funktionen an/aus ----------
+  var FEAT = { weather: true, mini: true, center: true, autoOff: true, crt: true, bob: true };
+  (function () { var f = store('feat', {}); for (var k in f) if (FEAT.hasOwnProperty(k)) FEAT[k] = f[k]; })();
+  function featApply() {
+    var h = [];
+    if (!FEAT.crt) h.push('nocrt');
+    if (!FEAT.bob) h.push('nobob');
+    if (!FEAT.weather) h.push('nowx');
+    document.documentElement.className = h.join(' ');
+  }
   function json(s, fb) { try { return s ? JSON.parse(s) : fb; } catch (e) { return fb; } }
 
   var $ = function (id) { return document.getElementById(id); };
@@ -255,6 +265,7 @@
 
   function miniLogic(p) {
     var now = Date.now();
+    if (!FEAT.mini) { if (mini) expand(); firstMedia = false; return; }
     if (p) { idleSince = 0; if (mini) expand(); }
     else {
       if (!idleSince) idleSince = now;
@@ -266,6 +277,7 @@
   // Uhr, Datum und Wetter rücken dynamisch zusammen, wenn die Karte weg ist
   function leftShift(on) {
     var els = [$('clock'), $('date'), $('wtile')];
+    if (!FEAT.center) on = false;
     if (!on) { els.forEach(function (e) { e.style.transform = ''; }); return; }
     var side = $('side').getBoundingClientRect(), cx = side.left / 2;
     var top = $('clock').getBoundingClientRect().top, bot = $('wtile').getBoundingClientRect().bottom;
@@ -429,7 +441,7 @@
 
   window.hubPresence = function (present) {
     if (present) wake();
-    else if (!(openId === 'set' && (pane === 'pCam' || pane === 'pScr'))) sleep();
+    else if (FEAT.autoOff && !(openId === 'set' && (pane === 'pCam' || pane === 'pScr'))) sleep();
   };
 
   // Tippen auf den dunklen Bildschirm weckt ihn – ohne dass der Tipp etwas auslöst
@@ -454,10 +466,35 @@
   var camRunning = false;
   setInterval(function () { var p = json(call('presenceInfo'), {}); camRunning = !!p.running; }, 3000);
   setInterval(function () {
-    if (screenState !== 'on' || camRunning || playing) return;
+    if (screenState !== 'on' || camRunning || playing || !FEAT.autoOff) return;
     if (openId === 'set' && pane === 'pScr') return;
     if (Date.now() - lastTouch >= SAVER.sec * 1000) sleep();
   }, 500);
+
+  // ---------- Funktionen-Seite ----------
+  var FEAT_JS = ['weather', 'mini', 'center', 'autoOff', 'crt', 'bob'];
+  function featRender() {
+    FEAT_JS.forEach(function (k) { cls($('f_' + k), 'f_' + k, 'switch' + (FEAT[k] ? ' on' : '')); });
+    var p = json(call('presenceInfo'), {}), u = json(call('updateInfo'), {});
+    cls($('f_cam'), 'f_cam', 'switch' + (p.enabled ? ' on' : ''));
+    cls($('f_face'), 'f_face', 'switch' + (p.faceOn !== false ? ' on' : '') + (p.enabled ? '' : ' dim'));
+    cls($('f_motion'), 'f_motion', 'switch' + (p.motionOn !== false ? ' on' : '') + (p.enabled ? '' : ' dim'));
+    cls($('f_upd'), 'f_upd', 'switch' + (u.auto ? ' on' : ''));
+    txt('featHint', p.enabled && p.faceOn === false && p.motionOn === false ? 'Gesicht und Bewegung sind beide aus – die Kamera sieht dann niemanden und der Bildschirm geht nach der eingestellten Zeit aus.' : '');
+  }
+  function initFeat() {
+    FEAT_JS.forEach(function (k) {
+      $('f_' + k).addEventListener('click', function () {
+        FEAT[k] = !FEAT[k]; save('feat', FEAT); featApply(); featRender();
+        if (k === 'center') leftShift(mini);
+        if (k === 'mini' && FEAT.mini) { idleSince = Date.now(); }
+      });
+    });
+    $('f_cam').addEventListener('click', function () { var p = json(call('presenceInfo'), {}); call('setPresence', !p.enabled); setTimeout(featRender, 150); });
+    $('f_face').addEventListener('click', function () { var p = json(call('presenceInfo'), {}); call('setFace', p.faceOn === false); setTimeout(featRender, 100); });
+    $('f_motion').addEventListener('click', function () { var p = json(call('presenceInfo'), {}); call('setMotion', p.motionOn === false); setTimeout(featRender, 100); });
+    $('f_upd').addEventListener('click', function () { var u = json(call('updateInfo'), {}); call('setAutoUpdate', !u.auto); setTimeout(featRender, 100); });
+  }
 
   // ---------- Bildschirmschoner-Einstellungen ----------
   var T_MIN = 5, T_MAX = 900;
@@ -534,6 +571,7 @@
     else if (pane === 'pCam') camRender();
     else if (pane === 'pDev') micRender();
     else if (pane === 'pScr' && !scrShown) { scrShown = true; scrRender(); }
+    else if (pane === 'pFeat') featRender();
   }
 
   function ago(t) {
@@ -720,7 +758,7 @@
 
   // ---------- Start ----------
   document.addEventListener('DOMContentLoaded', function () {
-    buildDock(); initSettings(); initSaver(); tick(); weather(); media();
+    featApply(); buildDock(); initSettings(); initSaver(); initFeat(); tick(); weather(); media();
     syncVol = slider('volTile', 'volFill', function () { return call('getVolume'); }, function (v) { call('setVolume', v); });
     syncBri = slider('briTile', 'briFill', function () { return call('getBrightness'); }, function (v) { call('setBrightness', v); });
     each('.ctl', function (b) {
@@ -773,7 +811,7 @@
       updateCheck: function () { window.__u = Date.now(); }, updateInstall: function () {}, setAutoUpdate: function () {},
       deviceInfo: function () { return JSON.stringify({ android: '8.0.0', model: 'SABRESD-MX6DQ', headset: false, inputs: ['Mikrofon · SABRESD-MX6DQ'], outputs: ['Lautsprecher · SABRESD-MX6DQ'], keys: ['Goodix Capacitive TouchScreen'] }); },
       presenceInfo: function () { return JSON.stringify({ enabled: en, perm: true, running: en, present: true, motion: Math.random() * 60 | 0, face: Math.random() > .5, hold: hold, error: '' }); },
-      setPresence: function (v) { en = v; }, setHold: function (v) { hold = v; }, camFrame: function () { return ''; }, camPreviewOff: function () {},
+      setPresence: function (v) { en = v; }, setFace: function () {}, setMotion: function () {}, setHold: function (v) { hold = v; }, camFrame: function () { return ''; }, camPreviewOff: function () {},
       poke: function () {}, screen: function () {}, requestPerms: function () {},
       micTest: function () {}, micInfo: function () { return JSON.stringify({ state: 'idle', level: 0, peak: 0, error: '' }); }
     };

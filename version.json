@@ -1,5 +1,5 @@
 {
-  "versionCode": 7,
-  "versionName": "1.6",
-  "notes": "• Deutlich flüssiger\n• Wetter-Ansicht ohne Ruckeln\n• Kamera arbeitet im Hintergrund sparsamer"
+  "versionCode": 8,
+  "versionName": "1.7",
+  "notes": "• Neue Seite: Funktionen – alles einzeln an/aus\n• Gesichts- und Bewegungserkennung abschaltbar\n• Sanftes Ausblenden als Alternative"
 }

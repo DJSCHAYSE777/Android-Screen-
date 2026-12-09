@@ -342,3 +342,19 @@ body.saver #saver { display: flex; }
 .sheet, .card, .side, .upd-card, .dock { will-change: transform, opacity; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .clock, .date, .wtile { will-change: transform; }
 .sheet { contain: strict; }
+
+/* ---------- Funktionen ---------- */
+.fhead { font-size: 2vh; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--ink3); margin: 0 0 1.2vh 1vh; }
+.switch.dim { opacity: .35; pointer-events: none; }
+.switch:active i { width: 4.6vh; }
+.switch.on:active i { transform: translateX(2.4vh); }
+.switch i { transition: transform .3s var(--ease), width .2s var(--ease); }
+html.nowx .wtile { display: none; }
+html.nobob .wt-ico, html.nobob .wx-ico { animation: none; }
+/* sanftes Ausblenden statt Röhren-TV */
+html.nocrt body.going-off #app { animation: softOff .7s ease forwards; }
+html.nocrt body.going-off #flash, html.nocrt body.going-off #glow,
+html.nocrt body.waking #flash, html.nocrt body.waking #glow { animation: none; opacity: 0; }
+html.nocrt body.waking #app { animation: softOn .6s ease forwards; }
+@keyframes softOff { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.97); } }
+@keyframes softOn { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: scale(1); } }
