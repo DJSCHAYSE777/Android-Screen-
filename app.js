@@ -128,10 +128,92 @@
     txt('tPos', fmt(pos)); txt('tDur', dur > 0 ? '-' + fmt(dur - pos) : '0:00');
     if (m.artKey !== lastArtKey) {
       lastArtKey = m.artKey;
-      var url = m.artKey ? call('art') : '', a = $('art');
-      if (url) { a.className = 'art'; a.style.backgroundImage = 'url(' + url + ')'; }
-      else { a.className = 'art empty'; a.style.backgroundImage = ''; }
+      var url = m.artKey ? call('art') : '', a = $('art'), sa = $('sideArt');
+      if (url) { a.className = 'art'; sa.className = 'side-art'; a.style.backgroundImage = sa.style.backgroundImage = 'url(' + url + ')'; }
+      else { a.className = 'art empty'; sa.className = 'side-art empty'; a.style.backgroundImage = sa.style.backgroundImage = ''; }
     }
+    miniLogic(p);
+  }
+
+  // ---------- Mini-Player: Karte prallt an die Wand und fließt zur Seitenleiste ----------
+  var mini = false, miniBusy = false, idleSince = 0, firstMedia = true, forceOpenUntil = 0;
+  var MINI_AFTER = 4000;
+  var animCard = null, animSide = null;
+
+  function miniLogic(p) {
+    var now = Date.now();
+    if (p) { idleSince = 0; if (mini) expand(); }
+    else {
+      if (!idleSince) idleSince = now;
+      if (!mini && (firstMedia || (now - idleSince > MINI_AFTER && now > forceOpenUntil))) collapse(firstMedia);
+    }
+    firstMedia = false;
+  }
+
+  function leftShift(on) {
+    var l = document.querySelector('.left'), c = $('clock');
+    if (!on) { l.style.transform = ''; return; }
+    var r = c.getBoundingClientRect();
+    l.style.transform = 'translateX(' + Math.round((window.innerWidth - r.width) / 2 - r.left) + 'px)';
+  }
+
+  function stop(a) { if (a) { try { a.cancel(); } catch (e) {} } }
+
+  function collapse(instant) {
+    if (mini || miniBusy) return;
+    mini = true;
+    var card = $('player'), side = $('side');
+    stop(animCard); stop(animSide);
+    if (instant || !card.animate) {
+      card.style.visibility = 'hidden'; side.className = 'side on'; leftShift(true); return;
+    }
+    miniBusy = true;
+    var r = card.getBoundingClientRect(), dx = Math.round(window.innerWidth - r.right - window.innerWidth * 0.026);
+    card.style.transformOrigin = '100% 50%';
+    function T(x, sx, sy) { return 'translateX(' + x + 'px) scale(' + sx + ',' + sy + ')'; }
+    animCard = card.animate([
+      { transform: T(0, 1, 1), opacity: 1, offset: 0, easing: 'cubic-bezier(.55,0,.9,.45)' },
+      { transform: T(dx, 1, 1), opacity: 1, offset: 0.36, easing: 'ease-out' },
+      { transform: T(dx, 0.72, 1.05), opacity: 1, offset: 0.48, easing: 'ease-out' },
+      { transform: T(dx - 26, 0.94, 0.99), opacity: 1, offset: 0.62, easing: 'cubic-bezier(.6,0,.4,1)' },
+      { transform: T(dx, 0.16, 1.12), opacity: 1, offset: 0.86, easing: 'ease-in' },
+      { transform: T(dx, 0.05, 1.18), opacity: 0, offset: 1 }
+    ], { duration: 1150, fill: 'forwards' });
+    side.className = 'side on';
+    animSide = side.animate([
+      { transform: 'scale(.35,.55)', opacity: 0, offset: 0 },
+      { transform: 'scale(.35,.55)', opacity: 0, offset: 0.62 },
+      { transform: 'scale(1.08,1.06)', opacity: 1, offset: 0.84, easing: 'ease-out' },
+      { transform: 'scale(1,1)', opacity: 1, offset: 1 }
+    ], { duration: 1500, fill: 'both' });
+    setTimeout(function () { leftShift(true); }, 820);
+    animCard.onfinish = function () { card.style.visibility = 'hidden'; miniBusy = false; };
+  }
+
+  function expand() {
+    if (!mini || miniBusy) return;
+    mini = false;
+    var card = $('player'), side = $('side');
+    stop(animCard); stop(animSide);
+    leftShift(false);
+    card.style.visibility = '';
+    if (!card.animate) { side.className = 'side'; return; }
+    miniBusy = true;
+    var r = card.getBoundingClientRect(), dx = Math.round(window.innerWidth - r.right - window.innerWidth * 0.026);
+    function T(x, sx, sy) { return 'translateX(' + x + 'px) scale(' + sx + ',' + sy + ')'; }
+    animSide = side.animate([
+      { transform: 'scale(1,1)', opacity: 1 },
+      { transform: 'scale(1.1,.9)', opacity: 1, offset: 0.4 },
+      { transform: 'scale(.3,1.1)', opacity: 0 }
+    ], { duration: 420, fill: 'forwards', easing: 'ease-in' });
+    animCard = card.animate([
+      { transform: T(dx, 0.05, 1.18), opacity: 0, offset: 0 },
+      { transform: T(dx, 0.05, 1.18), opacity: 0, offset: 0.2 },
+      { transform: T(Math.round(dx * 0.35), 1.04, 0.97), opacity: 1, offset: 0.58, easing: 'cubic-bezier(.2,.8,.3,1)' },
+      { transform: T(-22, 1, 1.01), opacity: 1, offset: 0.8, easing: 'ease-in-out' },
+      { transform: T(0, 1, 1), opacity: 1, offset: 1 }
+    ], { duration: 1000, fill: 'forwards', easing: 'cubic-bezier(.3,.6,.3,1)' });
+    animCard.onfinish = function () { side.className = 'side'; stop(animSide); stop(animCard); animCard = null; miniBusy = false; };
   }
 
   function status() {
@@ -367,6 +449,13 @@
       b.addEventListener('click', function () { closeSheets(); call('openSettings', b.getAttribute('data-settings')); });
     });
     $('grant').addEventListener('click', function () { call('requestMediaAccess'); });
+    $('sidePlay').addEventListener('click', function (e) {
+      e.stopPropagation();
+      var m = json(call('media'), {});
+      if (m.title) { call('mediaCmd', 'play'); setTimeout(media, 300); }
+      else launchFirst(['com.spotify.music'], 'Spotify');
+    });
+    $('side').addEventListener('click', function () { forceOpenUntil = Date.now() + 8000; idleSince = Date.now(); expand(); });
     $('sleepBtn').addEventListener('click', function () { closeSheets(); setTimeout(sleep, 300); });
     $('clock').addEventListener('click', sleep);
     startLoops();
@@ -387,7 +476,7 @@
     return {
       media: function () { if (on) pos += 1000; return JSON.stringify({ access: true, playing: on, title: 'Sommerabend', artist: 'Die Lichter', album: 'Halbzeit', duration: 214000, position: pos, pkg: 'com.spotify.music', artKey: 'a1' }); },
       art: function () { return art; },
-      mediaCmd: function (c) { if (c === 'toggle') on = !on; },
+      mediaCmd: function (c) { if (c === 'toggle') on = !on; if (c === 'play') on = true; },
       apps: function () { return JSON.stringify([]); },
       launch: function () { return false; },
       getVolume: function () { return vol; }, setVolume: function (v) { vol = v; },
