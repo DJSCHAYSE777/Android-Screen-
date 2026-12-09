@@ -18,7 +18,11 @@
     <section class="left">
       <div class="clock" id="clock">--:--</div>
       <div class="date" id="date"></div>
-      <div class="weather" id="weather"></div>
+      <button class="wtile" id="wtile">
+        <div class="wt-ico" id="wtIco"></div>
+        <div class="wt-main"><div class="wt-temp" id="wtTemp">–°</div><div class="wt-desc" id="wtDesc">Wetter lädt …</div></div>
+        <div class="wt-side"><div class="wt-place">Gailbach</div><div class="wt-hl" id="wtHL"></div></div>
+      </button>
     </section>
 
     <section class="right">
@@ -72,6 +76,20 @@
         <button class="tile" id="sleepBtn"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><span>Bildschirm aus</span></button>
         <button class="tile" data-settings="main"><svg viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="3" fill="none" stroke-width="2"/><path d="M10 18h4" stroke-width="2" stroke-linecap="round"/></svg><span>Android</span></button>
       </div>
+    </div>
+  </div>
+
+  <!-- Wetter -->
+  <div class="sheet wx" id="wx">
+    <div class="sheet-head"><span>Wetter · Gailbach</span><button class="close" data-close="wx">Fertig</button></div>
+    <div class="wx-body">
+      <div class="wx-now">
+        <div class="wx-ico" id="wxIco"></div>
+        <div><div class="wx-temp" id="wxNow">–</div><div class="wx-desc" id="wxDesc"></div></div>
+        <div class="wx-meta"><div id="wxFeel"></div><div id="wxSun"></div></div>
+      </div>
+      <div class="wx-hours" id="wxHours"></div>
+      <div class="wx-days" id="wxDays"></div>
     </div>
   </div>
 
@@ -150,6 +168,7 @@
         <div class="upd-sub" id="updSub">Einen Moment …</div>
         <div class="upd-bar"><div class="upd-fill" id="updFill"><div class="upd-wave"></div></div></div>
         <div class="upd-foot"><span id="updPct">0 %</span><button class="upd-close" id="updClose">Schließen</button></div>
+        <div class="upd-ask"><button class="btn" id="updLater">Später</button><button class="btn primary" id="updDo">Neu laden</button></div>
       </div>
     </div>
   </div>

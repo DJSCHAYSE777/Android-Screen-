@@ -92,23 +92,100 @@
     txt('date', DAYS[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()]);
   }
 
-  // ---------- Wetter (Open-Meteo, ohne Schlüssel) ----------
-  var LAT = 49.97, LON = 9.15; // Aschaffenburg
-  var WMO = { 0: 'Klar', 1: 'Überwiegend klar', 2: 'Teils bewölkt', 3: 'Bewölkt', 45: 'Nebel', 48: 'Nebel', 51: 'Niesel', 53: 'Niesel', 55: 'Niesel',
-    61: 'Regen', 63: 'Regen', 65: 'Starker Regen', 71: 'Schnee', 73: 'Schnee', 75: 'Starker Schnee', 80: 'Schauer', 81: 'Schauer', 82: 'Starke Schauer', 95: 'Gewitter', 96: 'Gewitter', 99: 'Gewitter' };
-  function wIcon(c) {
-    if (c === 0 || c === 1) return '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" fill="none" stroke-width="1.8" stroke-linecap="round"/></svg>';
-    if (c >= 51 && c <= 82) return '<svg viewBox="0 0 24 24"><path d="M7 15.5a4.5 4.5 0 0 1 .4-9 6 6 0 0 1 11.2 2A3.5 3.5 0 0 1 18 15.5z"/><path d="M9 18l-1 2.5M13 18l-1 2.5M17 18l-1 2.5" fill="none" stroke-width="1.8" stroke-linecap="round"/></svg>';
-    return '<svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1 .5-10 6.5 6.5 0 0 1 12 2.3A4 4 0 0 1 19 18z"/></svg>';
+  // ---------- Wetter (Open-Meteo, ohne Schlüssel) · Gailbach ----------
+  var LAT = 49.96, LON = 9.20, PLACE = 'Gailbach';
+  var WMO = { 0: 'Klar', 1: 'Überwiegend klar', 2: 'Teils bewölkt', 3: 'Bewölkt', 45: 'Nebel', 48: 'Raureif-Nebel', 51: 'Leichter Niesel', 53: 'Niesel', 55: 'Starker Niesel',
+    56: 'Gefrierender Niesel', 57: 'Gefrierender Niesel', 61: 'Leichter Regen', 63: 'Regen', 65: 'Starker Regen', 66: 'Glatteisregen', 67: 'Glatteisregen',
+    71: 'Leichter Schnee', 73: 'Schnee', 75: 'Starker Schnee', 77: 'Schneegriesel', 80: 'Schauer', 81: 'Schauer', 82: 'Starke Schauer', 85: 'Schneeschauer', 86: 'Schneeschauer',
+    95: 'Gewitter', 96: 'Gewitter mit Hagel', 99: 'Gewitter mit Hagel' };
+  var SUN = '<circle cx="12" cy="12" r="4.3"/><g class="rays"><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" fill="none" stroke-width="1.8" stroke-linecap="round"/></g>';
+  var MOON = '<path d="M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z"/>';
+  var CLOUD = '<path class="cl" d="M7 18a5 5 0 0 1 .5-10 6.5 6.5 0 0 1 12 2.3A4 4 0 0 1 19 18z"/>';
+  function wKind(c) {
+    if (c === 0 || c === 1) return 'sun';
+    if (c === 2) return 'part';
+    if (c === 45 || c === 48) return 'fog';
+    if (c >= 71 && c <= 77 || c === 85 || c === 86) return 'snow';
+    if (c >= 95) return 'storm';
+    if (c >= 51) return 'rain';
+    return 'cloud';
   }
+  function wIcon(c, night) {
+    var k = wKind(c), inner;
+    if (k === 'sun') inner = night ? MOON : SUN;
+    else if (k === 'part') inner = '<g transform="translate(-3 -3) scale(.7)">' + (night ? MOON : SUN) + '</g>' + '<path class="cl" d="M8 20a4.2 4.2 0 0 1 .4-8.4 5.4 5.4 0 0 1 10 1.9A3.3 3.3 0 0 1 18.3 20z"/>';
+    else if (k === 'fog') inner = '<path d="M4 9h16M6 13h12M4 17h16" fill="none" stroke-width="2" stroke-linecap="round"/>';
+    else if (k === 'rain') inner = '<path class="cl" d="M7 15a4.5 4.5 0 0 1 .4-9 6 6 0 0 1 11.2 2A3.5 3.5 0 0 1 18 15z"/><g class="drops"><path d="M9 17.5l-1 2.5M13 17.5l-1 2.5M17 17.5l-1 2.5" fill="none" stroke-width="1.8" stroke-linecap="round"/></g>';
+    else if (k === 'snow') inner = '<path class="cl" d="M7 15a4.5 4.5 0 0 1 .4-9 6 6 0 0 1 11.2 2A3.5 3.5 0 0 1 18 15z"/><g class="drops"><circle cx="9" cy="19" r="1.1"/><circle cx="13" cy="20.5" r="1.1"/><circle cx="17" cy="19" r="1.1"/></g>';
+    else if (k === 'storm') inner = '<path class="cl" d="M7 15a4.5 4.5 0 0 1 .4-9 6 6 0 0 1 11.2 2A3.5 3.5 0 0 1 18 15z"/><path class="bolt" d="M12.5 14l-2.5 4h3l-1.5 4 4-5.5h-3l1.5-2.5z"/>';
+    else inner = CLOUD;
+    return '<svg viewBox="0 0 24 24" class="wi wi-' + k + '">' + inner + '</svg>';
+  }
+  var WX = null;
   function weather() {
     if (!window.fetch) return;
-    fetch('https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON + '&current_weather=true&timezone=Europe%2FBerlin')
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON +
+      '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day' +
+      '&hourly=temperature_2m,weather_code,precipitation_probability,is_day' +
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset' +
+      '&timezone=Europe%2FBerlin&forecast_days=7')
       .then(function (r) { return r.json(); })
-      .then(function (j) {
-        var c = j.current_weather; if (!c) return;
-        $('weather').innerHTML = wIcon(c.weathercode) + '<span class="temp">' + Math.round(c.temperature) + '°</span><span class="desc">' + (WMO[c.weathercode] || '') + '</span>';
-      }).catch(function () {});
+      .then(function (j) { if (j && j.current) { WX = j; wxTile(); if (openId === 'wx') wxRender(false); } })
+      .catch(function () {});
+  }
+  window.__setWx = function (j) { WX = j; wxTile(); };
+  function wxTile() {
+    var c = WX.current, d = WX.daily;
+    $('wtIco').innerHTML = wIcon(c.weather_code, !c.is_day);
+    txt('wtTemp', Math.round(c.temperature_2m) + '°');
+    txt('wtDesc', WMO[c.weather_code] || '');
+    txt('wtHL', 'H ' + Math.round(d.temperature_2m_max[0]) + '°  T ' + Math.round(d.temperature_2m_min[0]) + '°');
+  }
+  var WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  function hm(iso) { return iso ? iso.slice(11, 16) : '–'; }
+  function wxRender(animate) {
+    if (!WX) { txt('wxNow', '–'); return; }
+    var c = WX.current, d = WX.daily, h = WX.hourly;
+    $('wxIco').innerHTML = wIcon(c.weather_code, !c.is_day);
+    txt('wxNow', Math.round(c.temperature_2m) + '°');
+    txt('wxDesc', WMO[c.weather_code] || '');
+    txt('wxFeel', 'Gefühlt ' + Math.round(c.apparent_temperature) + '°  ·  Wind ' + Math.round(c.wind_speed_10m) + ' km/h  ·  Feuchte ' + c.relative_humidity_2m + ' %');
+    txt('wxSun', 'Sonne ' + hm(d.sunrise[0]) + ' – ' + hm(d.sunset[0]));
+    // Stunden: ab jetzt 12 Stunden
+    var now = Date.now(), start = 0;
+    for (var i = 0; i < h.time.length; i++) { if (new Date(h.time[i]).getTime() >= now - 3600000) { start = i; break; } }
+    var hh = '';
+    for (i = start; i < Math.min(start + 13, h.time.length); i++) {
+      hh += '<div class="hr"><div class="hr-t">' + (i === start ? 'Jetzt' : h.time[i].slice(11, 13)) + '</div>' + wIcon(h.weather_code[i], !h.is_day[i]) +
+        '<div class="hr-v">' + Math.round(h.temperature_2m[i]) + '°</div><div class="hr-p">' + (h.precipitation_probability[i] >= 20 ? h.precipitation_probability[i] + ' %' : '') + '</div></div>';
+    }
+    $('wxHours').innerHTML = hh;
+    // Tage mit Temperatur-Spanne
+    var lo = Math.min.apply(null, d.temperature_2m_min), hi = Math.max.apply(null, d.temperature_2m_max), span = Math.max(1, hi - lo), dh = '';
+    for (i = 0; i < d.time.length; i++) {
+      var dt = new Date(d.time[i] + 'T12:00:00'), a = (d.temperature_2m_min[i] - lo) / span, b = (d.temperature_2m_max[i] - lo) / span;
+      dh += '<div class="day" style="animation-delay:' + (animate ? 140 + i * 55 : 0) + 'ms"><div class="day-n">' + (i === 0 ? 'Heute' : WD[dt.getDay()]) + '</div>' +
+        wIcon(d.weather_code[i], false) + '<div class="day-p">' + (d.precipitation_probability_max[i] >= 20 ? d.precipitation_probability_max[i] + ' %' : '') + '</div>' +
+        '<div class="day-lo">' + Math.round(d.temperature_2m_min[i]) + '°</div>' +
+        '<div class="range"><div class="range-f" style="left:' + (a * 100).toFixed(1) + '%;width:' + ((b - a) * 100).toFixed(1) + '%;animation-delay:' + (animate ? 300 + i * 55 : 0) + 'ms"></div></div>' +
+        '<div class="day-hi">' + Math.round(d.temperature_2m_max[i]) + '°</div></div>';
+    }
+    $('wxDays').innerHTML = dh;
+    $('wx').className = 'sheet open wx' + (animate ? ' enter' : '');
+  }
+  function openWx() {
+    var tile = $('wtile'), sh = $('wx');
+    openId = 'wx';
+    wxRender(true);
+    if (sh.animate) {
+      var a = tile.getBoundingClientRect(), b = sh.getBoundingClientRect();
+      sh.animate([
+        { transform: 'translate(' + (a.left - b.left) + 'px,' + (a.top - b.top) + 'px) scale(' + (a.width / b.width) + ',' + (a.height / b.height) + ')', opacity: 0.4 },
+        { transform: 'translate(0,0) scale(1,1)', opacity: 1 }
+      ], { duration: 520, easing: 'cubic-bezier(.2,.85,.25,1)' });
+      sh.style.transformOrigin = '0 0';
+    }
+    if (!WX) weather();
   }
 
   // ---------- Medien ----------
@@ -159,203 +236,77 @@
     firstMedia = false;
   }
 
+  // Uhr, Datum und Wetter rücken dynamisch zusammen, wenn die Karte weg ist
   function leftShift(on) {
-    var l = document.querySelector('.left'), c = $('clock');
-    if (!on) { l.style.transform = ''; return; }
-    var r = c.getBoundingClientRect();
-    l.style.transform = 'translateX(' + Math.round((window.innerWidth - r.width) / 2 - r.left) + 'px)';
-  }
-
-  function stop(a) { if (a) { try { a.cancel(); } catch (e) {} } }
-
-  // ---------- Flüssig-Engine: Metaballs auf kleinem Canvas (billig, sieht nach Flüssigkeit aus) ----------
-  var LQ = { cv: null, ctx: null, img: null, W: 256, H: 150, S: 4, balls: [], run: false, t0: 0, last: 0, script: null, col: [225, 216, 200] };
-
-  function lqInit() {
-    if (LQ.cv) return;
-    var cv = document.createElement('canvas');
-    LQ.S = Math.max(3, Math.round(window.innerWidth / 256));
-    LQ.W = Math.ceil(window.innerWidth / LQ.S); LQ.H = Math.ceil(window.innerHeight / LQ.S);
-    cv.width = LQ.W; cv.height = LQ.H; cv.id = 'liquid';
-    $('app').insertBefore(cv, $('dock'));
-    LQ.cv = cv; LQ.ctx = cv.getContext('2d'); LQ.img = LQ.ctx.createImageData(LQ.W, LQ.H);
-  }
-
-  function lqBall(x, y, r) {
-    return { x: x / LQ.S, y: y / LQ.S, vx: 0, vy: 0, r: r / LQ.S, tr: r / LQ.S, tx: x / LQ.S, ty: y / LQ.S, k: 90, d: 11, free: false, delay: 0 };
-  }
-
-  function lqStep(dt) {
-    var wall = LQ.wall;
-    LQ.balls.forEach(function (b) {
-      if (b.delay > 0) { b.delay -= dt; return; }
-      if (b.free) { b.vy += 260 * dt; }                       // Tropfen: Schwerkraft
-      else { b.vx += (b.k * (b.tx - b.x) - b.d * b.vx) * dt; b.vy += (b.k * (b.ty - b.y) - b.d * b.vy) * dt; }
-      b.x += b.vx * dt; b.y += b.vy * dt;
-      b.r += (b.tr - b.r) * Math.min(1, dt * 7);
-      if (wall && b.x + b.r * 0.45 > wall) {                  // Aufprall an der Wand → Splash
-        b.x = wall - b.r * 0.45;
-        if (b.vx > 0) {
-          var hit = b.vx;
-          b.vx = -hit * 0.28;
-          b.vy += (b.sign || 1) * (hit * 0.75 + 20);
-          if (LQ.onSplash && !LQ.splashed) { LQ.splashed = true; LQ.onSplash(hit); }
-        }
-      }
+    var els = [$('clock'), $('date'), $('wtile')];
+    if (!on) { els.forEach(function (e) { e.style.transform = ''; }); return; }
+    var side = $('side').getBoundingClientRect(), cx = side.left / 2;
+    var top = $('clock').getBoundingClientRect().top, bot = $('wtile').getBoundingClientRect().bottom;
+    var availBottom = $('dock').getBoundingClientRect().top;
+    var dy = Math.round((availBottom - (bot - top)) / 2 - top - window.innerHeight * 0.02);
+    var big = 1.22;
+    els.forEach(function (e, i) {
+      var r = e.getBoundingClientRect(), s = i === 0 ? big : 1;
+      var extra = i === 0 ? 0 : (r.height * 0 + $('clock').getBoundingClientRect().height * (big - 1));
+      var dx = Math.round(cx - (r.left + r.width * s / 2));
+      e.style.transform = 'translate(' + dx + 'px,' + Math.round(dy + extra) + 'px) scale(' + s + ')';
     });
   }
 
-  function lqRender() {
-    var W = LQ.W, H = LQ.H, d = LQ.img.data, balls = LQ.balls, n = balls.length, c = LQ.col;
-    var x0 = W, y0 = H, x1 = 0, y1 = 0, i, b;
-    for (i = 0; i < n; i++) {
-      b = balls[i]; var m = b.r * 2.2;
-      if (b.x - m < x0) x0 = b.x - m; if (b.y - m < y0) y0 = b.y - m;
-      if (b.x + m > x1) x1 = b.x + m; if (b.y + m > y1) y1 = b.y + m;
-    }
-    x0 = Math.max(0, x0 | 0); y0 = Math.max(0, y0 | 0); x1 = Math.min(W, Math.ceil(x1)); y1 = Math.min(H, Math.ceil(y1));
-    var pb = LQ.bbox;
-    if (pb) for (var yy = pb[1]; yy < pb[3]; yy++) for (var xx = pb[0]; xx < pb[2]; xx++) d[(yy * W + xx) * 4 + 3] = 0;
-    var bx = new Float32Array(n), by = new Float32Array(n), br = new Float32Array(n);
-    for (i = 0; i < n; i++) { bx[i] = balls[i].x; by[i] = balls[i].y; br[i] = balls[i].r * balls[i].r; }
-    for (var y = y0; y < y1; y++) {
-      var row = y * W;
-      for (var x = x0; x < x1; x++) {
-        var f = 0;
-        for (i = 0; i < n; i++) { var dx = x - bx[i], dy = y - by[i]; f += br[i] / (dx * dx + dy * dy + 0.5); }
-        var p = (row + x) * 4;
-        if (f > 0.75) {
-          var al = (f - 0.75) * 5; if (al > 1) al = 1;
-          d[p] = c[0]; d[p + 1] = c[1]; d[p + 2] = c[2]; d[p + 3] = al * 255;
-        } else d[p + 3] = 0;
-      }
-    }
-    LQ.bbox = [x0, y0, x1, y1];
-    LQ.ctx.putImageData(LQ.img, 0, 0);
-  }
+  function stop(a) { if (a) { try { a.cancel(); } catch (e) {} } }
+  function T(x, sx, sy) { return 'translateX(' + x + 'px) scale(' + sx + ',' + sy + ')'; }
+  function wallDx(card) { var r = card.getBoundingClientRect(), sr = $('side').getBoundingClientRect(); return Math.round(sr.right - r.right); }
 
-  function lqFrame(now) {
-    if (!LQ.run) return;
-    var dt = Math.min(0.033, (now - LQ.last) / 1000); LQ.last = now;
-    var t = now - LQ.t0;
-    while (LQ.script.length && LQ.script[0].at <= t) LQ.script.shift().fn();
-    var steps = 2; for (var s = 0; s < steps; s++) lqStep(dt / steps);
-    lqRender();
-    requestAnimationFrame(lqFrame);
-  }
-
-  function lqPlay(balls, script) {
-    lqInit();
-    LQ.balls = balls; LQ.script = script; LQ.splashed = false; LQ.onSplash = null; LQ.wall = 0; LQ.bbox = [0, 0, LQ.W, LQ.H];
-    LQ.cv.style.opacity = 1; LQ.cv.style.transition = 'none';
-    LQ.run = true; LQ.t0 = LQ.last = performance.now();
-    requestAnimationFrame(lqFrame);
-  }
-  function lqFadeOut(ms) {
-    LQ.cv.style.transition = 'opacity ' + ms + 'ms ease'; LQ.cv.style.opacity = 0;
-    setTimeout(function () { LQ.run = false; LQ.ctx.clearRect(0, 0, LQ.W, LQ.H); LQ.bbox = null; }, ms + 30);
-  }
-
-  function rectOf(el) { return el.getBoundingClientRect(); }
-  function columnTargets(sr, n) {
-    var out = [], S = LQ.S, rr = sr.width * 0.5;
-    for (var i = 0; i < n; i++) {
-      var f = n === 1 ? .5 : i / (n - 1);
-      out.push({ x: (sr.left + sr.width / 2) / S, y: (sr.top + rr * 0.9 + f * (sr.height - rr * 1.8)) / S, r: rr * 0.62 / S });
-    }
-    return out;
-  }
-
-  // Karte → Tropfen → klatscht an die Wand → wird zur Seitenleiste
+  // Karte gleitet sanft an die Wand, schmiegt sich an und fließt zur Seitenleiste
   function collapse(instant) {
     if (mini || miniBusy) return;
     mini = true;
     var card = $('player'), side = $('side');
+    stop(animCard); stop(animSide);
     if (instant || !card.animate) { card.style.visibility = 'hidden'; side.className = 'side on'; leftShift(true); return; }
     miniBusy = true;
-    lqInit();
-    var cr = rectOf(card), sr = rectOf(side), cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2;
-    var balls = [], N = 11, i;
-    for (i = 0; i < N; i++) {
-      var a = i / N * Math.PI * 2, b = lqBall(cx + Math.cos(a) * cr.width * 0.28, cy + Math.sin(a) * cr.height * 0.28, cr.height * 0.2);
-      b.sign = i % 2 ? 1 : -1; b.k = 70; b.d = 9; balls.push(b);
-    }
-    var drops = [];
-    for (i = 0; i < 4; i++) { var dr = lqBall(cx, cy, cr.height * 0.08); dr.tr = 0; drops.push(dr); balls.push(dr); }
-    card.style.transformOrigin = '50% 50%';
-    animCard = card.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.55,.5)', opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.5,0,.7,.4)', fill: 'forwards' });
-    var main = balls.slice(0, N), S = LQ.S, wallPx = sr.right - sr.width * 0.12;
-    var col = columnTargets(sr, N);
-    lqPlay(balls, [
-      { at: 0, fn: function () { main.forEach(function (b) { b.tx = cx / S; b.ty = cy / S; b.tr = cr.height * 0.17 / S; }); } },
-      { at: 260, fn: function () {
-        LQ.wall = wallPx / S;
-        main.forEach(function (b, j) {               // los! hintere Tropfen starten später → Schweif
-          b.delay = j * 0.022; b.k = 55; b.d = 4;
-          b.tx = (wallPx + 60) / S; b.ty = cy / S + (j % 3 - 1) * 4; b.tr = cr.height * (0.13 + (j % 3) * 0.02) / S;
-        });
-        LQ.onSplash = function (hit) {
-          drops.forEach(function (d, j) {               // Spritzer fliegen weg und fallen zurück
-            d.x = LQ.wall - 3; d.y = cy / S + (j - 1.5) * 6; d.free = true; d.tr = cr.height * (0.05 + (j % 2) * 0.025) / S;
-            d.vx = -(70 + j * 35); d.vy = -(90 + (j % 2) * 70) * (j < 2 ? 1 : 0.4);
-          });
-        };
-      } },
-      { at: 820, fn: function () {
-        main.forEach(function (b, j) { b.k = 85; b.d = 8; b.tx = col[j].x; b.ty = col[j].y; b.tr = col[j].r; });
-      } },
-      { at: 1050, fn: function () {
-        drops.forEach(function (d, j) { d.free = false; d.k = 60; d.d = 8; d.tx = col[(j * 3) % N].x; d.ty = col[(j * 3) % N].y; d.tr = 0; });
-      } },
-      { at: 1500, fn: function () {
-        side.className = 'side on';
-        animSide = side.animate([{ opacity: 0, transform: 'scale(.96,1)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 380, easing: 'ease-out' });
-        card.style.visibility = 'hidden'; stop(animCard);
-        lqFadeOut(420);
-        setTimeout(function () { miniBusy = false; }, 450);
-      } }
-    ]);
-    setTimeout(function () { leftShift(true); }, 700);
+    var dx = wallDx(card);
+    card.style.transformOrigin = '100% 50%';
+    animCard = card.animate([
+      { transform: T(0, 1, 1), opacity: 1, offset: 0, easing: 'cubic-bezier(.65,0,.35,1)' },
+      { transform: T(dx, 1, 1), opacity: 1, offset: 0.42, easing: 'cubic-bezier(.3,.6,.4,1)' },
+      { transform: T(dx, 0.84, 1.015), opacity: 1, offset: 0.58, easing: 'cubic-bezier(.5,0,.3,1)' },
+      { transform: T(dx, 0.07, 1.06), opacity: 0, offset: 1 }
+    ], { duration: 1400, fill: 'forwards' });
+    side.className = 'side on';
+    animSide = side.animate([
+      { transform: 'scale(.15,.92)', opacity: 0, offset: 0 },
+      { transform: 'scale(.15,.92)', opacity: 0, offset: 0.6, easing: 'cubic-bezier(.25,.7,.3,1)' },
+      { transform: 'scale(1,1)', opacity: 1, offset: 1 }
+    ], { duration: 1650, fill: 'both' });
+    setTimeout(function () { leftShift(true); }, 650);
+    setTimeout(function () { card.style.visibility = 'hidden'; miniBusy = false; }, 1650);
   }
 
-  // Seitenleiste zerfließt → Strom nach links → Karte taucht aus dem Tropfen auf
+  // Seitenleiste wird dünn, Karte wächst aus der Wand und gleitet zurück
   function expand() {
     if (!mini || miniBusy) return;
     mini = false;
     var card = $('player'), side = $('side');
     stop(animCard); stop(animSide);
     leftShift(false);
-    if (!card.animate) { card.style.visibility = ''; side.className = 'side'; return; }
+    card.style.visibility = '';
+    if (!card.animate) { side.className = 'side'; return; }
     miniBusy = true;
-    lqInit();
-    var cr = rectOf(card), sr = rectOf(side), cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2, S = LQ.S;
-    var N = 11, col = columnTargets(sr, N), balls = [];
-    for (var i = 0; i < N; i++) { var b = lqBall(col[i].x * S, col[i].y * S, col[i].r * S); b.k = 60; b.d = 7; balls.push(b); }
-    side.className = 'side';
-    lqPlay(balls, [
-      { at: 60, fn: function () {
-        balls.forEach(function (b, j) {               // von der Mitte der Leiste aus losfließen
-          var mid = Math.abs(j - (N - 1) / 2);
-          b.delay = mid * 0.03; b.k = 70; b.d = 7;
-          b.tx = cx / S + (j % 3 - 1) * 6; b.ty = cy / S + ((j / N) - 0.5) * 10; b.tr = cr.height * 0.19 / S;
-        });
-      } },
-      { at: 620, fn: function () {
-        card.style.visibility = '';
-        card.style.transformOrigin = '50% 50%';
-        animCard = card.animate([
-          { transform: 'scale(.5,.45)', opacity: 0 },
-          { transform: 'scale(1.04,1.03)', opacity: 1, offset: 0.6 },
-          { transform: 'scale(.99,1)', opacity: 1, offset: 0.82 },
-          { transform: 'scale(1)', opacity: 1 }
-        ], { duration: 560, easing: 'cubic-bezier(.2,.8,.3,1)' });
-        balls.forEach(function (b) { b.tr = cr.height * 0.3 / S; });
-        lqFadeOut(300);
-        setTimeout(function () { miniBusy = false; stop(animCard); animCard = null; }, 600);
-      } }
-    ]);
+    var dx = wallDx(card);
+    card.style.transformOrigin = '100% 50%';
+    animSide = side.animate([
+      { transform: 'scale(1,1)', opacity: 1, easing: 'cubic-bezier(.5,0,.6,1)' },
+      { transform: 'scale(.15,.92)', opacity: 0 }
+    ], { duration: 420, fill: 'forwards' });
+    animCard = card.animate([
+      { transform: T(dx, 0.07, 1.06), opacity: 0, offset: 0 },
+      { transform: T(dx, 0.07, 1.06), opacity: 0, offset: 0.18, easing: 'cubic-bezier(.3,.6,.3,1)' },
+      { transform: T(dx, 1, 1), opacity: 1, offset: 0.55, easing: 'cubic-bezier(.45,0,.2,1)' },
+      { transform: T(0, 1, 1), opacity: 1, offset: 1 }
+    ], { duration: 1250, fill: 'forwards' });
+    setTimeout(function () { side.className = 'side'; stop(animSide); stop(animCard); animCard = null; miniBusy = false; }, 1260);
   }
-
 
   // ---------- Sheets ----------
   var openId = null;
@@ -370,6 +321,7 @@
     if (openId === 'set') setClose();
     openId = null;
     ['drawer', 'cc', 'set'].forEach(function (id) { $(id).className = 'sheet'; });
+    $('wx').className = 'sheet wx';
   }
   window.hubBack = function () { closeSheets(); wake(); };
 
@@ -562,8 +514,12 @@
     }
   }
   function uiRefresh() {
-    clearInterval(updTimer); updPhase = 'ui';
-    updSet('', 'Alles aktuell', 'Oberfläche wird aufgefrischt …');
+    clearInterval(updTimer); updPhase = 'ask';
+    updSet('ask', 'App ist aktuell', 'Neue Oberfläche laden? Der Bildschirm startet dafür kurz neu.');
+  }
+  function uiReload() {
+    updPhase = 'ui';
+    updSet('', 'Oberfläche wird geladen', 'Gleich geht\'s weiter …');
     updBar(0.15);
     setTimeout(function () { updBar(0.6); }, 250);
     setTimeout(function () { updBar(1); $('upd').className = 'upd on ready done'; }, 700);
@@ -636,6 +592,8 @@
     });
     $('uGo').addEventListener('click', function () { runUpdate($('uGo')); });
     $('updClose').addEventListener('click', closeUpd);
+    $('updLater').addEventListener('click', closeUpd);
+    $('updDo').addEventListener('click', uiReload);
     $('uAuto').addEventListener('click', function () { call('setAutoUpdate', $('uAuto').className.indexOf(' on') < 0); updRender(); });
     $('pEnable').addEventListener('click', function () { call('setPresence', $('pEnable').className.indexOf(' on') < 0); camRender(); });
     each('#holdSeg button', function (b) {
@@ -665,6 +623,7 @@
       b.addEventListener('click', function () { closeSheets(); call('openSettings', b.getAttribute('data-settings')); });
     });
     $('grant').addEventListener('click', function () { call('requestMediaAccess'); });
+    $('wtile').addEventListener('click', openWx);
     $('sidePlay').addEventListener('click', function (e) {
       e.stopPropagation();
       var m = json(call('media'), {});

@@ -251,5 +251,70 @@ body.waking #glow { animation: glowIn .5s ease-out forwards; }
 .upd-close { font-size: 2.3vh; font-weight: 600; padding: 1.1vh 2.4vh; border-radius: 2.4vh; background: var(--s2); opacity: 0; transition: opacity .3s; pointer-events: none; }
 .upd.closable .upd-close { opacity: 1; pointer-events: auto; }
 
-#liquid { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
 .cam-off .cam-view, .cam-off .cam-side, .cam-off .cam-dep { opacity: .35; pointer-events: none; transition: opacity .3s; }
+
+/* ---------- Uhr/Datum/Wetter: gleiten dynamisch ---------- */
+.clock, .date, .wtile { transition: transform 1.1s cubic-bezier(.45,0,.2,1); transform-origin: 0 0; }
+.left { transition: none; }
+
+/* ---------- Wetter-Kachel ---------- */
+.wtile { margin-top: 3.6vh; align-self: flex-start; display: flex; align-items: center; padding: 2vh 2.6vh 2vh 2vh; border-radius: 3.4vh;
+  background: var(--s1); text-align: left; }
+.wtile:active { transform: scale(.96); }
+.wt-ico { width: 7.4vh; height: 7.4vh; flex: none; }
+.wt-ico svg { width: 100%; height: 100%; }
+.wt-main { margin-left: 1.8vh; }
+.wt-temp { font-size: 5vh; font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
+.wt-desc { margin-top: .5vh; font-size: 2.2vh; color: var(--ink2); white-space: nowrap; }
+.wt-side { margin-left: 3vh; padding-left: 2.4vh; border-left: 1px solid var(--line); }
+.wt-place { font-size: 1.9vh; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--ink3); }
+.wt-hl { margin-top: .6vh; font-size: 2.2vh; color: var(--ink2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Wetter-Icons leben leise */
+.wi .rays { transform-origin: 12px 12px; animation: rays 24s linear infinite; }
+.wi .cl { animation: drift 6s ease-in-out infinite alternate; }
+.wi .drops { animation: drops 1.6s ease-in infinite; }
+.wi .bolt { animation: bolt 3s steps(1) infinite; }
+@keyframes rays { to { transform: rotate(360deg); } }
+@keyframes drift { from { transform: translateX(-.6px); } to { transform: translateX(.8px); } }
+@keyframes drops { 0% { transform: translateY(-1.5px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(2px); opacity: 0; } }
+@keyframes bolt { 0%, 88%, 94% { opacity: 1; } 90%, 96% { opacity: .2; } }
+
+/* ---------- Wetter-Ansicht ---------- */
+.wx-body { flex: 1; min-height: 0; margin-top: 3vh; display: flex; flex-direction: column; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.wx-now { display: flex; align-items: center; }
+.wx-ico { width: 13vh; height: 13vh; }
+.wx-ico svg { width: 100%; height: 100%; }
+.wx-temp { margin-left: 2.4vh; font-size: 11vh; font-weight: 300; letter-spacing: -0.05em; line-height: .95; }
+.wx-desc { margin-left: 2.6vh; font-size: 2.8vh; color: var(--ink2); }
+.wx-meta { margin-left: auto; text-align: right; font-size: 2.2vh; line-height: 1.7; color: var(--ink2); }
+.wx-hours { display: flex; margin-top: 3vh; padding: 1.8vh 1vh; border-radius: 3vh; background: var(--s1); overflow-x: auto; -webkit-overflow-scrolling: touch; flex: none; }
+.hr { flex: none; width: 9vh; display: flex; flex-direction: column; align-items: center; }
+.hr-t { font-size: 1.9vh; font-weight: 600; color: var(--ink3); }
+.hr svg { width: 4.4vh; height: 4.4vh; margin: 1vh 0; }
+.hr-v { font-size: 2.5vh; font-weight: 600; }
+.hr-p { font-size: 1.7vh; color: var(--ink3); min-height: 2vh; }
+.wx-days { margin-top: 2.4vh; padding: .6vh 2.6vh; border-radius: 3vh; background: var(--s1); flex: none; }
+.day { display: flex; align-items: center; height: 6.4vh; border-bottom: 1px solid var(--line); font-size: 2.5vh; }
+.day:last-child { border-bottom: 0; }
+.day-n { width: 10vh; font-weight: 600; }
+.day svg { width: 4vh; height: 4vh; }
+.day-p { width: 8vh; font-size: 1.9vh; color: var(--ink3); padding-left: 1vh; }
+.day-lo { width: 6vh; text-align: right; color: var(--ink3); font-variant-numeric: tabular-nums; }
+.day-hi { width: 6vh; font-weight: 600; font-variant-numeric: tabular-nums; }
+.range { flex: 1; position: relative; height: .9vh; margin: 0 2vh; border-radius: .45vh; background: var(--s3); overflow: hidden; }
+.range-f { position: absolute; top: 0; bottom: 0; border-radius: .45vh; background: var(--ink); transform-origin: 0 50%; }
+.wx.enter .day { animation: rise .5s cubic-bezier(.2,.8,.3,1) both; }
+.wx.enter .range-f { animation: grow .7s cubic-bezier(.3,.7,.2,1) both; }
+.wx.enter .wx-hours { animation: rise .5s .08s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(2.4vh); } to { opacity: 1; transform: none; } }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* ---------- Update-Rückfrage ---------- */
+.upd-ask { display: none; width: 100%; justify-content: flex-end; margin-top: 1vh; }
+.upd-ask .btn { margin: 0 0 0 1.6vh; }
+.upd.ask .upd-ask { display: flex; animation: rise .45s cubic-bezier(.2,.8,.3,1) both; }
+.upd.ask .upd-bar, .upd.ask .upd-foot { display: none; }
+.upd.ask .upd-spin { animation: none; opacity: 0; }
+.upd.ask .upd-check { opacity: 1; }
+.upd.ask .upd-check path { animation: draw .5s .1s cubic-bezier(.6,0,.3,1) forwards; }
