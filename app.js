@@ -159,68 +159,194 @@
 
   function stop(a) { if (a) { try { a.cancel(); } catch (e) {} } }
 
+  // ---------- Flüssig-Engine: Metaballs auf kleinem Canvas (billig, sieht nach Flüssigkeit aus) ----------
+  var LQ = { cv: null, ctx: null, img: null, W: 256, H: 150, S: 4, balls: [], run: false, t0: 0, last: 0, script: null, col: [225, 216, 200] };
+
+  function lqInit() {
+    if (LQ.cv) return;
+    var cv = document.createElement('canvas');
+    LQ.S = Math.max(3, Math.round(window.innerWidth / 256));
+    LQ.W = Math.ceil(window.innerWidth / LQ.S); LQ.H = Math.ceil(window.innerHeight / LQ.S);
+    cv.width = LQ.W; cv.height = LQ.H; cv.id = 'liquid';
+    $('app').insertBefore(cv, $('dock'));
+    LQ.cv = cv; LQ.ctx = cv.getContext('2d'); LQ.img = LQ.ctx.createImageData(LQ.W, LQ.H);
+  }
+
+  function lqBall(x, y, r) {
+    return { x: x / LQ.S, y: y / LQ.S, vx: 0, vy: 0, r: r / LQ.S, tr: r / LQ.S, tx: x / LQ.S, ty: y / LQ.S, k: 90, d: 11, free: false, delay: 0 };
+  }
+
+  function lqStep(dt) {
+    var wall = LQ.wall;
+    LQ.balls.forEach(function (b) {
+      if (b.delay > 0) { b.delay -= dt; return; }
+      if (b.free) { b.vy += 260 * dt; }                       // Tropfen: Schwerkraft
+      else { b.vx += (b.k * (b.tx - b.x) - b.d * b.vx) * dt; b.vy += (b.k * (b.ty - b.y) - b.d * b.vy) * dt; }
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      b.r += (b.tr - b.r) * Math.min(1, dt * 7);
+      if (wall && b.x + b.r * 0.45 > wall) {                  // Aufprall an der Wand → Splash
+        b.x = wall - b.r * 0.45;
+        if (b.vx > 0) {
+          var hit = b.vx;
+          b.vx = -hit * 0.28;
+          b.vy += (b.sign || 1) * (hit * 0.75 + 20);
+          if (LQ.onSplash && !LQ.splashed) { LQ.splashed = true; LQ.onSplash(hit); }
+        }
+      }
+    });
+  }
+
+  function lqRender() {
+    var W = LQ.W, H = LQ.H, d = LQ.img.data, balls = LQ.balls, n = balls.length, c = LQ.col;
+    var x0 = W, y0 = H, x1 = 0, y1 = 0, i, b;
+    for (i = 0; i < n; i++) {
+      b = balls[i]; var m = b.r * 2.2;
+      if (b.x - m < x0) x0 = b.x - m; if (b.y - m < y0) y0 = b.y - m;
+      if (b.x + m > x1) x1 = b.x + m; if (b.y + m > y1) y1 = b.y + m;
+    }
+    x0 = Math.max(0, x0 | 0); y0 = Math.max(0, y0 | 0); x1 = Math.min(W, Math.ceil(x1)); y1 = Math.min(H, Math.ceil(y1));
+    var pb = LQ.bbox;
+    if (pb) for (var yy = pb[1]; yy < pb[3]; yy++) for (var xx = pb[0]; xx < pb[2]; xx++) d[(yy * W + xx) * 4 + 3] = 0;
+    var bx = new Float32Array(n), by = new Float32Array(n), br = new Float32Array(n);
+    for (i = 0; i < n; i++) { bx[i] = balls[i].x; by[i] = balls[i].y; br[i] = balls[i].r * balls[i].r; }
+    for (var y = y0; y < y1; y++) {
+      var row = y * W;
+      for (var x = x0; x < x1; x++) {
+        var f = 0;
+        for (i = 0; i < n; i++) { var dx = x - bx[i], dy = y - by[i]; f += br[i] / (dx * dx + dy * dy + 0.5); }
+        var p = (row + x) * 4;
+        if (f > 0.75) {
+          var al = (f - 0.75) * 5; if (al > 1) al = 1;
+          d[p] = c[0]; d[p + 1] = c[1]; d[p + 2] = c[2]; d[p + 3] = al * 255;
+        } else d[p + 3] = 0;
+      }
+    }
+    LQ.bbox = [x0, y0, x1, y1];
+    LQ.ctx.putImageData(LQ.img, 0, 0);
+  }
+
+  function lqFrame(now) {
+    if (!LQ.run) return;
+    var dt = Math.min(0.033, (now - LQ.last) / 1000); LQ.last = now;
+    var t = now - LQ.t0;
+    while (LQ.script.length && LQ.script[0].at <= t) LQ.script.shift().fn();
+    var steps = 2; for (var s = 0; s < steps; s++) lqStep(dt / steps);
+    lqRender();
+    requestAnimationFrame(lqFrame);
+  }
+
+  function lqPlay(balls, script) {
+    lqInit();
+    LQ.balls = balls; LQ.script = script; LQ.splashed = false; LQ.onSplash = null; LQ.wall = 0; LQ.bbox = [0, 0, LQ.W, LQ.H];
+    LQ.cv.style.opacity = 1; LQ.cv.style.transition = 'none';
+    LQ.run = true; LQ.t0 = LQ.last = performance.now();
+    requestAnimationFrame(lqFrame);
+  }
+  function lqFadeOut(ms) {
+    LQ.cv.style.transition = 'opacity ' + ms + 'ms ease'; LQ.cv.style.opacity = 0;
+    setTimeout(function () { LQ.run = false; LQ.ctx.clearRect(0, 0, LQ.W, LQ.H); LQ.bbox = null; }, ms + 30);
+  }
+
+  function rectOf(el) { return el.getBoundingClientRect(); }
+  function columnTargets(sr, n) {
+    var out = [], S = LQ.S, rr = sr.width * 0.5;
+    for (var i = 0; i < n; i++) {
+      var f = n === 1 ? .5 : i / (n - 1);
+      out.push({ x: (sr.left + sr.width / 2) / S, y: (sr.top + rr * 0.9 + f * (sr.height - rr * 1.8)) / S, r: rr * 0.62 / S });
+    }
+    return out;
+  }
+
+  // Karte → Tropfen → klatscht an die Wand → wird zur Seitenleiste
   function collapse(instant) {
     if (mini || miniBusy) return;
     mini = true;
     var card = $('player'), side = $('side');
-    stop(animCard); stop(animSide);
-    if (instant || !card.animate) {
-      card.style.visibility = 'hidden'; side.className = 'side on'; leftShift(true); return;
-    }
+    if (instant || !card.animate) { card.style.visibility = 'hidden'; side.className = 'side on'; leftShift(true); return; }
     miniBusy = true;
-    var r = card.getBoundingClientRect(), dx = Math.round(window.innerWidth - r.right - window.innerWidth * 0.026);
-    card.style.transformOrigin = '100% 50%';
-    function T(x, sx, sy) { return 'translateX(' + x + 'px) scale(' + sx + ',' + sy + ')'; }
-    animCard = card.animate([
-      { transform: T(0, 1, 1), opacity: 1, offset: 0, easing: 'cubic-bezier(.55,0,.9,.45)' },
-      { transform: T(dx, 1, 1), opacity: 1, offset: 0.36, easing: 'ease-out' },
-      { transform: T(dx, 0.72, 1.05), opacity: 1, offset: 0.48, easing: 'ease-out' },
-      { transform: T(dx - 26, 0.94, 0.99), opacity: 1, offset: 0.62, easing: 'cubic-bezier(.6,0,.4,1)' },
-      { transform: T(dx, 0.16, 1.12), opacity: 1, offset: 0.86, easing: 'ease-in' },
-      { transform: T(dx, 0.05, 1.18), opacity: 0, offset: 1 }
-    ], { duration: 1150, fill: 'forwards' });
-    side.className = 'side on';
-    animSide = side.animate([
-      { transform: 'scale(.35,.55)', opacity: 0, offset: 0 },
-      { transform: 'scale(.35,.55)', opacity: 0, offset: 0.62 },
-      { transform: 'scale(1.08,1.06)', opacity: 1, offset: 0.84, easing: 'ease-out' },
-      { transform: 'scale(1,1)', opacity: 1, offset: 1 }
-    ], { duration: 1500, fill: 'both' });
-    setTimeout(function () { leftShift(true); }, 820);
-    animCard.onfinish = function () { card.style.visibility = 'hidden'; miniBusy = false; };
+    lqInit();
+    var cr = rectOf(card), sr = rectOf(side), cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2;
+    var balls = [], N = 11, i;
+    for (i = 0; i < N; i++) {
+      var a = i / N * Math.PI * 2, b = lqBall(cx + Math.cos(a) * cr.width * 0.28, cy + Math.sin(a) * cr.height * 0.28, cr.height * 0.2);
+      b.sign = i % 2 ? 1 : -1; b.k = 70; b.d = 9; balls.push(b);
+    }
+    var drops = [];
+    for (i = 0; i < 4; i++) { var dr = lqBall(cx, cy, cr.height * 0.08); dr.tr = 0; drops.push(dr); balls.push(dr); }
+    card.style.transformOrigin = '50% 50%';
+    animCard = card.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.55,.5)', opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.5,0,.7,.4)', fill: 'forwards' });
+    var main = balls.slice(0, N), S = LQ.S, wallPx = sr.right - sr.width * 0.12;
+    var col = columnTargets(sr, N);
+    lqPlay(balls, [
+      { at: 0, fn: function () { main.forEach(function (b) { b.tx = cx / S; b.ty = cy / S; b.tr = cr.height * 0.17 / S; }); } },
+      { at: 260, fn: function () {
+        LQ.wall = wallPx / S;
+        main.forEach(function (b, j) {               // los! hintere Tropfen starten später → Schweif
+          b.delay = j * 0.022; b.k = 55; b.d = 4;
+          b.tx = (wallPx + 60) / S; b.ty = cy / S + (j % 3 - 1) * 4; b.tr = cr.height * (0.13 + (j % 3) * 0.02) / S;
+        });
+        LQ.onSplash = function (hit) {
+          drops.forEach(function (d, j) {               // Spritzer fliegen weg und fallen zurück
+            d.x = LQ.wall - 3; d.y = cy / S + (j - 1.5) * 6; d.free = true; d.tr = cr.height * (0.05 + (j % 2) * 0.025) / S;
+            d.vx = -(70 + j * 35); d.vy = -(90 + (j % 2) * 70) * (j < 2 ? 1 : 0.4);
+          });
+        };
+      } },
+      { at: 820, fn: function () {
+        main.forEach(function (b, j) { b.k = 85; b.d = 8; b.tx = col[j].x; b.ty = col[j].y; b.tr = col[j].r; });
+      } },
+      { at: 1050, fn: function () {
+        drops.forEach(function (d, j) { d.free = false; d.k = 60; d.d = 8; d.tx = col[(j * 3) % N].x; d.ty = col[(j * 3) % N].y; d.tr = 0; });
+      } },
+      { at: 1500, fn: function () {
+        side.className = 'side on';
+        animSide = side.animate([{ opacity: 0, transform: 'scale(.96,1)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 380, easing: 'ease-out' });
+        card.style.visibility = 'hidden'; stop(animCard);
+        lqFadeOut(420);
+        setTimeout(function () { miniBusy = false; }, 450);
+      } }
+    ]);
+    setTimeout(function () { leftShift(true); }, 700);
   }
 
+  // Seitenleiste zerfließt → Strom nach links → Karte taucht aus dem Tropfen auf
   function expand() {
     if (!mini || miniBusy) return;
     mini = false;
     var card = $('player'), side = $('side');
     stop(animCard); stop(animSide);
     leftShift(false);
-    card.style.visibility = '';
-    if (!card.animate) { side.className = 'side'; return; }
+    if (!card.animate) { card.style.visibility = ''; side.className = 'side'; return; }
     miniBusy = true;
-    var r = card.getBoundingClientRect(), dx = Math.round(window.innerWidth - r.right - window.innerWidth * 0.026);
-    function T(x, sx, sy) { return 'translateX(' + x + 'px) scale(' + sx + ',' + sy + ')'; }
-    animSide = side.animate([
-      { transform: 'scale(1,1)', opacity: 1 },
-      { transform: 'scale(1.1,.9)', opacity: 1, offset: 0.4 },
-      { transform: 'scale(.3,1.1)', opacity: 0 }
-    ], { duration: 420, fill: 'forwards', easing: 'ease-in' });
-    animCard = card.animate([
-      { transform: T(dx, 0.05, 1.18), opacity: 0, offset: 0 },
-      { transform: T(dx, 0.05, 1.18), opacity: 0, offset: 0.2 },
-      { transform: T(Math.round(dx * 0.35), 1.04, 0.97), opacity: 1, offset: 0.58, easing: 'cubic-bezier(.2,.8,.3,1)' },
-      { transform: T(-22, 1, 1.01), opacity: 1, offset: 0.8, easing: 'ease-in-out' },
-      { transform: T(0, 1, 1), opacity: 1, offset: 1 }
-    ], { duration: 1000, fill: 'forwards', easing: 'cubic-bezier(.3,.6,.3,1)' });
-    animCard.onfinish = function () { side.className = 'side'; stop(animSide); stop(animCard); animCard = null; miniBusy = false; };
+    lqInit();
+    var cr = rectOf(card), sr = rectOf(side), cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2, S = LQ.S;
+    var N = 11, col = columnTargets(sr, N), balls = [];
+    for (var i = 0; i < N; i++) { var b = lqBall(col[i].x * S, col[i].y * S, col[i].r * S); b.k = 60; b.d = 7; balls.push(b); }
+    side.className = 'side';
+    lqPlay(balls, [
+      { at: 60, fn: function () {
+        balls.forEach(function (b, j) {               // von der Mitte der Leiste aus losfließen
+          var mid = Math.abs(j - (N - 1) / 2);
+          b.delay = mid * 0.03; b.k = 70; b.d = 7;
+          b.tx = cx / S + (j % 3 - 1) * 6; b.ty = cy / S + ((j / N) - 0.5) * 10; b.tr = cr.height * 0.19 / S;
+        });
+      } },
+      { at: 620, fn: function () {
+        card.style.visibility = '';
+        card.style.transformOrigin = '50% 50%';
+        animCard = card.animate([
+          { transform: 'scale(.5,.45)', opacity: 0 },
+          { transform: 'scale(1.04,1.03)', opacity: 1, offset: 0.6 },
+          { transform: 'scale(.99,1)', opacity: 1, offset: 0.82 },
+          { transform: 'scale(1)', opacity: 1 }
+        ], { duration: 560, easing: 'cubic-bezier(.2,.8,.3,1)' });
+        balls.forEach(function (b) { b.tr = cr.height * 0.3 / S; });
+        lqFadeOut(300);
+        setTimeout(function () { miniBusy = false; stop(animCard); animCard = null; }, 600);
+      } }
+    ]);
   }
 
-  function status() {
-    var on = call('online') === true;
-    cls($('status'), 'status', 'status' + (on ? ' on' : ''));
-    txt('statusText', on ? 'Online' : 'Offline');
-  }
 
   // ---------- Sheets ----------
   var openId = null;
@@ -312,7 +438,6 @@
     if (loops.length) return;
     loops.push(setInterval(tick, 5000));
     loops.push(setInterval(media, 1000));
-    loops.push(setInterval(status, 15000));
   }
   function stopLoops() { loops.forEach(clearInterval); loops = []; }
 
@@ -362,7 +487,8 @@
     scaleX('camMotion', p.motion / 100);
     txt('camFace', p.face ? 'Erkannt' : 'Keins');
     txt('camBadge', !p.running ? 'Aus' : p.present ? 'Person da' : 'Niemand da');
-    var hint = !p.perm ? 'Kamera-Zugriff fehlt – hier tippen und „Zulassen“ wählen.' : (p.error || (p.running ? 'Live-Bild der Kamera. Bewegung oder ein Gesicht halten den Bildschirm an.' : ''));
+    cls($('pCam'), 'pCam', 'pane on' + (p.enabled ? '' : ' cam-off'));
+    var hint = !p.enabled ? 'Kamera ist komplett aus. Der Bildschirm geht nach 3 Min. ohne Berührung aus.' : !p.perm ? 'Kamera-Zugriff fehlt – hier tippen und „Zulassen“ wählen.' : (p.error || (p.running ? 'Live-Bild der Kamera. Bewegung oder ein Gesicht halten den Bildschirm an.' : ''));
     txt('camHint', hint);
     if (p.running) { var f = call('camFrame'); if (f) $('camImg').src = f; }
   }
@@ -519,7 +645,7 @@
 
   // ---------- Start ----------
   document.addEventListener('DOMContentLoaded', function () {
-    buildDock(); initSettings(); tick(); weather(); media(); status();
+    buildDock(); initSettings(); tick(); weather(); media();
     syncVol = slider('volTile', 'volFill', function () { return call('getVolume'); }, function (v) { call('setVolume', v); });
     syncBri = slider('briTile', 'briFill', function () { return call('getBrightness'); }, function (v) { call('setBrightness', v); });
     each('.ctl', function (b) {

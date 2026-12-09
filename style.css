@@ -250,3 +250,6 @@ body.waking #glow { animation: glowIn .5s ease-out forwards; }
 #updPct { font-size: 2.4vh; font-weight: 600; color: var(--ink2); font-variant-numeric: tabular-nums; }
 .upd-close { font-size: 2.3vh; font-weight: 600; padding: 1.1vh 2.4vh; border-radius: 2.4vh; background: var(--s2); opacity: 0; transition: opacity .3s; pointer-events: none; }
 .upd.closable .upd-close { opacity: 1; pointer-events: auto; }
+
+#liquid { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+.cam-off .cam-view, .cam-off .cam-side, .cam-off .cam-dep { opacity: .35; pointer-events: none; transition: opacity .3s; }
