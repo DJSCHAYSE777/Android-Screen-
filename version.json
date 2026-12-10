@@ -1,5 +1,5 @@
 {
-  "versionCode": 8,
-  "versionName": "1.7",
-  "notes": "• Neue Seite: Funktionen – alles einzeln an/aus\n• Gesichts- und Bewegungserkennung abschaltbar\n• Sanftes Ausblenden als Alternative"
+  "versionCode": 9,
+  "versionName": "1.8",
+  "notes": "• YouTube im Dock – Installation direkt über den Hub\n• Neuer Einstellungs-Tab: Uhr\n• Regler und Knöpfe robuster"
 }

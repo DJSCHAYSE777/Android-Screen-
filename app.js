@@ -77,6 +77,8 @@
   var DOCK = [
     { label: 'Musik', pkgs: ['com.spotify.music'],
       svg: '<svg viewBox="0 0 24 24"><path d="M9 17.5V6.2a1 1 0 0 1 .8-1l9-2A1 1 0 0 1 20 4.2v11.3a3 3 0 1 1-2-2.8V8.1l-7 1.6v7.8a3 3 0 1 1-2-2.8z"/></svg>' },
+    { label: 'YouTube', pkgs: ['org.schabi.newpipe'], install: { file: 'apps/newpipe.apk', name: 'YouTube' },
+      svg: '<svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="4.5"/><path d="M10 9.2v5.6c0 .4.4.6.7.4l4.6-2.8a.5.5 0 0 0 0-.8l-4.6-2.8c-.3-.2-.7 0-.7.4z" fill="var(--s2)"/></svg>' },
     { label: 'Videos', pkgs: ['org.videolan.vlc'],
       svg: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3.5" fill="none" stroke-width="2"/><path d="M10 9.3v5.4c0 .4.4.6.7.4l4.4-2.7a.5.5 0 0 0 0-.8l-4.4-2.7c-.3-.2-.7 0-.7.4z"/></svg>' },
     { label: 'Dateien', pkgs: ['com.android.documentsui', 'com.android.documentsui.files'],
@@ -96,6 +98,7 @@
       b.innerHTML = '<div class="icon">' + it.svg + '</div><div class="label">' + it.label + '</div>';
       b.addEventListener('click', function () {
         if (it.action) return openSheet(it.action);
+        if (it.install && call('hasApp', it.pkgs[0]) === false) return askInstall(it.install, b);
         launchFirst(it.pkgs, it.label);
       });
       d.appendChild(b);
@@ -679,7 +682,7 @@
   function previewStart() {
     previewStop();
     previewGrid('styleGridHome', HOME_STYLE, function (k) { HOME_STYLE = k; save('homeStyle', k); homeClockStart(); }, true);
-    previewGrid('styleGrid', SAVER.style, function (k) { SAVER.style = k; save('saverStyle', k); SAVER.mode = 'clock'; save('saverMode', 'clock'); scrRender(); }, false);
+    previewGrid('styleGrid', SAVER.style, function (k) { SAVER.style = k; save('saverStyle', k); SAVER.mode = 'clock'; save('saverMode', 'clock'); }, false);
     var t = hhmm(); prevMin = +t[1];
     prev.forEach(function (c) { c.set(t[0], t[1], false); });
     prevTimer = setInterval(function () {
@@ -784,7 +787,6 @@
                      : 'Geht nach ' + fmtSec(SAVER.sec) + ' ohne Berührung aus (Kamera ist aus). Läuft Musik, bleibt er an.');
   }
   function scrRender() {
-    if (!prev.length) previewStart();
     $('tVal').textContent = fmtSec(SAVER.sec);
     scrRenderTrack(); scrHint();
     each('#modeSeg button', function (b) { b.className = b.getAttribute('data-v') === SAVER.mode ? 'on' : ''; });
@@ -814,6 +816,7 @@
       b.addEventListener('click', function () { SAVER.mode = b.getAttribute('data-v'); save('saverMode', SAVER.mode); scrRender(); });
     });
     $('tTest').addEventListener('click', function () { closeSheets(); setTimeout(sleep, 350); });
+    $('tTest2').addEventListener('click', function () { SAVER.mode = 'clock'; save('saverMode', 'clock'); closeSheets(); setTimeout(sleep, 350); });
   }
 
   // ---------- Einstellungen ----------
@@ -830,6 +833,7 @@
     else if (pane === 'pCam') camRender();
     else if (pane === 'pDev') micRender();
     else if (pane === 'pScr' && !scrShown) { scrShown = true; scrRender(); }
+    else if (pane === 'pClock' && !scrShown) { scrShown = true; previewStart(); }
     else if (pane === 'pFeat') featRender();
   }
 
@@ -922,7 +926,7 @@
     }
   }
   function uiRefresh() {
-    clearInterval(updTimer); updPhase = 'ask';
+    clearInterval(updTimer); updPhase = 'ask'; $('updDo').textContent = 'Neu laden';
     updSet('ask', 'App ist aktuell', 'Neue Oberfläche laden? Der Bildschirm startet dafür kurz neu.');
   }
   function uiReload() {
@@ -942,12 +946,39 @@
   function closeUpd() {
     clearInterval(updTimer);
     var u = $('upd'), card = $('updCard'), btn = updFrom;
-    function end() { u.className = 'upd'; updPhase = ''; }
+    function end() { u.className = 'upd'; updPhase = ''; pendingApp = null; }
     if (card.animate && btn) {
       card.animate([{ transform: 'none', opacity: 1 }, { transform: flipFrom(btn, card), opacity: 0 }],
         { duration: 420, easing: 'cubic-bezier(.6,0,.4,1)' }).onfinish = end;
       u.className = 'upd on';
     } else end();
+  }
+
+  function askInstall(inst, btn) {
+    if (!window.Hub || !H.installApp) { toast('Erst den Hub aktualisieren (Einstellungen → Updates)'); return; }
+    if (updPhase) return;
+    updPhase = 'askapp'; updFrom = btn; shown = 0;
+    var u = $('upd'), card = $('updCard');
+    u.className = 'upd on ready ask';
+    txt('updTitle', inst.name + ' installieren?'); txt('updSub', 'Wird direkt aus deinem Online-Ordner geladen.');
+    $('updDo').textContent = 'Installieren';
+    if (card.animate) card.animate([{ transform: flipFrom(btn, card) }, { transform: 'translate(0,0) scale(1.04,.97)', offset: .7 }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.2,.9,.3,1)' });
+    pendingApp = inst;
+  }
+  var pendingApp = null;
+  function startAppInstall() {
+    var inst = pendingApp; pendingApp = null;
+    updPhase = 'dl'; updStart = Date.now() - 1000;
+    updSet('indet', inst.name + ' wird geladen', 'Einen Moment …');
+    call('installApp', inst.file);
+    clearInterval(updTimer);
+    updTimer = setInterval(function () {
+      var u = json(call('updateInfo'), null); if (!u) return;
+      if (u.state === 'downloading') { if (u.progress >= 0) { updSet('', inst.name + ' wird geladen', 'Fast geschafft …'); updBar(u.progress / 100); } }
+      else if (u.state === 'installing') { clearInterval(updTimer); updPhase = 'inst'; updSet('done closable', 'Bereit', 'Tippe gleich auf „Installieren“'); updBar(1); }
+      else if (u.state === 'error') { clearInterval(updTimer); updPhase = 'fail'; updSet('fail closable', 'Hat nicht geklappt', u.error || 'Kein Internet?'); }
+      else if (u.state === 'permission') { clearInterval(updTimer); updPhase = 'fail'; updSet('fail closable', 'Einmal erlauben', '„Unbekannte Apps“ für den Hub zulassen, dann nochmal tippen'); }
+    }, 200);
   }
 
   var micRun = false;
@@ -992,7 +1023,7 @@
         each('.pane', function (x) { x.className = 'pane'; });
         b.className = 'nav on';
         if (pane === 'pCam') call('camPreviewOff');
-        pane = b.getAttribute('data-pane'); scrShown = false; if (pane !== 'pScr') previewStop();
+        pane = b.getAttribute('data-pane'); scrShown = false; if (pane !== 'pClock') previewStop();
         $(pane).className = 'pane on';
         if (pane === 'pDev') devRender();
         renderPane();
@@ -1001,7 +1032,7 @@
     $('uGo').addEventListener('click', function () { runUpdate($('uGo')); });
     $('updClose').addEventListener('click', closeUpd);
     $('updLater').addEventListener('click', closeUpd);
-    $('updDo').addEventListener('click', uiReload);
+    $('updDo').addEventListener('click', function () { if (pendingApp) startAppInstall(); else uiReload(); });
     $('uAuto').addEventListener('click', function () { call('setAutoUpdate', $('uAuto').className.indexOf(' on') < 0); updRender(); });
     $('pEnable').addEventListener('click', function () { call('setPresence', $('pEnable').className.indexOf(' on') < 0); camRender(); });
     $('camHint').addEventListener('click', function () { call('requestPerms'); });
@@ -1016,28 +1047,49 @@
   }
 
   // ---------- Start ----------
+  // Fehler auf dem Display anzeigen (zum Fotografieren) statt still alles anzuhalten
+  var errShown = 0;
+  function showErr(where, e) {
+    if (errShown++ > 2) return;
+    try { toast('Fehler in ' + where + ': ' + (e && e.message ? e.message : e)); } catch (x) {}
+  }
+  window.onerror = function (msg, src, line) { showErr('Zeile ' + line, msg); };
+  function safe(name, fn) { try { fn(); } catch (e) { showErr(name, e); } }
+
   document.addEventListener('DOMContentLoaded', function () {
-    featApply(); buildDock(); initSettings(); initSaver(); initFeat(); homeClockStart(); tick(); weather(); media();
-    syncVol = slider('volTile', 'volFill', function () { return call('getVolume'); }, function (v) { call('setVolume', v); });
-    syncBri = slider('briTile', 'briFill', function () { return call('getBrightness'); }, function (v) { call('setBrightness', v); });
-    each('.ctl', function (b) {
-      b.addEventListener('click', function () { call('mediaCmd', b.getAttribute('data-cmd')); setTimeout(media, 250); });
+    safe('Design', featApply);
+    safe('Dock', buildDock);
+    safe('Regler', function () {
+      syncVol = slider('volTile', 'volFill', function () { return call('getVolume'); }, function (v) { call('setVolume', v); });
+      syncBri = slider('briTile', 'briFill', function () { return call('getBrightness'); }, function (v) { call('setBrightness', v); });
     });
-    each('[data-close]', function (b) { b.addEventListener('click', closeSheets); });
-    each('[data-settings]', function (b) {
-      b.addEventListener('click', function () { closeSheets(); call('openSettings', b.getAttribute('data-settings')); });
+    safe('Knöpfe', function () {
+      each('.ctl', function (b) {
+        b.addEventListener('click', function () { call('mediaCmd', b.getAttribute('data-cmd')); setTimeout(media, 250); });
+      });
+      each('[data-close]', function (b) { b.addEventListener('click', closeSheets); });
+      each('[data-settings]', function (b) {
+        b.addEventListener('click', function () { closeSheets(); call('openSettings', b.getAttribute('data-settings')); });
+      });
+      $('grant').addEventListener('click', function () { call('requestMediaAccess'); });
+      $('wtile').addEventListener('click', openWx);
+      $('sidePlay').addEventListener('click', function (e) {
+        e.stopPropagation();
+        var m = json(call('media'), {});
+        if (m.title) { call('mediaCmd', 'play'); setTimeout(media, 300); }
+        else launchFirst(['com.spotify.music'], 'Spotify');
+      });
+      $('side').addEventListener('click', function () { forceOpenUntil = Date.now() + 8000; idleSince = Date.now(); expand(); });
+      $('sleepBtn').addEventListener('click', function () { closeSheets(); setTimeout(sleep, 300); });
+      $('clock').addEventListener('click', sleep);
     });
-    $('grant').addEventListener('click', function () { call('requestMediaAccess'); });
-    $('wtile').addEventListener('click', openWx);
-    $('sidePlay').addEventListener('click', function (e) {
-      e.stopPropagation();
-      var m = json(call('media'), {});
-      if (m.title) { call('mediaCmd', 'play'); setTimeout(media, 300); }
-      else launchFirst(['com.spotify.music'], 'Spotify');
-    });
-    $('side').addEventListener('click', function () { forceOpenUntil = Date.now() + 8000; idleSince = Date.now(); expand(); });
-    $('sleepBtn').addEventListener('click', function () { closeSheets(); setTimeout(sleep, 300); });
-    $('clock').addEventListener('click', sleep);
+    safe('Einstellungen', initSettings);
+    safe('Bildschirm', initSaver);
+    safe('Funktionen', initFeat);
+    safe('Uhr', homeClockStart);
+    safe('Uhrzeit', tick);
+    safe('Wetter', weather);
+    safe('Musik', media);
     startLoops();
     setInterval(weather, 30 * 60 * 1000);
   });
@@ -1072,7 +1124,7 @@
       presenceInfo: function () { return JSON.stringify({ enabled: en, perm: true, running: en, present: true, motion: Math.random() * 60 | 0, face: Math.random() > .5, hold: hold, error: '' }); },
       setPresence: function (v) { en = v; }, setFace: function () {}, setMotion: function () {}, setHold: function (v) { hold = v; }, camFrame: function () { return ''; }, camPreviewOff: function () {},
       poke: function () {}, screen: function () {}, requestPerms: function () {},
-      micTest: function () {}, micInfo: function () { return JSON.stringify({ state: 'idle', level: 0, peak: 0, error: '' }); }
+      micTest: function () {}, hasApp: function () { return false; }, installApp: function () {}, micInfo: function () { return JSON.stringify({ state: 'idle', level: 0, peak: 0, error: '' }); }
     };
   }
 })();
