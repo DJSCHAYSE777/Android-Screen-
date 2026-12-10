@@ -132,6 +132,11 @@
             <div class="row"><span>Musik-Seitenleiste <small>wenn nichts läuft, sonst verschwindet die Karte</small></span><button class="switch" id="f_sidebar"><i></i></button></div>
             <div class="row"><span>Uhr rückt in die Mitte <small>wenn die Leiste da ist</small></span><button class="switch" id="f_center"><i></i></button></div>
           </div>
+          <div class="fhead">Täglich</div>
+          <div class="group">
+            <div class="row"><span>Fremdwort des Tages <small>jeden Tag um 08:45</small></span><button class="switch" id="f_wotd"><i></i></button></div>
+            <div class="row"><span>Vorschau</span><button class="btn small" id="wotdNow">Jetzt zeigen</button></div>
+          </div>
           <div class="fhead">Bildschirm</div>
           <div class="group">
             <div class="row"><span>Automatisch ausschalten</span><button class="switch" id="f_autoOff"><i></i></button></div>
@@ -213,6 +218,18 @@
   </div>
 
   <div class="toast" id="toast"></div>
+
+  <!-- Fremdwort des Tages -->
+  <div class="wotd" id="wotd">
+    <div class="wotd-card" id="wotdCard">
+      <div class="wotd-date" id="wotdDate"></div>
+      <div class="wotd-word" id="wotdWord"></div>
+      <div class="wotd-type" id="wotdType"></div>
+      <div class="wotd-mean" id="wotdMean"></div>
+      <div class="wotd-ex" id="wotdEx"></div>
+      <div class="wotd-foot"><span id="wotdNum"></span><button class="btn primary" id="wotdOk">Wieder was gelernt</button></div>
+    </div>
+  </div>
 
   <!-- Update-Popup -->
   <div class="upd" id="upd">

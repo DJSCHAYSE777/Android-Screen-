@@ -21,7 +21,7 @@
   function store(k, def) { try { var v = localStorage.getItem('hub.' + k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } }
   function save(k, v) { try { localStorage.setItem('hub.' + k, JSON.stringify(v)); } catch (e) {} }
   // ---------- Funktionen an/aus ----------
-  var FEAT = { weather: true, sidebar: false, center: true, autoOff: true, crt: true, bob: true };
+  var FEAT = { weather: true, sidebar: false, center: true, autoOff: true, crt: true, bob: true, wotd: true };
   var THEME = store('theme', 'light');   // light | dark | auto
   (function () { var f = store('feat', {}); for (var k in f) if (FEAT.hasOwnProperty(k)) FEAT[k] = f[k]; })();
   function featApply() {
@@ -725,7 +725,7 @@
   }, 500);
 
   // ---------- Funktionen-Seite ----------
-  var FEAT_JS = ['weather', 'sidebar', 'center', 'autoOff', 'crt', 'bob'];
+  var FEAT_JS = ['weather', 'sidebar', 'center', 'autoOff', 'crt', 'bob', 'wotd'];
   function featRender() {
     FEAT_JS.forEach(function (k) { cls($('f_' + k), 'f_' + k, 'switch' + (FEAT[k] ? ' on' : '')); });
     var p = json(call('presenceInfo'), {}), u = json(call('updateInfo'), {});
@@ -751,11 +751,154 @@
         featRender();
       });
     });
+    $('wotdNow').addEventListener('click', function () { closeSheets(); setTimeout(showWotd, 400); });
+    $('wotdOk').addEventListener('click', hideWotd);
     $('f_cam').addEventListener('click', function () { var p = json(call('presenceInfo'), {}); call('setPresence', !p.enabled); setTimeout(featRender, 150); });
     $('f_face').addEventListener('click', function () { var p = json(call('presenceInfo'), {}); call('setFace', p.faceOn === false); setTimeout(featRender, 100); });
     $('f_motion').addEventListener('click', function () { var p = json(call('presenceInfo'), {}); call('setMotion', p.motionOn === false); setTimeout(featRender, 100); });
     $('f_upd').addEventListener('click', function () { var u = json(call('updateInfo'), {}); call('setAutoUpdate', !u.auto); setTimeout(featRender, 100); });
   }
+
+  // Seltene Fremdwörter: [Wort, Wortart, Herkunft, Bedeutung, Beispiel]
+  var WORDS = [
+    ['Defenestration', 'Substantiv', 'lat. fenestra „Fenster“', 'Der Sturz oder Wurf aus dem Fenster.', 'Der Prager Fenstersturz gilt als berühmteste Defenestration der Geschichte.'],
+    ['Petrichor', 'Substantiv', 'griech. pétra „Stein“ + ichór', 'Der erdige Geruch, wenn Regen auf trockenen Boden fällt.', 'Nach dem Gewitter lag Petrichor über dem ganzen Hof.'],
+    ['Apophänie', 'Substantiv', 'griech. apophaínein „sichtbar machen“', 'Die Neigung, in zufälligen Dingen bedeutungsvolle Muster zu sehen.', 'Dass er im Kaffeesatz eine Botschaft las, war reine Apophänie.'],
+    ['Lethologika', 'Substantiv', 'griech. léthe „Vergessen“ + lógos „Wort“', 'Wenn einem ein Wort partout nicht einfällt, obwohl man es kennt.', 'Mitten im Satz überfiel sie die Lethologika – das Wort lag ihr auf der Zunge.'],
+    ['Tmesis', 'Substantiv', 'griech. tmésis „Zerschneiden“', 'Die Trennung eines zusammengesetzten Wortes durch Einschub.', '„Wo ich auch hingehe“ statt „wohin ich auch gehe“ ist eine Tmesis.'],
+    ['Hendiadyoin', 'Substantiv', 'griech. „eins durch zwei“', 'Ein Begriff, der durch zwei gleichwertige Wörter ausgedrückt wird.', '„Grund und Boden“ oder „Hab und Gut“ sind klassische Hendiadyoine.'],
+    ['Hapax legomenon', 'Substantiv', 'griech. „einmal Gesagtes“', 'Ein Wort, das in einem Text oder einer Sprache nur ein einziges Mal belegt ist.', 'Das rätselhafte Wort im alten Manuskript ist ein Hapax legomenon.'],
+    ['Palimpsest', 'Substantiv', 'griech. pálin „wieder“ + psén „abschaben“', 'Ein Schriftstück, dessen alter Text abgeschabt und neu beschrieben wurde.', 'Unter UV-Licht wurde der ursprüngliche Text des Palimpsests sichtbar.'],
+    ['Kryptomnesie', 'Substantiv', 'griech. kryptós „verborgen“ + mnéme „Gedächtnis“', 'Eine vergessene Erinnerung, die man unbewusst für eine eigene neue Idee hält.', 'Sein „neuer“ Song war Kryptomnesie – er hatte die Melodie als Kind gehört.'],
+    ['apotropäisch', 'Adjektiv', 'griech. apotrépein „abwenden“', 'Unheil abwehrend.', 'Die Fratzen an der Kirche hatten eine apotropäische Wirkung.'],
+    ['Kenotaph', 'Substantiv', 'griech. kenós „leer“ + táphos „Grab“', 'Ein Grabmal für jemanden, der woanders begraben oder verschollen ist.', 'Für die auf See gebliebenen Fischer errichtete das Dorf ein Kenotaph.'],
+    ['Sinekure', 'Substantiv', 'lat. sine cura „ohne Sorge“', 'Ein gut bezahltes Amt fast ohne Arbeit.', 'Der Beiratsposten war eine reine Sinekure.'],
+    ['Zeugma', 'Substantiv', 'griech. „Verbindung“', 'Ein Wort bezieht sich auf mehrere Satzteile, die eigentlich nicht zusammenpassen.', '„Er hob den Blick und die Stimmung“ ist ein Zeugma.'],
+    ['Agnotologie', 'Substantiv', 'griech. ágnosis „Nichtwissen“', 'Die Lehre davon, wie Unwissen gezielt erzeugt und verbreitet wird.', 'Gestreute Zweifel an Studien sind ein Lehrbuchfall der Agnotologie.'],
+    ['Akrasie', 'Substantiv', 'griech. akrasía „Unbeherrschtheit“', 'Gegen die eigene bessere Einsicht handeln – Willensschwäche.', 'Das dritte Stück Torte war pure Akrasie.'],
+    ['Aporie', 'Substantiv', 'griech. aporía „Ratlosigkeit“', 'Eine scheinbar ausweglose Lage, in der sich ein Problem nicht lösen lässt.', 'Die Diskussion endete in einer Aporie.'],
+    ['Ataraxie', 'Substantiv', 'griech. ataraxía „Unerschütterlichkeit“', 'Völlige Seelenruhe und Gelassenheit.', 'Selbst im Stau bewahrte sie stoische Ataraxie.'],
+    ['Chrestomathie', 'Substantiv', 'griech. chrestós „nützlich“ + manthánein „lernen“', 'Eine Sammlung ausgewählter Textstellen zum Lernen.', 'Im Seminar arbeiteten wir mit einer Chrestomathie mittelhochdeutscher Texte.'],
+    ['Eidetik', 'Substantiv', 'griech. eidos „Bild“', 'Die Fähigkeit, Gesehenes fast fotografisch genau im Gedächtnis zu behalten.', 'Dank Eidetik konnte er die Seite noch Tage später auswendig wiedergeben.'],
+    ['Fanfaronade', 'Substantiv', 'frz. fanfaron „Prahler“', 'Großsprecherei, Prahlerei.', 'Seine Ankündigung entpuppte sich als leere Fanfaronade.'],
+    ['Gerontokratie', 'Substantiv', 'griech. géron „Greis“ + krátos „Macht“', 'Die Herrschaft der Alten.', 'Im Verein herrschte eine regelrechte Gerontokratie.'],
+    ['Inkunabel', 'Substantiv', 'lat. incunabula „Windeln, Wiege“', 'Ein Buch, das vor dem Jahr 1501 gedruckt wurde – ein „Wiegendruck“.', 'Die Bibliothek besitzt drei wertvolle Inkunabeln.'],
+    ['Jeremiade', 'Substantiv', 'nach dem Propheten Jeremia', 'Ein langes, wehleidiges Klagelied.', 'Nach der Niederlage folgte eine Jeremiade über den Schiedsrichter.'],
+    ['Kakistokratie', 'Substantiv', 'griech. kákistos „der Schlechteste“', 'Die Herrschaft der Unfähigsten.', 'Der Kommentator sprach spöttisch von einer Kakistokratie.'],
+    ['Konfabulation', 'Substantiv', 'lat. confabulari „plaudern“', 'Gedächtnislücken werden unbewusst mit Erfundenem gefüllt.', 'Seine Kindheitsgeschichte war zum Teil Konfabulation.'],
+    ['lukullisch', 'Adjektiv', 'nach dem Feldherrn Lucullus', 'Üppig und erlesen, besonders beim Essen.', 'Zum Jubiläum gab es ein lukullisches Buffet.'],
+    ['Mäeutik', 'Substantiv', 'griech. maieutiké „Hebammenkunst“', 'Die sokratische Methode, Wissen durch geschicktes Fragen „herauszuholen“.', 'Der Lehrer setzte auf Mäeutik statt auf Frontalunterricht.'],
+    ['makkaronisch', 'Adjektiv', 'ital. maccheroni', 'In einer komischen Mischsprache aus zwei Sprachen verfasst.', 'Das Gedicht war makkaronisch: halb Latein, halb Deutsch.'],
+    ['Malapropismus', 'Substantiv', 'nach der Bühnenfigur Mrs. Malaprop', 'Die komische Verwechslung ähnlich klingender Wörter.', '„Das ist mir Jacke wie Hose … äh, Wurst wie Hose“ – ein schöner Malapropismus.'],
+    ['numinos', 'Adjektiv', 'lat. numen „göttlicher Wille“', 'Göttlich, schauervoll und anziehend zugleich.', 'Im leeren Dom lag eine numinose Stille.'],
+    ['Ochlokratie', 'Substantiv', 'griech. óchlos „Volksmenge“', 'Die Herrschaft des Pöbels.', 'Aristoteles warnte vor dem Abgleiten der Demokratie in die Ochlokratie.'],
+    ['Paralipse', 'Substantiv', 'griech. paráleipsis „Unterlassung“', 'Etwas betonen, indem man vorgibt, es nicht zu erwähnen.', '„Von seinen Schulden will ich gar nicht erst reden“ ist eine Paralipse.'],
+    ['Paronomasie', 'Substantiv', 'griech. „Wortumbildung“', 'Ein Wortspiel mit ähnlich klingenden Wörtern.', '„Eile mit Weile“ lebt von der Paronomasie.'],
+    ['Peripetie', 'Substantiv', 'griech. peripéteia „plötzlicher Umschwung“', 'Der entscheidende Wendepunkt, besonders im Drama.', 'Mit dem Brief kommt die Peripetie des Stücks.'],
+    ['Philippika', 'Substantiv', 'nach den Reden des Demosthenes gegen Philipp', 'Eine heftige Strafrede.', 'Der Chef hielt eine Philippika über Pünktlichkeit.'],
+    ['Quisquilien', 'Substantiv', 'lat. quisquiliae „Abfall“', 'Belanglose Kleinigkeiten.', 'Lass uns nicht über Quisquilien streiten.'],
+    ['Rabulistik', 'Substantiv', 'lat. rabula „Rechtsverdreher“', 'Spitzfindiges Wortverdrehen, um recht zu behalten.', 'Mit Rabulistik kam der Anwalt diesmal nicht durch.'],
+    ['Schibboleth', 'Substantiv', 'hebr. „Ähre“', 'Ein Erkennungszeichen, an dem man Zugehörige einer Gruppe erkennt.', 'Für Franken ist das richtige Aussprechen von „Schäufele“ ein Schibboleth.'],
+    ['Serendipität', 'Substantiv', 'nach dem Märchen „Die drei Prinzen von Serendip“', 'Eine zufällige, glückliche Entdeckung, nach der man gar nicht gesucht hat.', 'Das Penicillin verdanken wir purer Serendipität.'],
+    ['Solipsismus', 'Substantiv', 'lat. solus „allein“ + ipse „selbst“', 'Die Auffassung, nur das eigene Ich existiere wirklich.', 'Sein Weltbild grenzte an Solipsismus.'],
+    ['Stentorstimme', 'Substantiv', 'nach dem Herold Stentor bei Homer', 'Eine gewaltig laute Stimme.', 'Mit Stentorstimme rief er die Mannschaft zusammen.'],
+    ['Sykophant', 'Substantiv', 'griech. sykophántes „Verleumder“', 'Ein Verleumder oder Denunziant.', 'Am Hof wimmelte es von Sykophanten.'],
+    ['Thaumaturg', 'Substantiv', 'griech. thaumatourgós „Wundertäter“', 'Ein Wundertäter.', 'Der Mechaniker galt in der Werkstatt als Thaumaturg.'],
+    ['Usurpator', 'Substantiv', 'lat. usurpare „sich aneignen“', 'Jemand, der die Macht unrechtmäßig an sich reißt.', 'Der Usurpator ließ sich selbst zum Kaiser krönen.'],
+    ['Vademekum', 'Substantiv', 'lat. vade mecum „geh mit mir“', 'Ein handliches Nachschlagebuch für unterwegs.', 'Das kleine Heft ist sein Vademekum für Schaltpläne.'],
+    ['Xenoglossie', 'Substantiv', 'griech. xénos „fremd“ + glóssa „Sprache“', 'Das angebliche Sprechen einer Sprache, die man nie gelernt hat.', 'Der Fall von Xenoglossie entpuppte sich als Schwindel.'],
+    ['Adiaphora', 'Substantiv (Plural)', 'griech. adiáphoros „nicht unterschieden“', 'Dinge, die moralisch weder gut noch schlecht sind.', 'Für die Stoiker war Reichtum ein Adiaphoron.'],
+    ['Anagnorisis', 'Substantiv', 'griech. „Wiedererkennung“', 'Der Moment im Drama, in dem eine Figur die Wahrheit erkennt.', 'In der Anagnorisis erkennt Ödipus, wer er wirklich ist.'],
+    ['Antonomasie', 'Substantiv', 'griech. „Umbenennung“', 'Ein Name wird durch eine Umschreibung ersetzt – oder umgekehrt.', '„Der Korse“ für Napoleon ist eine Antonomasie.'],
+    ['Bathos', 'Substantiv', 'griech. báthos „Tiefe“', 'Der unfreiwillig komische Absturz vom Erhabenen ins Banale.', 'Die feierliche Rede endete im Bathos: „… und der Kaffee ist alle.“'],
+    ['Charivari', 'Substantiv', 'frz. charivari „Katzenmusik“', 'Ein lautes Durcheinander.', 'Auf dem Schulhof herrschte ein einziges Charivari.'],
+    ['Desiderat', 'Substantiv', 'lat. desideratum „das Gewünschte“', 'Etwas Fehlendes, das dringend gebraucht wird.', 'Eine gute Anleitung ist hier ein echtes Desiderat.'],
+    ['Diatribe', 'Substantiv', 'griech. diatribé „Zeitvertreib, Abhandlung“', 'Eine bissige Schmährede oder Streitschrift.', 'Der Kritiker veröffentlichte eine Diatribe gegen den Film.'],
+    ['Epanalepse', 'Substantiv', 'griech. „Wiederaufnahme“', 'Die Wiederholung eines Wortes oder Satzteils zur Betonung.', '„Ich will, ich will, ich will!“ ist eine Epanalepse.'],
+    ['eskamotieren', 'Verb', 'frz. escamoter „wegzaubern“', 'Etwas geschickt verschwinden lassen.', 'Der Zauberer eskamotierte die Münze vor allen Augen.'],
+    ['exkulpieren', 'Verb', 'lat. ex + culpa „Schuld“', 'Jemanden von Schuld befreien, entlasten.', 'Das Video exkulpierte den Angeklagten.'],
+    ['Gravamen', 'Substantiv', 'lat. „Last, Beschwerde“', 'Eine förmliche Beschwerde.', 'Die Mieter trugen ihr Gravamen beim Vermieter vor.'],
+    ['Hypokorismus', 'Substantiv', 'griech. hypokorízesthai „Kosenamen geben“', 'Ein Kose- oder Verkleinerungsname.', '„Hansi“ ist ein Hypokorismus von Hans.'],
+    ['Kalamität', 'Substantiv', 'lat. calamitas „Unglück“', 'Eine missliche, peinliche Lage.', 'Ohne Schlüssel vor der Tür – welche Kalamität!'],
+    ['Kassiber', 'Substantiv', 'jidd. kessaw „Schreiben“', 'Eine heimlich geschmuggelte Nachricht, besonders aus dem Gefängnis.', 'Der Kassiber war im Buchrücken versteckt.'],
+    ['Logorrhö', 'Substantiv', 'griech. lógos „Wort“ + rhein „fließen“', 'Unstillbarer Redefluss, Geschwätzigkeit.', 'Nach drei Espresso verfiel er in Logorrhö.'],
+    ['Marginalie', 'Substantiv', 'lat. margo „Rand“', 'Eine Randbemerkung.', 'Die Marginalien im Buch stammen von seinem Großvater.'],
+    ['Onomastik', 'Substantiv', 'griech. ónoma „Name“', 'Die Wissenschaft von den Eigennamen.', 'Die Onomastik erklärt, woher der Ortsname Gailbach stammt.'],
+    ['Paraphe', 'Substantiv', 'frz. paraphe „Namenszug“', 'Ein abgekürzter Namenszug, ein Kürzel als Unterschrift.', 'Jede Seite des Vertrags trägt seine Paraphe.'],
+    ['perorieren', 'Verb', 'lat. perorare „zu Ende reden“', 'Lang und laut, oft wichtigtuerisch reden.', 'Er perorierte eine halbe Stunde über Grillkohle.'],
+    ['Prolepse', 'Substantiv', 'griech. prólepsis „Vorwegnahme“', 'Die Vorwegnahme eines späteren Ereignisses in einer Erzählung.', 'Schon im ersten Kapitel deutet eine Prolepse das Ende an.'],
+    ['schwadronieren', 'Verb', 'von Schwadron (Reiterschar)', 'Wortreich und prahlerisch daherreden.', 'Am Stammtisch schwadronierte er über Politik.'],
+    ['Soupçon', 'Substantiv', 'frz. „Verdacht, Hauch“', 'Ein Hauch, eine winzige Spur.', 'Die Soße braucht nur einen Soupçon Muskat.'],
+    ['Tergiversation', 'Substantiv', 'lat. tergiversari „den Rücken kehren“', 'Ausflüchte, ausweichendes Hinhalten.', 'Genug der Tergiversation – ja oder nein?'],
+    ['Uchronie', 'Substantiv', 'griech. ou „nicht“ + chrónos „Zeit“', 'Eine erfundene Alternativgeschichte („Was wäre, wenn …“).', 'Der Roman ist eine Uchronie, in der Rom nie untergegangen ist.'],
+    ['Vexierbild', 'Substantiv', 'lat. vexare „quälen, necken“', 'Ein Suchbild, in dem eine Figur versteckt ist.', 'Erst nach Minuten fand er die Katze im Vexierbild.'],
+    ['Zirkumlokution', 'Substantiv', 'lat. circumlocutio „Umschreibung“', 'Eine umständliche Umschreibung statt des direkten Wortes.', '„Das Örtchen, das man aufsucht“ – eine typische Zirkumlokution.'],
+    ['Anakoluth', 'Substantiv', 'griech. anakólouthos „nicht folgerichtig“', 'Ein Satz, der grammatisch anders endet, als er begonnen hat.', '„Wer das liest – also ich finde das gut.“ ist ein Anakoluth.'],
+    ['Litotes', 'Substantiv', 'griech. litótes „Schlichtheit“', 'Eine Hervorhebung durch Verneinung des Gegenteils.', '„Nicht schlecht!“ ist eine Litotes für „sehr gut“.'],
+    ['Synekdoche', 'Substantiv', 'griech. „Mitverstehen“', 'Ein Teil steht für das Ganze – oder umgekehrt.', '„Ein Dach über dem Kopf“ meint mit Synekdoche ein ganzes Haus.'],
+    ['Katachrese', 'Substantiv', 'griech. katáchresis „Missbrauch“', 'Ein schiefer Bildbruch durch unpassend kombinierte Metaphern.', '„Das Fass zum Überlaufen bringen und den Vogel abschießen“ ist eine Katachrese.'],
+    ['Hagiographie', 'Substantiv', 'griech. hágios „heilig“ + gráphein „schreiben“', 'Eine Heiligenbeschreibung – oder eine übertrieben beschönigende Biografie.', 'Die Firmenchronik liest sich wie eine Hagiographie des Gründers.'],
+    ['Epigone', 'Substantiv', 'griech. epígonos „Nachgeborener“', 'Ein unschöpferischer Nachahmer eines großen Vorbilds.', 'Nach dem Hit kamen dutzende Epigonen.'],
+    ['Sophisterei', 'Substantiv', 'griech. sophistés „Weisheitslehrer“', 'Spitzfindige, haarspalterische Argumentation.', 'Das ist doch reine Sophisterei!'],
+    ['Phosphen', 'Substantiv', 'griech. phós „Licht“ + phaínein „zeigen“', 'Lichtpunkte, die man sieht, ohne dass Licht ins Auge fällt – etwa beim Augenreiben.', 'Beim Augenreiben tanzten bunte Phosphene.'],
+    ['hypnagog', 'Adjektiv', 'griech. hýpnos „Schlaf“ + agogós „führend“', 'Zum Einschlafen gehörend, im Halbschlaf auftretend.', 'Kurz vorm Einschlafen hörte er hypnagoge Stimmen.'],
+    ['Sesquipedalismus', 'Substantiv', 'lat. sesquipedalis „anderthalb Fuß lang“', 'Die Vorliebe für extrem lange Wörter.', 'Behördensprache leidet unter chronischem Sesquipedalismus.'],
+    ['Apokope', 'Substantiv', 'griech. apokopé „Abschneiden“', 'Der Wegfall eines Lauts am Wortende.', '„Ich hab“ statt „ich habe“ ist eine Apokope.'],
+    ['Deixis', 'Substantiv', 'griech. deíxis „das Zeigen“', 'Der Bezug auf Ort, Zeit oder Person durch Zeigewörter wie „hier“ oder „jetzt“.', '„Komm mal her!“ funktioniert nur durch Deixis.'],
+    ['Eklektizismus', 'Substantiv', 'griech. eklégein „auswählen“', 'Das Zusammenstellen von Elementen aus verschiedenen Stilen oder Lehren.', 'Die Einrichtung war ein charmanter Eklektizismus.'],
+    ['Heuristik', 'Substantiv', 'griech. heurískein „finden“', 'Faustregeln und Methoden, um mit wenig Wissen zu brauchbaren Lösungen zu kommen.', 'Seine Heuristik: Wenn es brummt, erst mal die Sicherung prüfen.'],
+    ['Teleologie', 'Substantiv', 'griech. télos „Ziel“', 'Die Lehre, dass Dinge auf einen Zweck oder ein Ziel ausgerichtet sind.', 'Die Frage „Wozu hat die Giraffe einen langen Hals?“ ist teleologisch gedacht.'],
+    ['Bonmot', 'Substantiv', 'frz. „gutes Wort“', 'Eine treffende, geistreiche Bemerkung.', 'Mit einem Bonmot rettete er die angespannte Runde.'],
+    ['Krethi und Plethi', 'Redewendung', 'hebr. Namen der Leibwache Davids', 'Alle möglichen Leute, jedermann (abwertend).', 'Zur Eröffnung kamen Krethi und Plethi.'],
+    ['Panegyrikos', 'Substantiv', 'griech. „Festrede“', 'Eine überschwängliche Lobrede.', 'Die Abschiedsrede geriet zum Panegyrikos.']
+  ];
+
+  // ---------- Fremdwort des Tages (08:45) ----------
+  var WOTD_H = 8, WOTD_M = 45;
+  function dayKey(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function wordOfDay(d) {
+    var day = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 86400000);
+    var i = ((day * 37) % WORDS.length + WORDS.length) % WORDS.length;
+    return { w: WORDS[i], n: i + 1 };
+  }
+  var wotdTimer = 0;
+  function showWotd() {
+    var d = new Date(), o = wordOfDay(d), w = o.w, p = $('wotd'), card = $('wotdCard');
+    save('wotdDay', dayKey(d));
+    txt('wotdDate', 'Fremdwort des Tages · ' + d.getDate() + '. ' + MONTHS[d.getMonth()]);
+    txt('wotdType', w[1] + '  ·  ' + w[2]);
+    txt('wotdMean', w[3]);
+    txt('wotdEx', '„' + w[4] + '“');
+    txt('wotdNum', 'Nr. ' + o.n + ' von ' + WORDS.length);
+    p.className = 'wotd on';
+    // Wort entschlüsselt sich Buchstabe für Buchstabe
+    var target = w[0], el = $('wotdWord'), t0 = performance.now(), NOISE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜabcdefghijklmnopqrstuvwxyzäöü';
+    var settle = []; for (var i = 0; i < target.length; i++) settle.push(500 + i * 70 + Math.random() * 220);
+    clearInterval(wotdTimer);
+    wotdTimer = setInterval(function () {
+      var t = performance.now() - t0, out = '', done = true;
+      for (var j = 0; j < target.length; j++) {
+        if (t >= settle[j] || target[j] === ' ') out += target[j];
+        else { done = false; out += NOISE[(Math.random() * NOISE.length) | 0]; }
+      }
+      el.textContent = out;
+      if (done) { clearInterval(wotdTimer); p.className = 'wotd on done'; }
+    }, 45);
+  }
+  function hideWotd() {
+    clearInterval(wotdTimer);
+    var p = $('wotd'), card = $('wotdCard');
+    p.className = 'wotd on out';
+    setTimeout(function () { p.className = 'wotd'; }, 650);
+  }
+  setInterval(function () {
+    if (!FEAT.wotd) return;
+    var d = new Date(), m = d.getHours() * 60 + d.getMinutes();
+    if (m < WOTD_H * 60 + WOTD_M || d.getHours() >= 12) return;
+    if (store('wotdDay', '') === dayKey(d) || $('wotd').className.indexOf('on') >= 0) return;
+    if (screenState !== 'on') { call('poke'); wake(); setTimeout(showWotd, 1000); }
+    else showWotd();
+  }, 15000);
 
   // ---------- Bildschirmschoner-Einstellungen ----------
   var T_MIN = 5, T_MAX = 900;

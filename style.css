@@ -414,3 +414,28 @@ html.dark .upd::before { background: rgba(0,0,0,.5); }
 .stile-screen.light .flap-colon i { background: var(--ink); }
 .st-matrix { color: rgba(235,228,215,.62); }
 .clock.st-matrix { color: var(--ink); }
+
+/* ---------- Fremdwort des Tages ---------- */
+.wotd { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 70; display: flex; align-items: center; justify-content: center; visibility: hidden; }
+.wotd.on { visibility: visible; }
+.wotd::before { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(42,37,30,.4); opacity: 0; transition: opacity .5s ease; }
+html.dark .wotd::before { background: rgba(0,0,0,.55); }
+.wotd.on::before { opacity: 1; }
+.wotd.out::before { opacity: 0; }
+.wotd-card { position: relative; width: 74vh; padding: 4.4vh 5vh 3.4vh; border-radius: 4.4vh; background: var(--bg); will-change: transform, opacity; transform: translateY(-90vh) rotate(-6deg); }
+.wotd.on .wotd-card { animation: wotdIn .9s cubic-bezier(.2,1.25,.35,1) forwards; }
+.wotd.out .wotd-card { animation: wotdOut .6s cubic-bezier(.6,0,.8,.4) forwards; }
+@keyframes wotdIn { 0% { transform: translateY(-90vh) rotate(-6deg); } 100% { transform: translateY(0) rotate(0); } }
+@keyframes wotdOut { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(-80vh) rotate(5deg); opacity: 0; } }
+.wotd-date { font-size: 2vh; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--ink3); }
+.wotd-word { margin-top: 1.6vh; font-size: 7.4vh; font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; min-height: 7.8vh; word-break: break-word; }
+.wotd-type, .wotd-mean, .wotd-ex, .wotd-foot { opacity: 0; transform: translateY(1.6vh); transition: opacity .5s ease, transform .6s cubic-bezier(.2,.8,.3,1); }
+.wotd.done .wotd-type, .wotd.done .wotd-mean, .wotd.done .wotd-ex, .wotd.done .wotd-foot { opacity: 1; transform: none; }
+.wotd.done .wotd-mean { transition-delay: .1s; }
+.wotd.done .wotd-ex { transition-delay: .22s; }
+.wotd.done .wotd-foot { transition-delay: .34s; }
+.wotd-type { margin-top: 1vh; font-size: 2.2vh; color: var(--ink3); font-style: italic; }
+.wotd-mean { margin-top: 2.6vh; font-size: 3vh; line-height: 1.4; font-weight: 500; }
+.wotd-ex { margin-top: 2vh; padding-left: 2vh; border-left: .4vh solid var(--s3); font-size: 2.4vh; line-height: 1.45; color: var(--ink2); font-style: italic; }
+.wotd-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 3.4vh; font-size: 2vh; color: var(--ink3); }
+.wotd-foot .btn { margin: 0; }
