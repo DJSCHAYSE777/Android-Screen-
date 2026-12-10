@@ -79,6 +79,8 @@
       svg: '<svg viewBox="0 0 24 24"><path d="M9 17.5V6.2a1 1 0 0 1 .8-1l9-2A1 1 0 0 1 20 4.2v11.3a3 3 0 1 1-2-2.8V8.1l-7 1.6v7.8a3 3 0 1 1-2-2.8z"/></svg>' },
     { label: 'YouTube', pkgs: ['org.schabi.newpipe'], install: { file: 'apps/newpipe.apk', name: 'YouTube' },
       svg: '<svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="4.5"/><path d="M10 9.2v5.6c0 .4.4.6.7.4l4.6-2.8a.5.5 0 0 0 0-.8l-4.6-2.8c-.3-.2-.7 0-.7.4z" fill="var(--s2)"/></svg>' },
+    { label: 'SoundCloud', pkgs: ['org.schabi.newpipe'], install: { file: 'apps/newpipe.apk', name: 'NewPipe (YouTube & SoundCloud)' }, hint: 'sc',
+      svg: '<svg viewBox="0 0 24 24"><path d="M2 15.5v-2M4.5 17v-5M7 17V10M9.5 17V8.5M12 17V7.5" fill="none" stroke-width="1.8" stroke-linecap="round"/><path d="M14 17V7.6a5 5 0 0 1 6.7 4.1A2.7 2.7 0 0 1 20.3 17z"/></svg>' },
     { label: 'Videos', pkgs: ['org.videolan.vlc'],
       svg: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3.5" fill="none" stroke-width="2"/><path d="M10 9.3v5.4c0 .4.4.6.7.4l4.4-2.7a.5.5 0 0 0 0-.8l-4.4-2.7c-.3-.2-.7 0-.7.4z"/></svg>' },
     { label: 'Dateien', pkgs: ['com.android.documentsui', 'com.android.documentsui.files'],
@@ -99,6 +101,7 @@
       b.addEventListener('click', function () {
         if (it.action) return openSheet(it.action);
         if (it.install && call('hasApp', it.pkgs[0]) === false) return askInstall(it.install, b);
+        if (it.hint === 'sc' && !store('scHint', false)) return scHint(b, it);
         launchFirst(it.pkgs, it.label);
       });
       d.appendChild(b);
@@ -1089,7 +1092,7 @@
   function closeUpd() {
     clearInterval(updTimer);
     var u = $('upd'), card = $('updCard'), btn = updFrom;
-    function end() { u.className = 'upd'; updPhase = ''; pendingApp = null; }
+    function end() { u.className = 'upd'; updPhase = ''; pendingApp = null; pendingLaunch = null; }
     if (card.animate && btn) {
       card.animate([{ transform: 'none', opacity: 1 }, { transform: flipFrom(btn, card), opacity: 0 }],
         { duration: 420, easing: 'cubic-bezier(.6,0,.4,1)' }).onfinish = end;
@@ -1108,7 +1111,19 @@
     if (card.animate) card.animate([{ transform: flipFrom(btn, card) }, { transform: 'translate(0,0) scale(1.04,.97)', offset: .7 }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.2,.9,.3,1)' });
     pendingApp = inst;
   }
-  var pendingApp = null;
+  var pendingApp = null, pendingLaunch = null;
+  // Einmaliger Hinweis: SoundCloud läuft in NewPipe über den Dienst-Wechsel
+  function scHint(btn, it) {
+    if (updPhase) return;
+    updPhase = 'askapp'; updFrom = btn;
+    var u = $('upd'), card = $('updCard');
+    u.className = 'upd on ready ask';
+    txt('updTitle', 'SoundCloud in NewPipe');
+    txt('updSub', 'Einmalig: In NewPipe links das Menü ☰ öffnen und oben „SoundCloud“ wählen. Zurück zu YouTube geht genauso.');
+    $('updDo').textContent = 'Verstanden, öffnen';
+    if (card.animate) card.animate([{ transform: flipFrom(btn, card) }, { transform: 'translate(0,0) scale(1.04,.97)', offset: .7 }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.2,.9,.3,1)' });
+    pendingLaunch = it;
+  }
   function startAppInstall() {
     var inst = pendingApp; pendingApp = null;
     updPhase = 'dl'; updStart = Date.now() - 1000;
@@ -1175,7 +1190,10 @@
     $('uGo').addEventListener('click', function () { runUpdate($('uGo')); });
     $('updClose').addEventListener('click', closeUpd);
     $('updLater').addEventListener('click', closeUpd);
-    $('updDo').addEventListener('click', function () { if (pendingApp) startAppInstall(); else uiReload(); });
+    $('updDo').addEventListener('click', function () {
+      if (pendingLaunch) { var it = pendingLaunch; pendingLaunch = null; save('scHint', true); closeUpd(); setTimeout(function () { launchFirst(it.pkgs, it.label); }, 300); return; }
+      if (pendingApp) startAppInstall(); else uiReload();
+    });
     $('uAuto').addEventListener('click', function () { call('setAutoUpdate', $('uAuto').className.indexOf(' on') < 0); updRender(); });
     $('pEnable').addEventListener('click', function () { call('setPresence', $('pEnable').className.indexOf(' on') < 0); camRender(); });
     $('camHint').addEventListener('click', function () { call('requestPerms'); });
