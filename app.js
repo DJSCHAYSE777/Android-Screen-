@@ -936,15 +936,19 @@
     if (kind === 'snow') {
       for (var i = 0; i < 18; i++) {
         x.fillStyle = 'rgba(' + col + ',' + (.18 + rnd() * .3).toFixed(2) + ')';
-        x.beginPath(); x.arc(rnd() * S, rnd() * S, 1.2 + rnd() * 2.4, 0, 6.3); x.fill();
+        var sx = rnd() * S, sy = rnd() * S, sr = 1.2 + rnd() * 2.4;
+        for (var ex = -S; ex <= S; ex += S) for (var ey = -S; ey <= S; ey += S) { x.beginPath(); x.arc(sx + ex, sy + ey, sr, 0, 6.3); x.fill(); }
       }
     } else {
       x.lineWidth = 1.2; x.lineCap = 'round';
       for (var j = 0; j < (kind === 'storm' ? 13 : 8); j++) {
-        var px = rnd() * S, py = rnd() * S, l = 14 + rnd() * 22;
-        x.strokeStyle = 'rgba(' + col + ',' + (.08 + rnd() * .14).toFixed(2) + ')';
-        x.beginPath(); x.moveTo(px, py); x.lineTo(px - l * .14, py + l); x.stroke();
-        if (py + l > S) { x.beginPath(); x.moveTo(px, py - S); x.lineTo(px - l * .14, py - S + l); x.stroke(); }   // nahtlos kacheln
+        var px = rnd() * S, py = rnd() * S, l = 26 + rnd() * 30;
+        var a = (.07 + rnd() * .12).toFixed(2);
+        for (var dx = -S; dx <= S; dx += S) for (var dy = -S; dy <= S; dy += S) {   // über die Kanten → nahtlos
+          var g = x.createLinearGradient(0, py + dy, 0, py + dy + l);
+          g.addColorStop(0, 'rgba(' + col + ',0)'); g.addColorStop(1, 'rgba(' + col + ',' + a + ')');
+          x.strokeStyle = g; x.beginPath(); x.moveTo(px + dx, py + dy); x.lineTo(px + dx - l * .1, py + dy + l); x.stroke();
+        }
       }
     }
     return c.toDataURL('image/png');
