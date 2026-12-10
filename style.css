@@ -522,3 +522,26 @@ html.dark .wotd::before { background: rgba(0,0,0,.55); }
 .ring-sub { margin-top: 1vh; font-size: 3vh; opacity: .6; }
 .ring-off { margin-top: 5vh; padding: 2.2vh 7vh; border-radius: 5vh; background: var(--bg); color: var(--ink); font-size: 3.2vh; font-weight: 700; }
 .ring-off:active { transform: scale(.94); }
+
+/* Regen: Tropfen an der Scheibe */
+.wet { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-size: 300px 300px; }
+.drop { position: absolute; top: 0; width: 1.6vh; height: 1px; will-change: transform; -webkit-backface-visibility: hidden; backface-visibility: hidden;
+  animation-timing-function: linear; }
+.drop b { position: absolute; left: 0; top: 0; width: .9vh; height: 1.3vh; margin-left: .35vh; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: var(--ink); opacity: .2; transform-origin: 50% 100%; }
+.drop b::before { content: ""; position: absolute; left: 50%; bottom: 80%; width: .25vh; height: 9vh; margin-left: -.125vh; border-radius: .2vh;
+  background: linear-gradient(to bottom, transparent, var(--ink)); opacity: .35; }
+@keyframes runA {
+  0%   { transform: translate3d(0, -14vh, 0); }
+  28%  { transform: translate3d(0, 18vh, 0); }
+  36%  { transform: translate3d(.3vh, 21vh, 0); }
+  62%  { transform: translate3d(.3vh, 55vh, 0); }
+  70%  { transform: translate3d(-.2vh, 58vh, 0); }
+  100% { transform: translate3d(-.2vh, 112vh, 0); }
+}
+@keyframes runB {
+  0%   { transform: translate3d(0, -14vh, 0); }
+  45%  { transform: translate3d(0, 34vh, 0); }
+  55%  { transform: translate3d(-.3vh, 37vh, 0); }
+  100% { transform: translate3d(-.3vh, 112vh, 0); }
+}
+.fx.paused .drop { animation-play-state: paused; }

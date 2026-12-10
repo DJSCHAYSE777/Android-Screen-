@@ -953,16 +953,39 @@
     }
     return c.toDataURL('image/png');
   }
+  // Statische, winzige Tröpfchen auf der „Scheibe“ – einmal gemalt, bewegt sich nie
+  function fxWet(dark) {
+    var S = 300, c = document.createElement('canvas'); c.width = c.height = S;
+    var x = c.getContext('2d'), col = dark ? '235,228,215' : '42,37,30';
+    for (var i = 0; i < 26; i++) {
+      x.fillStyle = 'rgba(' + col + ',' + (.05 + Math.random() * .08).toFixed(2) + ')';
+      x.beginPath(); x.arc(Math.random() * S, Math.random() * S, .6 + Math.random() * 1.6, 0, 6.3); x.fill();
+    }
+    return c.toDataURL('image/png');
+  }
   function fxInit() {
     var k = fxKind(), dark = document.documentElement.className.indexOf('dark') >= 0, host = $('fx');
     if (k === FX.kind && dark === FX.dark) return;
     FX.kind = k; FX.dark = dark;
     host.className = k ? 'fx fx-' + k : 'fx';
     if (!k) { host.innerHTML = ''; return; }
-    host.innerHTML = '<div class="fxl l1"></div><div class="fxl l2"></div>' + (k === 'storm' ? '<div class="fx-flash"></div>' : '');
-    var l = host.querySelectorAll('.fxl');
-    l[0].style.backgroundImage = 'url(' + fxTile(k, 7, dark) + ')';
-    l[1].style.backgroundImage = 'url(' + fxTile(k, 91, dark) + ')';
+    if (k === 'snow') {
+      host.innerHTML = '<div class="fxl l1"></div><div class="fxl l2"></div>';
+      var l = host.querySelectorAll('.fxl');
+      l[0].style.backgroundImage = 'url(' + fxTile(k, 7, dark) + ')';
+      l[1].style.backgroundImage = 'url(' + fxTile(k, 91, dark) + ')';
+      return;
+    }
+    // Regen: wenige Tropfen, die wie an einer Scheibe herunterlaufen (je ein kleines GPU-Element)
+    var n = k === 'storm' ? 11 : 7, html = '<div class="wet"></div>';
+    for (var i = 0; i < n; i++) {
+      var x = (3 + (i + .5) / n * 92 + (Math.random() - .5) * 6).toFixed(1), dur = (7 + Math.random() * 7).toFixed(1), del = (-Math.random() * 14).toFixed(1);
+      var sc = (.75 + Math.random() * .6).toFixed(2), path = i % 3 === 0 ? 'runB' : 'runA';
+      html += '<i class="drop" style="left:' + x + '%;-webkit-animation:' + path + ' ' + dur + 's ' + del + 's infinite;animation:' + path + ' ' + dur + 's ' + del + 's infinite;"><b style="transform:scale(' + sc + ')"></b></i>';
+    }
+    if (k === 'storm') html += '<div class="fx-flash"></div>';
+    host.innerHTML = html;
+    host.querySelector('.wet').style.backgroundImage = 'url(' + fxWet(dark) + ')';
   }
   function fxPause(p) { var h = $('fx'); if (h && h.className) h.className = h.className.replace(' paused', '') + (p ? ' paused' : ''); }
 
