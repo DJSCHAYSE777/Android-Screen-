@@ -15,6 +15,11 @@
   <div id="flash"></div>
 
   <main id="home">
+    <canvas id="fx"></canvas>
+    <button class="tbtn" id="tbtn" aria-label="Timer und Wecker">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5" fill="none" stroke-width="2"/><path d="M12 13.5V9.5M10 2.8h4M18.6 6.4l1.4-1.4" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <button class="tpill" id="tpill"><span class="tpill-dot"></span><span id="tpillTxt">0:00</span></button>
     <button class="book" id="book" aria-label="Fremdwort des Tages">
       <svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19v3H6.5A2.5 2.5 0 0 1 4 20.5z" opacity=".55"/><text x="11.6" y="14.2" text-anchor="middle" font-size="9" font-weight="700" font-family="Inter, sans-serif" fill="var(--s1)">?</text></svg>
       <i class="book-dot"></i>
@@ -83,6 +88,32 @@
     </div>
   </div>
 
+  <!-- Timer & Wecker -->
+  <div class="sheet" id="tm">
+    <div class="sheet-head"><span>Timer &amp; Wecker</span><button class="close" data-close="tm">Fertig</button></div>
+    <div class="tm-body">
+      <div class="tm-left">
+        <div class="tm-ring" id="tmRing">
+          <svg viewBox="0 0 100 100"><circle class="tr-bg" cx="50" cy="50" r="44"/><circle class="tr-fg" id="tmArc" cx="50" cy="50" r="44"/><circle class="tr-knob" id="tmKnob" cx="94" cy="50" r="4.2"/></svg>
+          <div class="tm-time"><div class="tm-big" id="tmBig">5:00</div><div class="tm-sub" id="tmSub">Ring drehen zum Einstellen</div></div>
+        </div>
+        <div class="tm-chips" id="tmChips"><button data-m="1">1</button><button data-m="3">3</button><button data-m="5">5</button><button data-m="10">10</button><button data-m="15">15</button><button data-m="30">30</button><button data-m="60">60</button></div>
+        <div class="tm-btns"><button class="btn" id="tmReset">Zurücksetzen</button><button class="btn primary" id="tmGo">Start</button></div>
+      </div>
+      <div class="tm-right">
+        <div class="fhead">Wecker</div>
+        <div class="group al">
+          <div class="al-time">
+            <div class="al-col"><button class="step" data-al="h+"><svg viewBox="0 0 24 24"><path d="M7 14l5-5 5 5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="al-num" id="alH">07</div><button class="step" data-al="h-"><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+            <div class="al-colon">:</div>
+            <div class="al-col"><button class="step" data-al="m+"><svg viewBox="0 0 24 24"><path d="M7 14l5-5 5 5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="al-num" id="alM">00</div><button class="step" data-al="m-"><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+          </div>
+          <div class="row"><span>Wecker an <small id="alInfo"></small></span><button class="switch" id="alOn"><i></i></button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Wetter -->
   <div class="sheet wx" id="wx">
     <div class="sheet-head"><span>Wetter · Gailbach</span><button class="close" data-close="wx">Fertig</button></div>
@@ -146,6 +177,7 @@
             <div class="row"><span>Automatisch ausschalten</span><button class="switch" id="f_autoOff"><i></i></button></div>
             <div class="row"><span>Röhren-TV-Effekt <small>sonst sanftes Ausblenden</small></span><button class="switch" id="f_crt"><i></i></button></div>
             <div class="row"><span>Schwebende Wetter-Icons</span><button class="switch" id="f_bob"><i></i></button></div>
+            <div class="row"><span>Wetter-Effekte <small>Regen &amp; Schnee auf dem Startbildschirm</small></span><span class="seg" id="fxSeg"><button data-v="auto">Auto</button><button data-v="rain">Regen</button><button data-v="snow">Schnee</button><button data-v="off">Aus</button></span></div>
           </div>
           <div class="fhead">Kamera</div>
           <div class="group">
@@ -222,6 +254,13 @@
   </div>
 
   <div class="toast" id="toast"></div>
+
+  <!-- Alarm -->
+  <div class="ring" id="ring">
+    <div class="ring-pulse"></div><div class="ring-pulse p2"></div><div class="ring-pulse p3"></div>
+    <div class="ring-box"><div class="ring-title" id="ringTitle">Zeit ist um</div><div class="ring-sub" id="ringSub"></div>
+      <button class="ring-off" id="ringOff">Aus</button></div>
+  </div>
 
   <!-- Fremdwort des Tages -->
   <div class="wotd" id="wotd">

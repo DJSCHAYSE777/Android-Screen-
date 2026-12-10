@@ -187,10 +187,10 @@
       '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset' +
       '&timezone=Europe%2FBerlin&forecast_days=7')
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (j && j.current) { WX = j; wxTile(); wxRender(); } })
+      .then(function (j) { if (j && j.current) { WX = j; wxTile(); wxRender(); safe('Effekte', fxInit); } })
       .catch(function () {});
   }
-  window.__setWx = function (j) { WX = j; wxTile(); wxRender(); };
+  window.__setWx = function (j) { WX = j; wxTile(); wxRender(); fxInit(); };
   function wxTile() {
     var c = WX.current, d = WX.daily;
     $('wtIco').innerHTML = wIcon(c.weather_code, !c.is_day);
@@ -396,13 +396,15 @@
     if (id === 'drawer') loadApps();
     if (id === 'cc') syncSliders();
     if (id === 'set') setOpen();
+    if (id === 'tm') { tmRender(); alRender(); clearInterval(TM.ui); TM.ui = setInterval(function () { tmRender(); alRender(); }, 250); }
     openId = id;
     $(id).className = 'sheet open';
   }
   function closeSheets() {
     if (openId === 'set') setClose();
+    if (openId === 'tm') clearInterval(TM.ui);
     openId = null;
-    ['drawer', 'cc', 'set'].forEach(function (id) { $(id).className = 'sheet'; });
+    ['drawer', 'cc', 'set', 'tm'].forEach(function (id) { $(id).className = 'sheet'; });
     $('wx').className = 'sheet wx';
   }
   window.hubBack = function () { closeSheets(); wake(); };
@@ -737,6 +739,7 @@
     cls($('f_motion'), 'f_motion', 'switch' + (p.motionOn !== false ? ' on' : '') + (p.enabled ? '' : ' dim'));
     cls($('f_upd'), 'f_upd', 'switch' + (u.auto ? ' on' : ''));
     each('#themeSeg button', function (b) { b.className = b.getAttribute('data-v') === THEME ? 'on' : ''; });
+    each('#fxSeg button', function (b) { b.className = b.getAttribute('data-v') === FX.mode ? 'on' : ''; });
     txt('featHint', p.enabled && p.faceOn === false && p.motionOn === false ? 'Gesicht und Bewegung sind beide aus – die Kamera sieht dann niemanden und der Bildschirm geht nach der eingestellten Zeit aus.' : '');
   }
   function initFeat() {
@@ -912,6 +915,167 @@
     if (screenState !== 'on') { call('poke'); wake(); setTimeout(showWotd, 1000); }
     else showWotd();
   }, 15000);
+
+  // ---------- Wetter-Effekte: Regen & Schnee, dezent über dem Startbildschirm ----------
+  var FX = { mode: store('fxMode', 'auto'), cv: null, ctx: null, parts: [], kind: '', raf: 0, skip: 0, W: 0, H: 0, flash: 0 };
+  function fxKind() {
+    if (FX.mode === 'off') return '';
+    if (FX.mode === 'rain' || FX.mode === 'snow') return FX.mode;
+    if (!WX) return '';
+    var k = wKind(WX.current.weather_code);
+    return k === 'rain' ? 'rain' : k === 'storm' ? 'storm' : k === 'snow' ? 'snow' : '';
+  }
+  function fxInit() {
+    var k = fxKind();
+    if (k === FX.kind && FX.cv) return;
+    FX.kind = k; FX.parts = [];
+    if (!FX.cv) { FX.cv = $('fx'); FX.ctx = FX.cv.getContext('2d'); }
+    FX.W = FX.cv.width = Math.round(window.innerWidth / 2); FX.H = FX.cv.height = Math.round(window.innerHeight / 2);
+    FX.ctx.clearRect(0, 0, FX.W, FX.H);
+    var n = k === 'snow' ? 70 : k === 'storm' ? 90 : k === 'rain' ? 55 : 0;
+    for (var i = 0; i < n; i++) FX.parts.push(fxNew(true));
+    if (n && !FX.raf) FX.raf = requestAnimationFrame(fxFrame);
+  }
+  function fxNew(anyY) {
+    var snow = FX.kind === 'snow';
+    return { x: Math.random() * FX.W * 1.2, y: anyY ? Math.random() * FX.H : -10, v: snow ? 12 + Math.random() * 18 : 160 + Math.random() * 120,
+      l: 6 + Math.random() * 10, r: .7 + Math.random() * 1.6, ph: Math.random() * 6.3, a: .25 + Math.random() * .5 };
+  }
+  var fxLast = 0;
+  function fxFrame(now) {
+    FX.raf = 0;
+    if (!FX.parts.length) { FX.ctx.clearRect(0, 0, FX.W, FX.H); return; }
+    FX.raf = requestAnimationFrame(fxFrame);
+    if (screenState !== 'on' || openId) return;
+    if (++FX.skip % 2) return;                       // ~30 fps reicht und schont das Board
+    var dt = Math.min(0.07, (now - (fxLast || now)) / 1000); fxLast = now;
+    var c = FX.ctx, dark = document.documentElement.className.indexOf('dark') >= 0, col = dark ? '235,228,215' : '42,37,30';
+    c.clearRect(0, 0, FX.W, FX.H);
+    if (FX.kind === 'snow') {
+      c.fillStyle = 'rgba(' + col + ',.35)';
+      FX.parts.forEach(function (p, i) {
+        p.y += p.v * dt; p.ph += dt * 1.3; var x = p.x + Math.sin(p.ph) * 6;
+        if (p.y > FX.H + 5) FX.parts[i] = fxNew(false);
+        c.globalAlpha = p.a; c.beginPath(); c.arc(x, p.y, p.r, 0, 6.3); c.fill();
+      });
+      c.globalAlpha = 1;
+    } else {
+      c.strokeStyle = 'rgba(' + col + ',.22)'; c.lineWidth = .8; c.beginPath();
+      FX.parts.forEach(function (p, i) {
+        p.y += p.v * dt; p.x -= p.v * dt * .12;
+        if (p.y > FX.H + 10) FX.parts[i] = fxNew(false);
+        c.moveTo(p.x, p.y); c.lineTo(p.x + p.l * .12, p.y - p.l);
+      });
+      c.stroke();
+      if (FX.kind === 'storm') {
+        if (Math.random() < .004) FX.flash = 1;
+        if (FX.flash > 0) { c.fillStyle = 'rgba(' + (dark ? '235,228,215' : '255,250,240') + ',' + (FX.flash * .18).toFixed(3) + ')'; c.fillRect(0, 0, FX.W, FX.H); FX.flash -= dt * 3; }
+      }
+    }
+  }
+
+  // ---------- Timer & Wecker ----------
+  var TM = { set: store('tmSet', 300), end: store('tmEnd', 0), left: 0, ui: 0 };
+  var AL = { h: store('alH', 7), m: store('alM', 0), on: store('alOn', false), last: '' };
+  var ARC = 276.46, audio = null, beepT = 0;
+  function tmLeft() { return TM.end ? Math.max(0, TM.end - Date.now()) : (TM.left || TM.set * 1000); }
+  function mmss(ms) { var s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); s = s % 60; return (h ? h + ':' + pad(m) : m) + ':' + pad(s); }
+  function tmRender() {
+    var left = tmLeft(), run = TM.end || TM.left, total = run ? (TM.total || TM.set * 1000) : 3600000, f = Math.max(0.0001, Math.min(1, left / total));
+    $('tmArc').style.strokeDashoffset = (ARC * (1 - f)).toFixed(2);
+    $('tmKnob').style.transform = 'rotate(' + (f * 360).toFixed(1) + 'deg)';
+    txt('tmBig', mmss(left));
+    txt('tmSub', TM.end ? 'läuft …' : TM.left ? 'pausiert' : 'Ring drehen zum Einstellen');
+    txt('tmGo', TM.end ? 'Pause' : TM.left ? 'Weiter' : 'Start');
+    $('tm').className = 'sheet open' + (TM.end || TM.left ? ' tm-running' : '');
+  }
+  function pillRender() {
+    var p = $('tpill');
+    if (TM.end) { txt('tpillTxt', mmss(tmLeft())); if (p.className !== 'tpill on') p.className = 'tpill on'; }
+    else if (p.className !== 'tpill') p.className = 'tpill';
+  }
+  function tmStart() {
+    unlockAudio();
+    if (TM.end) { TM.left = tmLeft(); TM.end = 0; }
+    else { if (!TM.left) TM.total = TM.set * 1000; TM.end = Date.now() + (TM.left || TM.set * 1000); TM.left = 0; }
+    save('tmEnd', TM.end); save('tmTotal', TM.total || 0); tmRender(); pillRender();
+  }
+  function tmReset() { TM.end = 0; TM.left = 0; save('tmEnd', 0); tmRender(); pillRender(); }
+  function setTm(sec) { if (TM.end || TM.left) return; TM.set = Math.max(10, Math.min(5940, sec)); save('tmSet', TM.set); tmRender(); }
+  function unlockAudio() {
+    try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {}
+  }
+  function beep() {
+    if (!audio) return;
+    var t = audio.currentTime;
+    [0, .18, .36].forEach(function (d, i) {
+      var o = audio.createOscillator(), g = audio.createGain();
+      o.type = 'sine'; o.frequency.value = i === 2 ? 1320 : 880;
+      g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.35, t + d + .02); g.gain.exponentialRampToValueAtTime(.001, t + d + .16);
+      o.connect(g); g.connect(audio.destination); o.start(t + d); o.stop(t + d + .18);
+    });
+  }
+  function ring(title, sub) {
+    if (screenState !== 'on') { call('poke'); wake(); }
+    txt('ringTitle', title); txt('ringSub', sub);
+    $('ring').className = 'ring on';
+    unlockAudio(); beep(); clearInterval(beepT); beepT = setInterval(beep, 1400);
+  }
+  function ringOff() { clearInterval(beepT); $('ring').className = 'ring'; }
+  function alRender() {
+    txt('alH', pad(AL.h)); txt('alM', pad(AL.m));
+    cls($('alOn'), 'alOn', 'switch' + (AL.on ? ' on' : ''));
+    var now = new Date(), t = new Date(now); t.setHours(AL.h, AL.m, 0, 0); if (t <= now) t.setDate(t.getDate() + 1);
+    var mins = Math.round((t - now) / 60000);
+    txt('alInfo', AL.on ? 'klingelt in ' + (mins >= 60 ? Math.floor(mins / 60) + ' Std ' : '') + (mins % 60) + ' Min' : '');
+  }
+  setInterval(function () {
+    if (TM.end && Date.now() >= TM.end) { TM.end = 0; TM.left = 0; save('tmEnd', 0); pillRender(); if (openId === 'tm') tmRender(); ring('Zeit ist um', mmss(TM.total || TM.set * 1000) + ' Timer'); }
+    else pillRender();
+    if (AL.on) {
+      var d = new Date(), k = dayKey(d) + ' ' + AL.h + ':' + AL.m;
+      if (d.getHours() === AL.h && d.getMinutes() === AL.m && AL.last !== k) { AL.last = k; ring('Guten Morgen', 'Wecker ' + pad(AL.h) + ':' + pad(AL.m)); }
+    }
+  }, 1000);
+  function initTimer() {
+    TM.total = store('tmTotal', 0);
+    if (TM.end && TM.end < Date.now()) { TM.end = 0; save('tmEnd', 0); }
+    $('tbtn').addEventListener('click', function () { unlockAudio(); openSheet('tm'); });
+    $('tpill').addEventListener('click', function () { openSheet('tm'); });
+    $('tmGo').addEventListener('click', tmStart);
+    $('tmReset').addEventListener('click', tmReset);
+    each('#tmChips button', function (b) { b.addEventListener('click', function () { setTm(+b.getAttribute('data-m') * 60); }); });
+    // Ring drehen: Winkel = Minuten (eine Runde = 60 Min)
+    var r = $('tmRing');
+    function fromXY(x, y) {
+      if (TM.end || TM.left) return;
+      var b = r.getBoundingClientRect(), a = Math.atan2(x - (b.left + b.width / 2), -(y - (b.top + b.height / 2)));
+      var m = Math.round(((a + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2) * 60) || 60;
+      setTm(m * 60);
+    }
+    r.addEventListener('touchstart', function (e) { fromXY(e.touches[0].clientX, e.touches[0].clientY); e.preventDefault(); });
+    r.addEventListener('touchmove', function (e) { fromXY(e.touches[0].clientX, e.touches[0].clientY); e.preventDefault(); });
+    r.addEventListener('mousedown', function (e) {
+      fromXY(e.clientX, e.clientY);
+      function mv(ev) { fromXY(ev.clientX, ev.clientY); }
+      function up() { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); }
+      document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up);
+    });
+    each('[data-al]', function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-al');
+        if (k === 'h+') AL.h = (AL.h + 1) % 24; if (k === 'h-') AL.h = (AL.h + 23) % 24;
+        if (k === 'm+') AL.m = (AL.m + 5) % 60; if (k === 'm-') AL.m = (AL.m + 55) % 60;
+        save('alH', AL.h); save('alM', AL.m); alRender();
+      });
+    });
+    $('alOn').addEventListener('click', function () { AL.on = !AL.on; save('alOn', AL.on); unlockAudio(); alRender(); });
+    $('ringOff').addEventListener('click', ringOff);
+    each('#fxSeg button', function (b) {
+      b.addEventListener('click', function () { FX.mode = b.getAttribute('data-v'); save('fxMode', FX.mode); FX.kind = 'x'; fxInit(); featRender(); });
+    });
+    pillRender();
+  }
 
   // ---------- Bildschirmschoner-Einstellungen ----------
   var T_MIN = 5, T_MAX = 900;
@@ -1258,6 +1422,8 @@
     safe('Bildschirm', initSaver);
     safe('Funktionen', initFeat);
     safe('Uhr', homeClockStart);
+    safe('Timer', initTimer);
+    safe('Effekte', fxInit);
     safe('Uhrzeit', tick);
     safe('Wetter', weather);
     safe('Musik', media);
