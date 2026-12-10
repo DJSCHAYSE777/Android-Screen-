@@ -453,7 +453,20 @@ html.dark .wotd::before { background: rgba(0,0,0,.55); }
 @keyframes bookWiggle { 0%, 88%, 100% { transform: rotate(0); } 91% { transform: rotate(-9deg); } 94% { transform: rotate(7deg); } 97% { transform: rotate(-3deg); } }
 
 /* ---------- Wetter-Effekte ---------- */
-#fx { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+.fx { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; z-index: 2; overflow: hidden; }
+.fxl { position: absolute; left: -10%; right: -10%; top: -256px; bottom: 0; background-repeat: repeat; will-change: transform; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.fx-rain .l1, .fx-storm .l1 { background-size: 256px 256px; animation: fall256 .62s linear infinite; }
+.fx-rain .l2, .fx-storm .l2 { background-size: 192px 192px; top: -192px; opacity: .7; animation: fall192 .9s linear infinite; }
+.fx-snow .l1 { background-size: 256px 256px; animation: fall256 11s linear infinite; }
+.fx-snow .l2 { background-size: 160px 160px; top: -160px; opacity: .65; animation: fall160 16s linear infinite; }
+.fx.paused .fxl, .fx.paused .fx-flash { animation-play-state: paused; }
+@keyframes fall256 { from { transform: translate3d(0,0,0); } to { transform: translate3d(-36px,256px,0); } }
+@keyframes fall192 { from { transform: translate3d(0,0,0); } to { transform: translate3d(-27px,192px,0); } }
+@keyframes fall160 { from { transform: translate3d(0,0,0); } to { transform: translate3d(14px,160px,0); } }
+.fx-snow .l1 { animation-name: fallSnow; }
+@keyframes fallSnow { from { transform: translate3d(0,0,0); } to { transform: translate3d(-18px,256px,0); } }
+.fx-flash { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #fff8ea; opacity: 0; animation: flashStorm 9s steps(1) infinite; will-change: opacity; }
+@keyframes flashStorm { 0%, 61%, 64%, 100% { opacity: 0; } 62% { opacity: .14; } 63% { opacity: .05; } }
 
 /* ---------- Timer-Knopf + laufender Timer ---------- */
 .tbtn { position: absolute; right: calc(3.4vw + 10.4vh); top: 4.4vh; width: 8.4vh; height: 8.4vh; border-radius: 50%; background: var(--s1); color: var(--ink);

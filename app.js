@@ -52,7 +52,7 @@
     document.body.appendChild(w);
     var a = w.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: 560, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
     setTimeout(function () {
-      featApply(); homeClockRefresh();
+      featApply(); homeClockRefresh(); fxInit();
       w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-out', fill: 'forwards' });
       setTimeout(function () { if (w.parentNode) w.parentNode.removeChild(w); }, 450);
     }, 560);
@@ -396,6 +396,7 @@
     if (id === 'drawer') loadApps();
     if (id === 'cc') syncSliders();
     if (id === 'set') setOpen();
+    fxPause(true);
     if (id === 'tm') { tmRender(); alRender(); clearInterval(TM.ui); TM.ui = setInterval(function () { tmRender(); alRender(); }, 250); }
     openId = id;
     $(id).className = 'sheet open';
@@ -403,6 +404,7 @@
   function closeSheets() {
     if (openId === 'set') setClose();
     if (openId === 'tm') clearInterval(TM.ui);
+    fxPause(false);
     openId = null;
     ['drawer', 'cc', 'set', 'tm'].forEach(function (id) { $(id).className = 'sheet'; });
     $('wx').className = 'sheet wx';
@@ -916,8 +918,10 @@
     else showWotd();
   }, 15000);
 
-  // ---------- Wetter-Effekte: Regen & Schnee, dezent über dem Startbildschirm ----------
-  var FX = { mode: store('fxMode', 'auto'), cv: null, ctx: null, parts: [], kind: '', raf: 0, skip: 0, W: 0, H: 0, flash: 0 };
+  // ---------- Wetter-Effekte: Regen & Schnee ----------
+  // Performance: Die Tropfen werden EINMAL in ein Kachelbild gemalt. Danach verschieben sich nur zwei
+  // Ebenen per CSS-transform → läuft komplett auf der Grafikeinheit, kein Neuzeichnen pro Frame.
+  var FX = { mode: store('fxMode', 'auto'), kind: '', dark: null };
   function fxKind() {
     if (FX.mode === 'off') return '';
     if (FX.mode === 'rain' || FX.mode === 'snow') return FX.mode;
@@ -925,54 +929,38 @@
     var k = wKind(WX.current.weather_code);
     return k === 'rain' ? 'rain' : k === 'storm' ? 'storm' : k === 'snow' ? 'snow' : '';
   }
-  function fxInit() {
-    var k = fxKind();
-    if (k === FX.kind && FX.cv) return;
-    FX.kind = k; FX.parts = [];
-    if (!FX.cv) { FX.cv = $('fx'); FX.ctx = FX.cv.getContext('2d'); }
-    FX.W = FX.cv.width = Math.round(window.innerWidth / 2); FX.H = FX.cv.height = Math.round(window.innerHeight / 2);
-    FX.ctx.clearRect(0, 0, FX.W, FX.H);
-    var n = k === 'snow' ? 70 : k === 'storm' ? 90 : k === 'rain' ? 55 : 0;
-    for (var i = 0; i < n; i++) FX.parts.push(fxNew(true));
-    if (n && !FX.raf) FX.raf = requestAnimationFrame(fxFrame);
-  }
-  function fxNew(anyY) {
-    var snow = FX.kind === 'snow';
-    return { x: Math.random() * FX.W * 1.2, y: anyY ? Math.random() * FX.H : -10, v: snow ? 12 + Math.random() * 18 : 160 + Math.random() * 120,
-      l: 6 + Math.random() * 10, r: .7 + Math.random() * 1.6, ph: Math.random() * 6.3, a: .25 + Math.random() * .5 };
-  }
-  var fxLast = 0;
-  function fxFrame(now) {
-    FX.raf = 0;
-    if (!FX.parts.length) { FX.ctx.clearRect(0, 0, FX.W, FX.H); return; }
-    FX.raf = requestAnimationFrame(fxFrame);
-    if (screenState !== 'on' || openId) return;
-    if (++FX.skip % 2) return;                       // ~30 fps reicht und schont das Board
-    var dt = Math.min(0.07, (now - (fxLast || now)) / 1000); fxLast = now;
-    var c = FX.ctx, dark = document.documentElement.className.indexOf('dark') >= 0, col = dark ? '235,228,215' : '42,37,30';
-    c.clearRect(0, 0, FX.W, FX.H);
-    if (FX.kind === 'snow') {
-      c.fillStyle = 'rgba(' + col + ',.35)';
-      FX.parts.forEach(function (p, i) {
-        p.y += p.v * dt; p.ph += dt * 1.3; var x = p.x + Math.sin(p.ph) * 6;
-        if (p.y > FX.H + 5) FX.parts[i] = fxNew(false);
-        c.globalAlpha = p.a; c.beginPath(); c.arc(x, p.y, p.r, 0, 6.3); c.fill();
-      });
-      c.globalAlpha = 1;
+  function fxTile(kind, seed, dark) {
+    var S = 256, c = document.createElement('canvas'); c.width = c.height = S;
+    var x = c.getContext('2d'), col = dark ? '235,228,215' : '42,37,30', r = seed;
+    function rnd() { r = (r * 9301 + 49297) % 233280; return r / 233280; }
+    if (kind === 'snow') {
+      for (var i = 0; i < 18; i++) {
+        x.fillStyle = 'rgba(' + col + ',' + (.18 + rnd() * .3).toFixed(2) + ')';
+        x.beginPath(); x.arc(rnd() * S, rnd() * S, 1.2 + rnd() * 2.4, 0, 6.3); x.fill();
+      }
     } else {
-      c.strokeStyle = 'rgba(' + col + ',.22)'; c.lineWidth = .8; c.beginPath();
-      FX.parts.forEach(function (p, i) {
-        p.y += p.v * dt; p.x -= p.v * dt * .12;
-        if (p.y > FX.H + 10) FX.parts[i] = fxNew(false);
-        c.moveTo(p.x, p.y); c.lineTo(p.x + p.l * .12, p.y - p.l);
-      });
-      c.stroke();
-      if (FX.kind === 'storm') {
-        if (Math.random() < .004) FX.flash = 1;
-        if (FX.flash > 0) { c.fillStyle = 'rgba(' + (dark ? '235,228,215' : '255,250,240') + ',' + (FX.flash * .18).toFixed(3) + ')'; c.fillRect(0, 0, FX.W, FX.H); FX.flash -= dt * 3; }
+      x.lineWidth = 1.2; x.lineCap = 'round';
+      for (var j = 0; j < (kind === 'storm' ? 13 : 8); j++) {
+        var px = rnd() * S, py = rnd() * S, l = 14 + rnd() * 22;
+        x.strokeStyle = 'rgba(' + col + ',' + (.08 + rnd() * .14).toFixed(2) + ')';
+        x.beginPath(); x.moveTo(px, py); x.lineTo(px - l * .14, py + l); x.stroke();
+        if (py + l > S) { x.beginPath(); x.moveTo(px, py - S); x.lineTo(px - l * .14, py - S + l); x.stroke(); }   // nahtlos kacheln
       }
     }
+    return c.toDataURL('image/png');
   }
+  function fxInit() {
+    var k = fxKind(), dark = document.documentElement.className.indexOf('dark') >= 0, host = $('fx');
+    if (k === FX.kind && dark === FX.dark) return;
+    FX.kind = k; FX.dark = dark;
+    host.className = k ? 'fx fx-' + k : 'fx';
+    if (!k) { host.innerHTML = ''; return; }
+    host.innerHTML = '<div class="fxl l1"></div><div class="fxl l2"></div>' + (k === 'storm' ? '<div class="fx-flash"></div>' : '');
+    var l = host.querySelectorAll('.fxl');
+    l[0].style.backgroundImage = 'url(' + fxTile(k, 7, dark) + ')';
+    l[1].style.backgroundImage = 'url(' + fxTile(k, 91, dark) + ')';
+  }
+  function fxPause(p) { var h = $('fx'); if (h && h.className) h.className = h.className.replace(' paused', '') + (p ? ' paused' : ''); }
 
   // ---------- Timer & Wecker ----------
   var TM = { set: store('tmSet', 300), end: store('tmEnd', 0), left: 0, ui: 0 };
