@@ -439,3 +439,15 @@ html.dark .wotd::before { background: rgba(0,0,0,.55); }
 .wotd-ex { margin-top: 2vh; padding-left: 2vh; border-left: .4vh solid var(--s3); font-size: 2.4vh; line-height: 1.45; color: var(--ink2); font-style: italic; }
 .wotd-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 3.4vh; font-size: 2vh; color: var(--ink3); }
 .wotd-foot .btn { margin: 0; }
+
+/* ---------- Buch: Fremdwort des Tages ---------- */
+.book { position: absolute; right: 3.4vw; top: 4.4vh; width: 8.4vh; height: 8.4vh; border-radius: 50%; background: var(--s1); color: var(--ink);
+  display: flex; align-items: center; justify-content: center; z-index: 3; transition: transform .2s var(--ease); }
+.book svg { width: 4.4vh; height: 4.4vh; transform-origin: 20% 50%; }
+.book:active { transform: scale(.88); }
+.book.open svg { animation: bookOpen .5s cubic-bezier(.3,.7,.3,1); }
+@keyframes bookOpen { 0% { transform: perspective(10vh) rotateY(0); } 50% { transform: perspective(10vh) rotateY(-55deg); } 100% { transform: perspective(10vh) rotateY(0); } }
+.book-dot { position: absolute; right: 1.5vh; top: 1.5vh; width: 1.5vh; height: 1.5vh; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 .4vh var(--s1); transform: scale(0); transition: transform .4s cubic-bezier(.2,1.6,.4,1); }
+.book.new .book-dot { transform: scale(1); }
+.book.new svg { animation: bookWiggle 6s ease-in-out infinite; }
+@keyframes bookWiggle { 0%, 88%, 100% { transform: rotate(0); } 91% { transform: rotate(-9deg); } 94% { transform: rotate(7deg); } 97% { transform: rotate(-3deg); } }

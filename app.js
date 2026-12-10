@@ -755,6 +755,11 @@
       });
     });
     $('wotdNow').addEventListener('click', function () { closeSheets(); setTimeout(showWotd, 400); });
+    $('book').addEventListener('click', function () {
+      var b = $('book'); b.className = 'book open';
+      setTimeout(showWotd, 260); setTimeout(bookState, 600);
+    });
+    bookState(); setInterval(bookState, 60000);
     $('wotdOk').addEventListener('click', hideWotd);
     $('f_cam').addEventListener('click', function () { var p = json(call('presenceInfo'), {}); call('setPresence', !p.enabled); setTimeout(featRender, 150); });
     $('f_face').addEventListener('click', function () { var p = json(call('presenceInfo'), {}); call('setFace', p.faceOn === false); setTimeout(featRender, 100); });
@@ -887,6 +892,11 @@
       el.textContent = out;
       if (done) { clearInterval(wotdTimer); p.className = 'wotd on done'; }
     }, 45);
+  }
+  // Punkt am Buch, solange das heutige Wort noch nicht angesehen wurde
+  function bookState() {
+    var b = $('book'); if (!b) return;
+    b.className = 'book' + (store('wotdDay', '') !== dayKey(new Date()) ? ' new' : '');
   }
   function hideWotd() {
     clearInterval(wotdTimer);
