@@ -705,3 +705,77 @@ html.px-red .pg-title, html.px-red .lamp.on .lamp-name { text-shadow: 0 0 8px rg
   animation: riseIn .6s cubic-bezier(.2,.85,.25,1) both; }
 .page.enter .lamp:nth-child(2), .page.enter .pr-info, .page.enter .deck-side, .page.enter .nfeat { animation-delay: .07s; }
 .page.enter .lamp:nth-child(3), .page.enter .news-list { animation-delay: .14s; }
+.log { padding: 1.6vh 2vh; font: 1.5vh/1.5 Mono, monospace; color: var(--ink2); white-space: pre-wrap; max-height: 24vh; overflow-y: auto; }
+
+/* =====================================================================
+   WERKSTATT-LOOK (Themes Rot/Grün) – nachgebaut nach dem PC-Dashboard:
+   Kacheln mit dünnem Rahmen, Eck-Markierungen, gesperrte Überschriften,
+   Punktmatrix-Uhr, Monoschrift. Alles statisch → kostet beim Animieren nichts.
+   ===================================================================== */
+.wk-title { display: none; }
+.clockbox { position: relative; }
+html.px #home { padding: 10.5vh 4.2vw 5vh; }
+html.px .wk-title { display: block; position: absolute; left: 4.2vw; top: 2.6vh; font: 300 4.6vh/1 Inter, sans-serif; letter-spacing: .32em; color: var(--ink); }
+html.px .left { width: 41%; padding-right: 1.6vw; }
+html.px .clockbox { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; }
+html.px .right { width: 59%; -webkit-align-items: stretch; align-items: stretch; }
+html.px .wk { position: relative; background: var(--s1); border: 1px solid var(--line) !important; }
+html.px .wk::after { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none;
+  background:
+    linear-gradient(var(--acc), var(--acc)) left top / 7px 1px no-repeat,
+    linear-gradient(var(--acc), var(--acc)) left top / 1px 7px no-repeat,
+    linear-gradient(var(--acc), var(--acc)) right top / 7px 1px no-repeat,
+    linear-gradient(var(--acc), var(--acc)) right top / 1px 7px no-repeat,
+    linear-gradient(var(--acc), var(--acc)) left bottom / 7px 1px no-repeat,
+    linear-gradient(var(--acc), var(--acc)) left bottom / 1px 7px no-repeat,
+    linear-gradient(var(--acc), var(--acc)) right bottom / 7px 1px no-repeat,
+    linear-gradient(var(--acc), var(--acc)) right bottom / 1px 7px no-repeat; opacity: .8; }
+html.px .wk[data-label]::before { content: attr(data-label); position: absolute; left: 2.2vh; top: 1.7vh; font: 400 1.6vh/1 Mono, monospace;
+  letter-spacing: .62em; color: var(--ink2); text-transform: uppercase; }
+/* Uhr-Kachel: Punktmatrix, Datum oben rechts */
+html.px .clockbox { padding: 6.2vh 2.4vh 2.6vh; }
+html.px .clockbox .clock { transform: none !important; }
+html.px .date { position: absolute; right: 2.2vh; top: 1.6vh; margin: 0; font: 400 1.5vh/1 Mono, monospace; letter-spacing: .14em; color: var(--ink2); transform: none !important; }
+/* Wetter-Kachel */
+html.px .wtile { margin-top: 1.8vh; padding: 6vh 2.4vh 2.2vh; text-align: left; transform: none !important; }
+html.px .wt-temp { font-weight: 700; }
+html.px .wt-place { letter-spacing: .3em; }
+/* Medien-Kachel */
+html.px .card { padding: 6.4vh 3vh 3vh; -webkit-align-items: center; align-items: center; visibility: visible !important; transform: none !important; opacity: 1 !important; }
+html.px .art { width: 34vh; height: 34vh; margin-right: 3.4vh; }
+html.px .card.paused .art { transform: none; }
+html.px .source { letter-spacing: .3em; }
+html.px .title { color: var(--acc); text-transform: uppercase; letter-spacing: .04em; font-weight: 700; font-size: 3.6vh; }
+html.px .artist { font-size: 2.2vh; }
+html.px .ctl.main { background: var(--acc); color: var(--bg); }
+html.px .side { display: none; }
+/* Werkstatt-Seiten */
+html.px .pg-title { font: 400 1.8vh/1 Mono, monospace !important; letter-spacing: .62em !important; color: var(--ink2) !important; text-shadow: none !important; }
+html.px .pg-sub { color: var(--acc); }
+html.px .pg-actions .btn.small { background: var(--s1); border: 1px solid var(--line); color: var(--ink); }
+html.px .lamp { background: var(--s1); border: 1px solid var(--line); padding: 2.4vh 0 2vh; }
+html.px .lamp::before { background: radial-gradient(circle at 50% 30%, rgba(255,143,60,.18), rgba(255,143,60,0) 70%); }
+html.px .lamp canvas { height: 31vh; }
+html.px .lamp-name { letter-spacing: .6em; font-weight: 700; margin-left: .6em; }
+.lamp-time { display: inline-block; margin-top: 1.2vh; padding: .7vh 1.6vh; font: 500 1.9vh/1 Mono, monospace; letter-spacing: .12em; color: var(--ink2); background: var(--s2); }
+html.px .lamp-time { background: var(--bg); border: 1px solid var(--line); color: var(--ink3); }
+html.px .lamp.on .lamp-time { color: var(--acc); }
+html.px .lamp-state { letter-spacing: .4em; }
+html.px .pr { padding: 2vh; height: 52vh; }
+html.px .pr-art { background: #000; border: 1px solid var(--acc) !important; }
+html.px .pr-grid label { letter-spacing: .1em; }
+html.px .pr-grid b { font-family: Mono, monospace; font-weight: 700; }
+html.px .tt { background: var(--s1); }
+html.px .tt-plinth { background: transparent; border: 0 !important; }
+html.px .nfeat { background: var(--s1); }
+html.px .news-list { border-top: 0; }
+html.px .nw { border-bottom-color: var(--line); }
+html.px .dock { background: var(--s1); border: 1px solid var(--line) !important; }
+html.px .dock .app .icon { background: var(--bg); border: 1px solid var(--line); }
+html.px .dock .app:first-child .icon { background: var(--acc); color: var(--bg); border-color: var(--acc); }
+html.px-red .wk-title { text-shadow: 0 0 12px rgba(255,38,38,.35); }
+html.px .tbtn, html.px .book { top: 1.4vh; width: 6.6vh; height: 6.6vh; background: var(--s1); border: 1px solid var(--line); }
+html.px .tbtn { right: calc(4.2vw + 8.2vh); }
+html.px .book { right: 4.2vw; }
+html.px .tbtn svg, html.px .book svg { width: 3.4vh; height: 3.4vh; }
+html.px .wtile { -webkit-flex: none; flex: none; width: 100%; -webkit-align-self: stretch; align-self: stretch; }

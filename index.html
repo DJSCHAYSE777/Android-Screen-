@@ -24,10 +24,13 @@
       <svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19v3H6.5A2.5 2.5 0 0 1 4 20.5z" opacity=".55"/><text x="11.6" y="14.2" text-anchor="middle" font-size="9" font-weight="700" font-family="Inter, sans-serif" fill="var(--s1)">?</text></svg>
       <i class="book-dot"></i>
     </button>
+    <div class="wk-title" id="wkTitle">WERKSTATT</div>
     <section class="left">
-      <div class="clock" id="clock"></div>
-      <div class="date" id="date"></div>
-      <button class="wtile" id="wtile">
+      <div class="clockbox wk" data-label="UHR">
+        <div class="clock" id="clock"></div>
+        <div class="date" id="date"></div>
+      </div>
+      <button class="wtile wk" id="wtile" data-label="WETTER">
         <div class="wt-ico" id="wtIco"></div>
         <div class="wt-main"><div class="wt-temp" id="wtTemp">–°</div><div class="wt-desc" id="wtDesc">Wetter lädt …</div></div>
         <div class="wt-side"><div class="wt-place">Gailbach</div><div class="wt-hl" id="wtHL"></div></div>
@@ -35,7 +38,7 @@
     </section>
 
     <section class="right">
-      <div class="card" id="player">
+      <div class="card wk" id="player" data-label="MEDIEN">
         <div class="art empty" id="art"></div>
         <div class="meta">
           <div class="source" id="source">Jetzt läuft</div>
@@ -57,14 +60,14 @@
   <!-- Werkstatt-Seiten (wischbar) -->
   <div id="pages">
     <section class="page" id="pgLamps">
-      <div class="pg-head"><span class="pg-title">Werkstatt</span><span class="pg-sub" id="lampSum"></span>
+      <div class="pg-head"><span class="pg-title">Lampen</span><span class="pg-sub" id="lampSum"></span>
         <span class="pg-actions"><button class="btn small" id="lampAllOn">Alle an</button><button class="btn small" id="lampAllOff">Alle aus</button></span></div>
       <div class="lamps" id="lamps"></div>
       <div class="pg-empty" id="lampEmpty">Noch nicht freigeschaltet → Einstellungen → Geräte → Code eingeben</div>
     </section>
     <section class="page" id="pgPrinter">
       <div class="pg-head"><span class="pg-title" id="prName">Drucker</span><span class="prpill" id="prState">–</span></div>
-      <div class="pr">
+      <div class="pr wk">
         <div class="pr-art"><canvas id="prCanvas" width="48" height="32"></canvas></div>
         <div class="pr-info">
           <div class="pr-pct"><span id="prPct">–</span><small>%</small></div>
@@ -84,7 +87,7 @@
     </section>
     <section class="page" id="pgDeck">
       <div class="deck">
-        <div class="tt" id="tt">
+        <div class="tt wk" id="tt">
           <div class="tt-plinth"></div>
           <div class="tt-platter" id="ttPlatter"><canvas id="ttRec" width="300" height="300"></canvas></div>
           <div class="tt-spindle"></div>
@@ -103,7 +106,7 @@
     <section class="page" id="pgWorld">
       <div class="pg-head"><span class="pg-title">Nachrichten</span><span class="pg-sub" id="nwWx"></span>
         <span class="pg-actions news-tabs"><button class="on" data-feed="DE">Inland</button><button data-feed="WELT">Welt</button></span></div>
-      <div class="nfeat" id="nFeat">
+      <div class="nfeat wk" id="nFeat">
         <div class="nf-slide" id="nfA"></div><div class="nf-slide" id="nfB"></div>
         <div class="nf-bar"><i id="nfBar"></i></div>
       </div>
@@ -316,6 +319,8 @@
             <div class="row"><span>Status</span><b id="micState">–</b></div>
           </div>
           <div class="group" id="devInfo"></div>
+          <div class="fhead">Protokoll <small>Starts, Abstürze, Updates</small></div>
+          <div class="group"><pre class="log" id="guardLog">–</pre></div>
           <div class="btns"><button class="btn" id="devRefresh">Aktualisieren</button></div>
         </section>
 

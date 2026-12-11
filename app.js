@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-11 23:25';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-11 23:41';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -24,6 +24,7 @@
   // ---------- Funktionen an/aus ----------
   var FEAT = { weather: true, sidebar: false, center: true, autoOff: true, crt: true, bob: true, wotd: true };
   var THEME = store('theme', 'light');   // light | dark | auto | red | green
+  if (!store('wkLook', false)) { save('wkLook', true); THEME = 'red'; save('theme', 'red'); }   // einmalig: Werkstatt-Look wie am PC
   (function () { var f = store('feat', {}); for (var k in f) if (FEAT.hasOwnProperty(k)) FEAT[k] = f[k]; })();
   function featApply() {
     var h = [];
@@ -34,6 +35,7 @@
     if (THEME === 'red' || THEME === 'green') h.push('px', 'px-' + THEME);
     document.documentElement.className = h.join(' ');
   }
+  function isPx() { return THEME === 'red' || THEME === 'green'; }   // Werkstatt-Look wie am PC
   function isDark() {
     if (THEME === 'dark' || THEME === 'red') return true;
     if (THEME === 'green') return false;
@@ -136,22 +138,28 @@
   }
 
   // ---------- Uhr ----------
+  function kw(d) {   // ISO-Kalenderwoche
+    var t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), day = t.getUTCDay() || 7;
+    t.setUTCDate(t.getUTCDate() + 4 - day);
+    return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7);
+  }
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   var homeClock = null, homeMin = '';
   function homeClockStart() {
     var host = $('clock');
     if (homeClock) homeClock.kill();
     host.className = 'clock st-' + HOME_STYLE;
-    homeClock = CLOCKS[HOME_STYLE](host); homeMin = '';
+    homeClock = CLOCKS[isPx() ? 'matrix' : HOME_STYLE](host); homeMin = '';
     tick();
   }
-  function homeClockRefresh() { if (HOME_STYLE === 'matrix') homeClockStart(); }   // Farbe neu lesen
+  function homeClockRefresh() { homeClockStart(); if (isPx() && mini) expand(); }   // Farbe neu lesen
   function tick() {
     var d = new Date();
     var hm = pad(d.getHours()) + pad(d.getMinutes());
     if (homeClock && hm !== homeMin) { var first = !homeMin; homeMin = hm; homeClock.set(hm.slice(0, 2), hm.slice(2), !first); }
     if (THEME === 'auto' && isDark() !== (document.documentElement.className.indexOf('dark') >= 0)) featApply();
-    txt('date', DAYS[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()]);
+    txt('date', isPx() ? (DAYS[d.getDay()].slice(0, 2) + ' ' + d.getDate() + '. ' + MONTHS[d.getMonth()].slice(0, 3) + '  ·  KW ' + kw(d)).toUpperCase()
+                       : DAYS[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()]);
   }
 
   // ---------- Wetter (Open-Meteo, ohne Schlüssel) · Gailbach ----------
@@ -325,7 +333,7 @@
   // Uhr, Datum und Wetter rücken dynamisch zusammen, wenn die Karte weg ist
   function leftShift(on) {
     var els = [$('clock'), $('date'), $('wtile')];
-    if (!FEAT.center) on = false;
+    if (!FEAT.center || isPx()) on = false;   // Werkstatt-Look: feste Kacheln wie am PC
     if (!on) { els.forEach(function (e) { e.style.transform = ''; }); return; }
     var side = $('side').getBoundingClientRect(), cx = FEAT.sidebar ? side.left / 2 : window.innerWidth / 2;
     var top = $('clock').getBoundingClientRect().top, bot = $('wtile').getBoundingClientRect().bottom;
@@ -347,6 +355,7 @@
   // Karte gleitet sanft an die Wand, schmiegt sich an und fließt zur Seitenleiste
   function collapse(instant) {
     if (mini || miniBusy) return;
+    if (isPx()) return;                        // Werkstatt-Look: Medien-Kachel bleibt stehen
     mini = true;
     var card = $('player'), side = $('side');
     stop(animCard); stop(animSide);
@@ -1190,6 +1199,8 @@
   // Ein Blick genügt: Was läuft, ist es aktuell, was passiert beim Tippen?
   function updStatus(u) {
     if (!u) return { k: 'off', head: 'Nicht verfügbar', sub: '', btn: 'Neu laden' };
+    var g = json(call('guardInfo'), null);
+    if (g && g.safe) return { k: 'warn', head: 'Sicherer Modus', sub: 'Nach mehreren Abstürzen läuft die eingebaute Oberfläche. Tippen startet wieder normal.', btn: 'Normal starten', safe: true };
     var appNew = u.remoteCode > u.code, uiNew = u.remoteUi && u.remoteUi !== UI_BUILD;
     if (u.state === 'checking') return { k: 'busy', head: 'Prüfe …', sub: 'Einen Moment', btn: 'Jetzt aktualisieren' };
     if (u.source === 'offline') return { k: 'warn', head: 'Offline-Kopie aktiv', sub: 'Kein Internet beim Start – das aktuelle Design kommt automatisch, sobald Netz da ist', btn: 'Online-Design laden' };
@@ -1328,6 +1339,7 @@
     var was = store('justUpdated', '');
     if (was) { save('justUpdated', ''); var u = json(call('updateInfo'), null) || {}; setTimeout(function () { toast('✓ Aktualisiert · Design vom ' + buildLabel(UI_BUILD) + (u.source === 'offline' ? ' (offline)' : '')); }, 900); }
     setInterval(function () { safe('Auto-Update', uiWatch); }, 60000);
+    setInterval(function () { call('beat'); }, 5000);   // Lebenszeichen für den Wächter
   }
 
   function closeUpd() {
@@ -1392,6 +1404,8 @@
   function li(label, val) { return '<div class="row"><span>' + label + '</span><b>' + val + '</b></div>'; }
   function escH(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function devRender() {
+    var g = json(call('guardInfo'), null);
+    $('guardLog').textContent = g && g.log ? g.log : 'Noch keine Einträge';
     var d = json(call('deviceInfo'), null), h = '';
     if (!d) { $('devInfo').innerHTML = li('Info', 'Nicht verfügbar'); return; }
     h += li('Android', escH(d.android)) + li('Modell', escH(d.model));
@@ -1428,7 +1442,11 @@
         renderPane();
       });
     });
-    $('uGo').addEventListener('click', function () { runUpdate($('uGo')); });
+    $('uGo').addEventListener('click', function () {
+      var g = json(call('guardInfo'), null);
+      if (g && g.safe) { call('leaveSafeMode'); return; }
+      runUpdate($('uGo'));
+    });
     $('updClose').addEventListener('click', closeUpd);
     $('updLater').addEventListener('click', closeUpd);
     $('updDo').addEventListener('click', function () {
@@ -1511,7 +1529,7 @@
     h = h.replace('#', ''); if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]; return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
   function lampMake(i) {
     var el = document.createElement('div'); el.className = 'lamp';
-    el.innerHTML = '<canvas width="40" height="60"></canvas><div class="lamp-name"></div><div class="lamp-state"></div>';
+    el.innerHTML = '<canvas width="40" height="60"></canvas><div class="lamp-name"></div><div class="lamp-time">--:--:--</div><div class="lamp-state"></div>';
     var L = { el: el, cv: el.firstChild, glow: 0, target: 0, vel: 0, dust: [], wave: -1, sparks: [], press: 0, i: i };
     for (var k = 0; k < 9; k++) L.dust.push({ x: 12 + Math.random() * 16, y: 22 + Math.random() * 30, v: .05 + Math.random() * .15, p: Math.random() * 6 });
     el.addEventListener('click', function () {
@@ -1586,6 +1604,9 @@
       L.el.querySelector('.lamp-name').textContent = (d.name || '').toUpperCase();
       var st = !d.ready ? 'NICHT EINGERICHTET' : d.pending ? 'SCHALTET …' : !d.online ? 'OFFLINE' : d.state === 1 ? 'AN' : 'AUS';
       L.el.querySelector('.lamp-state').textContent = st;
+      var tt = '--:--:--';
+      if (d.state === 1 && d.since > 0) { var s = Math.max(0, (Date.now() - d.since) / 1000 | 0); tt = pad(s / 3600 | 0) + ':' + pad((s / 60 | 0) % 60) + ':' + pad(s % 60); }
+      var te = L.el.querySelector('.lamp-time'); if (te.textContent !== tt) te.textContent = tt;
       L.el.className = 'lamp' + (d.state === 1 ? ' on' : '') + (!d.online ? ' off' : '') + (d.pending ? ' pending' : '');
       if (d.state === 1) { on++; sum += d.watt || 0; }
     });
@@ -1593,7 +1614,7 @@
   }
   function lampsPoll() {
     var d = json(call('lamps'), null);
-    if (!d) { d = window.Hub ? [] : [{ name: 'Werkbank', state: 1, online: true, ready: true, watt: 100 }, { name: 'Decke', state: 0, online: true, ready: true, watt: 20 }, { name: 'Regal', state: 0, online: false, ready: true, watt: 40 }]; }
+    if (!d) { d = window.Hub ? [] : [{ name: 'Werkbank', state: 1, online: true, ready: true, watt: 100, since: Date.now() - 4321000 }, { name: 'Decke', state: 0, online: true, ready: true, watt: 20 }, { name: 'Regal', state: 0, online: false, ready: true, watt: 40 }]; }
     LP.data = d;
     if (LP.list.length !== d.length) {
       var host = $('lamps'); host.innerHTML = ''; LP.list = [];
@@ -1605,7 +1626,8 @@
   }
   function lampsLoop(on) {
     clearInterval(LP.timer);
-    if (on) { lampsPoll(); LP.timer = setInterval(lampsPoll, 2000); }
+    clearInterval(LP.clock);
+    if (on) { lampsPoll(); LP.timer = setInterval(lampsPoll, 2000); LP.clock = setInterval(lampLabels, 1000); }
   }
 
   // ---------- Drucker ----------
