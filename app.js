@@ -1779,6 +1779,8 @@
   var LAMP_F = [['name', 'Name'], ['ip', 'IP'], ['id', 'Geräte-ID'], ['key', 'Local Key', 1], ['watt', 'Watt']];
   var PR_F = [['name', 'Name'], ['ip', 'IP'], ['serial', 'Seriennummer'], ['code', 'Zugangscode', 1]];
   function devsRender() {
+    var vi = json(call('vaultInfo'), null);
+    if (vi) txt('vaultState', vi.has ? '✓ Freigeschaltet – aktualisiert sich automatisch' : 'Noch nicht freigeschaltet');
     var cfg = json(call('getConfig'), {}) || {}, lamps = cfg.lamps || [], prs = cfg.printers || [];
     while (lamps.length < 3) lamps.push({ name: ['Werkbank', 'Decke', 'Regal'][lamps.length], ip: '', id: '', key: '', watt: '' });
     $('devLamps').innerHTML = lamps.map(function (o, i) { return devRow('dl', i, o, LAMP_F); }).join('');
@@ -1810,6 +1812,18 @@
       });
     });
     $('devSave').addEventListener('click', devsSave);
+    $('vaultGo').addEventListener('click', function () {
+      var c = $('vaultCode').value;
+      if (c.replace(/[^a-z0-9]/gi, '').length < 12) { toast('Code ist 12 Zeichen lang'); return; }
+      call('vaultUnlock', c); $('vaultCode').blur();
+      txt('vaultState', 'Lade und entschlüssle …');
+      var n = 0, t = setInterval(function () {
+        var v = json(call('vaultInfo'), {}) || {}; n++;
+        if (v.state === 'ok') { clearInterval(t); txt('vaultState', '✓ Freigeschaltet – Geräte verbinden sich'); $('vaultCode').value = ''; scrShown = false; devsRender(); toast('Geräte geladen'); }
+        else if (v.state === 'badcode') { clearInterval(t); txt('vaultState', 'Code stimmt nicht'); }
+        else if (v.state === 'error' || n > 60) { clearInterval(t); txt('vaultState', 'Laden fehlgeschlagen – Internet?'); }
+      }, 500);
+    });
     window.addEventListener('resize', function () { pgApply(false); });
   }
 

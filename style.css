@@ -680,3 +680,8 @@ html.px-red #app::after { content: ''; position: absolute; left: 0; top: 0; righ
   background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0, rgba(0,0,0,.18) 1px, transparent 1px, transparent 3px); }
 html.px-red .pg-title, html.px-red .lamp.on .lamp-name { text-shadow: 0 0 8px rgba(255,38,38,.55); }
 .theme-wave.px-wave { border-radius: 0; }
+.devs .vault { display: -webkit-flex; display: flex; -webkit-align-items: flex-end; align-items: flex-end; }
+.devs label.wide { width: auto; -webkit-flex: 1; flex: 1; }
+.devs .vault .btn { margin-left: 1vw; }
+.vault-state { padding: .4vh 0 1vh; font-size: 1.6vh; color: var(--ink2); }
+#vaultCode { font-family: Mono, monospace; letter-spacing: .12em; }

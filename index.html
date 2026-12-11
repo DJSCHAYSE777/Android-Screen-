@@ -60,7 +60,7 @@
       <div class="pg-head"><span class="pg-title">Werkstatt</span><span class="pg-sub" id="lampSum"></span>
         <span class="pg-actions"><button class="btn small" id="lampAllOn">Alle an</button><button class="btn small" id="lampAllOff">Alle aus</button></span></div>
       <div class="lamps" id="lamps"></div>
-      <div class="pg-empty" id="lampEmpty">Steckdosen noch nicht eingerichtet → Einstellungen → Geräte</div>
+      <div class="pg-empty" id="lampEmpty">Noch nicht freigeschaltet → Einstellungen → Geräte → Code eingeben</div>
     </section>
     <section class="page" id="pgPrinter">
       <div class="pg-head"><span class="pg-title" id="prName">Drucker</span><span class="pill" id="prState">–</span></div>
@@ -80,7 +80,7 @@
           </div>
         </div>
       </div>
-      <div class="pg-empty" id="prEmpty">Drucker noch nicht eingerichtet → Einstellungen → Geräte</div>
+      <div class="pg-empty" id="prEmpty">Noch nicht freigeschaltet → Einstellungen → Geräte → Code eingeben</div>
     </section>
     <section class="page" id="pgDeck">
       <div class="deck">
@@ -283,11 +283,14 @@
         </section>
 
         <section class="pane" id="pDevs">
+          <div class="fhead">Freischalten</div>
+          <div class="group devs"><div class="dev vault"><label class="wide"><span>Freischalt-Code (steht auf dem Mac in „Schlüssel/Geräte-Code.txt“)</span><input id="vaultCode" placeholder="xxxx-xxxx-xxxx" autocomplete="off" spellcheck="false" autocapitalize="none"></label><button class="btn primary small" id="vaultGo">Laden</button></div>
+          <div class="vault-state" id="vaultState"></div></div>
           <div class="fhead">Steckdosen (Tuya, lokal)</div>
           <div class="group devs" id="devLamps"></div>
           <div class="fhead">Drucker (Bambu, LAN-Modus)</div>
           <div class="group devs" id="devPrinter"></div>
-          <div class="hint">Schlüssel und Zugangscodes bleiben nur auf dem Board – sie landen nie auf GitHub. Bequemer: Datei „Geräte.json“ im Projektordner ausfüllen, das Setup-Skript überträgt sie.</div>
+          <div class="hint">Die Geräte-Daten kommen verschlüsselt per Update. Nur mit dem Code lassen sie sich öffnen – der bleibt auf dem Board. Änderungen kommen danach automatisch.</div>
           <div class="btns"><button class="btn primary" id="devSave">Speichern</button></div>
         </section>
 
