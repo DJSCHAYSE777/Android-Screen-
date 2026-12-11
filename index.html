@@ -63,7 +63,7 @@
       <div class="pg-empty" id="lampEmpty">Noch nicht freigeschaltet → Einstellungen → Geräte → Code eingeben</div>
     </section>
     <section class="page" id="pgPrinter">
-      <div class="pg-head"><span class="pg-title" id="prName">Drucker</span><span class="pill" id="prState">–</span></div>
+      <div class="pg-head"><span class="pg-title" id="prName">Drucker</span><span class="prpill" id="prState">–</span></div>
       <div class="pr">
         <div class="pr-art"><canvas id="prCanvas" width="48" height="32"></canvas></div>
         <div class="pr-info">
@@ -101,17 +101,13 @@
       </div>
     </section>
     <section class="page" id="pgWorld">
-      <div class="world">
-        <div class="ws">
-          <canvas id="wsCanvas" width="96" height="40"></canvas>
-          <div class="ws-over"><div class="ws-temp" id="wsTemp">–</div><div class="ws-desc" id="wsDesc"></div></div>
-          <div class="ws-days" id="wsDays"></div>
-        </div>
-        <div class="news">
-          <div class="news-tabs"><button class="on" data-feed="DE">Inland</button><button data-feed="WELT">Welt</button></div>
-          <div class="news-list" id="newsList"></div>
-        </div>
+      <div class="pg-head"><span class="pg-title">Nachrichten</span><span class="pg-sub" id="nwWx"></span>
+        <span class="pg-actions news-tabs"><button class="on" data-feed="DE">Inland</button><button data-feed="WELT">Welt</button></span></div>
+      <div class="nfeat" id="nFeat">
+        <div class="nf-slide" id="nfA"></div><div class="nf-slide" id="nfB"></div>
+        <div class="nf-bar"><i id="nfBar"></i></div>
       </div>
+      <div class="news-list" id="newsList"></div>
     </section>
   </div>
   <div class="dots" id="dots"></div>

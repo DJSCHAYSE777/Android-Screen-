@@ -1,6 +1,6 @@
 {
   "versionCode": 12,
   "versionName": "1.11",
-  "ui": "2026-12-11 23:16",
-  "notes": "• Updates zuverlässiger: Design lädt sich automatisch neu, ohne Internet kommt die Offline-Kopie und wechselt von selbst zurück\n• Update-Seite: Status auf einen Blick, ein Knopf für alles\n• Werkstatt: nach links wischen"
+  "ui": "2026-12-11 23:25",
+  "notes": "• Updates zuverlässiger: Design lädt sich automatisch neu\n• Werkstatt aufgeräumt: Lampen als Karten, Seiten gleiten weich herein\n• Nachrichten statt Wetter-Grafik: große Schlagzeile, die weich durchwechselt"
 }

@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-11 23:16';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-11 23:25';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -1460,15 +1460,18 @@
     var changed = i !== PG.page;
     PG.page = i; PG.dx = 0; pgApply(true);
     each('#dots i', function (d, k) { d.className = k === i ? 'on' : ''; });
+    $('dotBar').style.transform = 'translate3d(' + (i * 17) + 'px,0,0)';
     if (changed) pgEnter(i);
   }
   function pgEnter(i) {
     lampsLoop(i === 1); printerLoop(i === 2); deckLoop(i === 3); worldLoop(i === 4);
+    var id = PAGE_IDS[i];
+    if (id) { var el = $(id); el.className = 'page'; void el.offsetWidth; el.className = 'page enter'; }
   }
   function initPager() {
     var d = $('dots'), h = '';
     for (var i = 0; i < PG.n; i++) h += '<i' + (i === 0 ? ' class="on"' : '') + '></i>';
-    d.innerHTML = h;
+    d.innerHTML = '<span class="dots-in">' + h + '<b id="dotBar"></b></span>';
     each('#dots i', function (el, k) { el.addEventListener('click', function () { pgGo(k); }); });
     var app = $('app');
     function inZone(t) { return !openId && screenState === 'on' && !(t.closest ? t.closest('.dock, .sheet, .upd, .wotd, .ring, .side, .tt, .slider-tile, .news-list, .wx-hours, .tm-ring') : null); }
@@ -1616,7 +1619,7 @@
     txt('prName', (p.name || 'Drucker').toUpperCase());
     var st = !p.connected ? 'OFFLINE' : PR_STATES[p.gcode_state] || p.gcode_state || '…';
     txt('prState', st);
-    $('prState').className = 'pill' + (p.gcode_state === 'RUNNING' && p.connected ? ' live' : '') + (p.gcode_state === 'FAILED' ? ' bad' : '');
+    $('prState').className = 'prpill' + (p.gcode_state === 'RUNNING' && p.connected ? ' live' : '') + (p.gcode_state === 'FAILED' ? ' bad' : '');
     var pct = p.mc_percent == null ? 0 : +p.mc_percent;
     txt('prPct', p.mc_percent == null ? '–' : String(pct));
     var segs = $('prBar').children;
@@ -1710,64 +1713,9 @@
     if (!DK.raf) DK.raf = requestAnimationFrame(vizFrame);
   }
 
-  // ---------- Pixel-Wetterszene + News ----------
-  var WS = { timer: 0, t: 0, flash: 0, drops: [] };
-  function wsDraw() {
-    var c = $('wsCanvas').getContext('2d'), W = 96, H = 40, d = new Date();
-    var kind = WX ? wKind(WX.current.weather_code) : 'sun', day = WX ? !!WX.current.is_day : d.getHours() > 7 && d.getHours() < 17;
-    var dark = document.documentElement.className.indexOf('dark') >= 0;
-    var sky1 = day ? (kind === 'sun' ? '#8fc1e8' : '#9aa7b3') : '#0d1630', sky2 = day ? (kind === 'sun' ? '#d8ecf7' : '#c7ced4') : '#26305a';
-    if (kind === 'rain' || kind === 'storm') { sky1 = day ? '#6f7b86' : '#0b0f1c'; sky2 = day ? '#9aa4ad' : '#1b2236'; }
-    // Himmel in geditherten Bändern
-    var a = hexRgb(sky1), b = hexRgb(sky2), img = c.createImageData(W, H), p = img.data;
-    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
-      var f = y / (H - 10) + (BAYER[(y & 3) * 4 + (x & 3)] / 16 - .5) * .18, q = f < .33 ? 0 : f < .66 ? .5 : 1, o = (y * W + x) * 4;
-      p[o] = a[0] + (b[0] - a[0]) * q; p[o + 1] = a[1] + (b[1] - a[1]) * q; p[o + 2] = a[2] + (b[2] - a[2]) * q; p[o + 3] = 255;
-    }
-    c.putImageData(img, 0, 0);
-    var t = WS.t;
-    // Sterne
-    if (!day) for (var s = 0; s < 18; s++) { var sx = (s * 37) % W, sy = (s * 13) % 22; if ((t + s * 7) % 30 > 3) { c.fillStyle = '#f3ead2'; c.fillRect(sx, sy, 1, 1); } }
-    // Sonne / Mond
-    var hx = 72, hy = 10;
-    if (kind !== 'rain' && kind !== 'storm' && kind !== 'snow') {
-      if (day) {
-        c.fillStyle = 'rgba(255,220,120,' + (.25 + .1 * Math.sin(t / 6)).toFixed(2) + ')'; c.fillRect(hx - 7, hy - 7, 14, 14);
-        c.fillStyle = '#ffd25c'; c.fillRect(hx - 4, hy - 4, 8, 8); c.fillRect(hx - 5, hy - 2, 10, 4); c.fillRect(hx - 2, hy - 5, 4, 10);
-        if (t % 8 < 4) { c.fillRect(hx - 8, hy, 2, 1); c.fillRect(hx + 7, hy, 2, 1); c.fillRect(hx, hy - 8, 1, 2); c.fillRect(hx, hy + 7, 1, 2); }
-      } else { c.fillStyle = '#f3ead2'; c.fillRect(hx - 3, hy - 4, 6, 8); c.fillRect(hx - 4, hy - 3, 8, 6); c.fillStyle = sky1; c.fillRect(hx - 1, hy - 4, 5, 6); }
-    }
-    // Wolken ziehen
-    var cl = kind === 'sun' ? 0 : kind === 'part' ? 2 : 4, ccol = day ? (kind === 'rain' || kind === 'storm' ? '#7a848c' : '#f4f6f7') : '#3a4260';
-    for (var k = 0; k < cl; k++) {
-      var cx = ((t * (0.25 + k * .1) + k * 31) % (W + 30)) - 20, cy = 5 + k * 4;
-      c.fillStyle = ccol; c.fillRect(cx, cy + 2, 18, 4); c.fillRect(cx + 3, cy, 9, 3); c.fillRect(cx + 10, cy + 1, 5, 2);
-    }
-    // Hügel + Haus
-    var g1 = dark ? '#1c2a1a' : '#5c8a4a', g2 = dark ? '#142012' : '#46703a';
-    for (var gx = 0; gx < W; gx++) { var gh = 30 + Math.round(Math.sin(gx / 11) * 2 + Math.sin(gx / 5) * 1); c.fillStyle = g2; c.fillRect(gx, gh, 1, H - gh); }
-    for (var gx2 = 0; gx2 < W; gx2++) { var gh2 = 33 + Math.round(Math.sin(gx2 / 8 + 2) * 1.5); c.fillStyle = g1; c.fillRect(gx2, gh2, 1, H - gh2); }
-    c.fillStyle = dark ? '#2a2320' : '#7a5a44'; c.fillRect(20, 27, 9, 6); c.fillStyle = dark ? '#3a2a26' : '#a0463c'; c.fillRect(19, 25, 11, 2); c.fillRect(21, 24, 7, 1);
-    c.fillStyle = day ? '#3b3b3b' : ((t % 40) < 34 ? '#ffd27a' : '#3b3b3b'); c.fillRect(23, 29, 2, 2);
-    // Niederschlag
-    if (kind === 'rain' || kind === 'storm' || kind === 'snow') {
-      if (!WS.drops.length) for (var r = 0; r < 40; r++) WS.drops.push({ x: Math.random() * W, y: Math.random() * H });
-      c.fillStyle = kind === 'snow' ? '#ffffff' : (day ? '#dfe8ef' : '#7f8db0');
-      WS.drops.forEach(function (q) { q.y += kind === 'snow' ? .4 : 2.2; q.x += kind === 'snow' ? Math.sin((t + q.y) / 6) * .3 : -.5; if (q.y > H) { q.y = 0; q.x = Math.random() * W; } c.fillRect(q.x | 0, q.y | 0, 1, kind === 'snow' ? 1 : 2); });
-    }
-    if (kind === 'storm') { if (Math.random() < .015) WS.flash = 1; if (WS.flash > 0) { c.fillStyle = 'rgba(255,250,230,' + (WS.flash * .55).toFixed(2) + ')'; c.fillRect(0, 0, W, H); WS.flash -= .2; } }
-    WS.t++;
-  }
-  function wsText() {
-    if (!WX) return;
-    txt('wsTemp', Math.round(WX.current.temperature_2m) + '°');
-    txt('wsDesc', (WMO[WX.current.weather_code] || '').toUpperCase() + '  ·  GAILBACH');
-    var d = WX.daily, h = '';
-    for (var i = 1; i < 4; i++) { var dt = new Date(d.time[i] + 'T12:00:00'); h += '<div><span>' + WD[dt.getDay()].toUpperCase() + '</span>' + wIcon(d.weather_code[i], false) + '<b>' + Math.round(d.temperature_2m_max[i]) + '°</b><em>' + Math.round(d.temperature_2m_min[i]) + '°</em></div>'; }
-    $('wsDays').innerHTML = h;
-  }
-  // News (tagesschau-RSS wie am PC)
-  var NEWS = { feeds: { DE: 'https://www.tagesschau.de/inland/index~rss2.xml', WELT: 'https://www.tagesschau.de/ausland/index~rss2.xml' }, cur: 'DE', items: {}, fetched: {}, hi: 0, cyc: 0 };
+  // ---------- Nachrichten: große Schlagzeile, die weich durchwechselt ----------
+  var NEWS = { feeds: { DE: 'https://www.tagesschau.de/inland/index~rss2.xml', WELT: 'https://www.tagesschau.de/ausland/index~rss2.xml' }, cur: 'DE', items: {}, fetched: {}, hi: 0, cyc: 0, front: 'nfA' };
+  var NEWS_EVERY = 9000;
   window.hubFetched = function (id, txtRaw) {
     if (id.indexOf('news:') !== 0) return;
     var key = id.slice(5), out = [];
@@ -1779,40 +1727,58 @@
         out.push({ t: g('title'), d: g('description').replace(/<[^>]+>/g, ''), time: g('pubDate') });
       });
     } catch (e) {}
-    if (out.length) { NEWS.items[key] = out; NEWS.fetched[key] = Date.now(); if (key === NEWS.cur) newsRender(); }
+    if (out.length) { NEWS.items[key] = out; NEWS.fetched[key] = Date.now(); if (key === NEWS.cur) { NEWS.hi = 0; newsRender(); } }
   };
   function newsLoad(key) {
     if (NEWS.fetched[key] && Date.now() - NEWS.fetched[key] < 15 * 60000) return;
     if (window.Hub && H.fetchText) call('fetchText', NEWS.feeds[key], 'news:' + key);
-    else if (!NEWS.items[key]) { NEWS.items[key] = [{ t: 'Vorschau: Hier stehen die Schlagzeilen der Tagesschau', d: 'Auf dem Board werden die echten Meldungen geladen.', time: '' }, { t: 'Zweite Meldung als Beispiel', d: '', time: '' }]; newsRender(); }
+    else if (!NEWS.items[key]) {
+      NEWS.items[key] = [
+        { t: 'Vorschau: Hier steht die wichtigste Schlagzeile der Tagesschau', d: 'Auf dem Board werden die echten Meldungen geladen und wechseln alle paar Sekunden weich durch.', time: new Date().toString() },
+        { t: 'Zweite Meldung als Beispiel mit etwas längerem Titel', d: 'Kurzer Anreißer zur Meldung.', time: new Date(Date.now() - 3600000).toString() },
+        { t: 'Dritte Meldung', d: '', time: new Date(Date.now() - 7200000).toString() },
+        { t: 'Vierte Meldung', d: '', time: '' }];
+      newsRender();
+    }
   }
+  function nTime(n) { var tm = n.time ? new Date(n.time) : null; return tm && !isNaN(tm) ? pad(tm.getHours()) + ':' + pad(tm.getMinutes()) : ''; }
   function newsRender() {
     var list = NEWS.items[NEWS.cur] || [], h = '';
     list.forEach(function (n, i) {
-      var tm = n.time ? new Date(n.time) : null;
-      h += '<div class="nw' + (i === NEWS.hi ? ' hi' : '') + '"><span class="nw-t">' + (tm && !isNaN(tm) ? pad(tm.getHours()) + ':' + pad(tm.getMinutes()) : '··:··') + '</span><span class="nw-h">' + escH(n.t) + '</span><div class="nw-d">' + escH(n.d) + '</div></div>';
+      h += '<div class="nw' + (i === NEWS.hi ? ' hi' : '') + '"><span class="nw-t">' + (nTime(n) || '··:··') + '</span><span class="nw-h">' + escH(n.t) + '</span></div>';
     });
     $('newsList').innerHTML = h || '<div class="nw"><span class="nw-h">Lade Nachrichten …</span></div>';
-    each('.nw', function (el, i) { el.addEventListener('click', function () { NEWS.hi = i; newsHi(); }); });
+    each('.nw', function (el, i) { el.addEventListener('click', function () { newsShow(i, true); }); });
+    newsShow(NEWS.hi, false);
   }
-  // aktuelle Schlagzeile wird hervorgehoben und tippt sich neu
-  function newsHi() {
-    each('.nw', function (el, i) {
-      var on = i === NEWS.hi;
-      el.className = 'nw' + (on ? ' hi' : '');
-      if (on) {
-        var h = el.querySelector('.nw-h'), full = (NEWS.items[NEWS.cur][i] || {}).t || '', n = 0;
-        clearInterval(NEWS.type);
-        NEWS.type = setInterval(function () { n += 2; h.textContent = full.slice(0, n) + (n < full.length ? '▌' : ''); if (n >= full.length) clearInterval(NEWS.type); }, 28);
-      }
-    });
+  // Wechsel: alte Schlagzeile gleitet nach oben weg, neue kommt von unten – nur transform/opacity
+  function newsShow(i, user) {
+    var list = NEWS.items[NEWS.cur] || []; if (!list.length) return;
+    NEWS.hi = (i + list.length) % list.length;
+    var n = list[NEWS.hi], back = NEWS.front === 'nfA' ? 'nfB' : 'nfA', inEl = $(back), outEl = $(NEWS.front);
+    inEl.innerHTML = '<div class="nf-meta">' + (NEWS.cur === 'DE' ? 'INLAND' : 'WELT') + (nTime(n) ? ' · ' + nTime(n) : '') + '</div><div class="nf-h">' + escH(n.t) + '</div><div class="nf-d">' + escH(n.d) + '</div>';
+    inEl.className = 'nf-slide below'; void inEl.offsetWidth;
+    inEl.className = 'nf-slide on'; outEl.className = 'nf-slide gone';
+    NEWS.front = back;
+    each('.nw', function (el, k) { el.className = 'nw' + (k === NEWS.hi ? ' hi' : ''); });
+    var bar = $('nfBar'); bar.style.transition = 'none'; bar.style.transform = 'scaleX(0)'; void bar.offsetWidth;
+    bar.style.transition = 'transform ' + NEWS_EVERY + 'ms linear'; bar.style.transform = 'scaleX(1)';
+    if (user) newsTimer();
+  }
+  function newsTimer() {
+    clearInterval(NEWS.cyc);
+    NEWS.cyc = setInterval(function () { if (screenState === 'on') newsShow(NEWS.hi + 1, false); }, NEWS_EVERY);
+  }
+  function newsWx() {
+    if (!WX) return;
+    txt('nwWx', Math.round(WX.current.temperature_2m) + '°  ·  ' + (WMO[WX.current.weather_code] || '') + '  ·  Gailbach');
   }
   function worldLoop(on) {
-    clearInterval(WS.timer); clearInterval(NEWS.cyc);
+    clearInterval(NEWS.cyc);
     if (!on) return;
-    wsText(); wsDraw(); WS.timer = setInterval(wsDraw, 120);
-    newsLoad(NEWS.cur);
-    NEWS.cyc = setInterval(function () { var n = (NEWS.items[NEWS.cur] || []).length; if (n) { NEWS.hi = (NEWS.hi + 1) % n; newsHi(); } }, 7000);
+    newsWx(); newsLoad(NEWS.cur);
+    if (NEWS.items[NEWS.cur]) newsRender();
+    newsTimer();
   }
 
   // ---------- Geräte-Einstellungen ----------
@@ -1855,7 +1821,8 @@
       b.addEventListener('click', function () {
         NEWS.cur = b.getAttribute('data-feed'); NEWS.hi = 0;
         each('.news-tabs button', function (x) { x.className = x === b ? 'on' : ''; });
-        newsRender(); newsLoad(NEWS.cur);
+        if (NEWS.items[NEWS.cur]) newsRender(); else { $('newsList').innerHTML = '<div class="nw"><span class="nw-h">Lade Nachrichten …</span></div>'; }
+        newsLoad(NEWS.cur); newsTimer();
       });
     });
     $('devSave').addEventListener('click', devsSave);
