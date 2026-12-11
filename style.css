@@ -685,3 +685,13 @@ html.px-red .pg-title, html.px-red .lamp.on .lamp-name { text-shadow: 0 0 8px rg
 .devs .vault .btn { margin-left: 1vw; }
 .vault-state { padding: .4vh 0 1vh; font-size: 1.6vh; color: var(--ink2); }
 #vaultCode { font-family: Mono, monospace; letter-spacing: .12em; }
+
+/* Update-Status auf einen Blick */
+.uhero { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 2.4vh 2.4vh; margin-bottom: 2vh; border-radius: 2.2vh; background: var(--s1); }
+.uhero-dot { width: 3.4vh; height: 3.4vh; border-radius: 50%; margin-right: 2vh; background: var(--s3); -webkit-flex: none; flex: none; position: relative; }
+.uhero.ok .uhero-dot { background: #5f9a52; }
+.uhero.new .uhero-dot { background: #d88a2c; animation: pillPulse 1.4s ease-in-out infinite; }
+.uhero.warn .uhero-dot { background: #c2453a; }
+.uhero.busy .uhero-dot { background: var(--ink3); animation: pillPulse .9s ease-in-out infinite; }
+.uhero-txt b { display: block; font-size: 3vh; font-weight: 600; }
+.uhero-txt span { display: block; margin-top: .4vh; font-size: 1.9vh; color: var(--ink2); }

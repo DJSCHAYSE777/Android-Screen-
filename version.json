@@ -1,5 +1,6 @@
 {
-  "versionCode": 11,
-  "versionName": "1.10",
-  "notes": "• Werkstatt: nach links wischen – Lampen, Drucker, Plattenspieler, Wetter & News\n• Pixel-Themes Rot und Grün\n• Geräte kommen verschlüsselt per Update – einmal Code eingeben"
+  "versionCode": 12,
+  "versionName": "1.11",
+  "ui": "2026-12-11 23:16",
+  "notes": "• Updates zuverlässiger: Design lädt sich automatisch neu, ohne Internet kommt die Offline-Kopie und wechselt von selbst zurück\n• Update-Seite: Status auf einen Blick, ein Knopf für alles\n• Werkstatt: nach links wischen"
 }

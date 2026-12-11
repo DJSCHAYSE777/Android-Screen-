@@ -13,6 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
+  var UI_BUILD = '2026-12-11 23:16';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -1182,12 +1183,29 @@
     var m = Math.round((Date.now() - t) / 60000);
     return m < 1 ? 'gerade eben' : m < 60 ? 'vor ' + m + ' Min' : 'vor ' + Math.round(m / 60) + ' Std';
   }
+  function buildLabel(b) {   // '2026-12-11 23:40' → '11.12. 23:40'
+    var m = /^\d{4}-(\d\d)-(\d\d) (\d\d:\d\d)/.exec(b || '');
+    return m ? m[2] + '.' + m[1] + '. ' + m[3] : (b || '–');
+  }
+  // Ein Blick genügt: Was läuft, ist es aktuell, was passiert beim Tippen?
+  function updStatus(u) {
+    if (!u) return { k: 'off', head: 'Nicht verfügbar', sub: '', btn: 'Neu laden' };
+    var appNew = u.remoteCode > u.code, uiNew = u.remoteUi && u.remoteUi !== UI_BUILD;
+    if (u.state === 'checking') return { k: 'busy', head: 'Prüfe …', sub: 'Einen Moment', btn: 'Jetzt aktualisieren' };
+    if (u.source === 'offline') return { k: 'warn', head: 'Offline-Kopie aktiv', sub: 'Kein Internet beim Start – das aktuelle Design kommt automatisch, sobald Netz da ist', btn: 'Online-Design laden' };
+    if (u.state === 'error') return { k: 'warn', head: 'Prüfen hat nicht geklappt', sub: u.error || 'Internet prüfen', btn: 'Nochmal versuchen' };
+    if (appNew) return { k: 'new', head: 'App ' + u.remoteName + ' ist da', sub: 'Tippen → lädt → einmal „Installieren“', btn: 'Jetzt aktualisieren' };
+    if (uiNew) return { k: 'new', head: 'Neues Design ist da', sub: 'Tippen → lädt in 2 Sekunden', btn: 'Jetzt aktualisieren' };
+    if (!u.lastCheck) return { k: 'busy', head: 'Noch nicht geprüft', sub: 'Tippen zum Prüfen', btn: 'Jetzt prüfen' };
+    return { k: 'ok', head: 'Alles aktuell', sub: 'Neues kommt automatisch', btn: 'Nochmal prüfen' };
+  }
   function updRender() {
-    var u = json(call('updateInfo'), null);
-    if (!u) { txt('uState', 'Nicht verfügbar'); return; }
-    txt('uMine', u.version + ' (' + u.code + ')');
-    txt('uRemote', u.remoteCode ? (u.remoteName + ' (' + u.remoteCode + ')') : '–');
-    txt('uState', (STATES[u.state] || u.state) + (u.state === 'error' && u.error ? ': ' + u.error : ''));
+    var u = json(call('updateInfo'), null), st = updStatus(u);
+    cls($('uHero'), 'uHero', 'uhero ' + st.k);
+    txt('uHead', st.head); txt('uSub', st.sub); txt('uGoTxt', st.btn);
+    if (!u) return;
+    txt('uMine', u.version + (u.remoteCode > u.code ? '  →  ' + u.remoteName : ''));
+    txt('uUi', buildLabel(UI_BUILD) + (u.source === 'offline' ? ' · offline' : ' · online') + (u.remoteUi && u.remoteUi !== UI_BUILD ? '  →  ' + buildLabel(u.remoteUi) : ''));
     txt('uLast', ago(u.lastCheck));
     txt('uNotes', u.notes || '');
     cls($('uAuto'), 'uAuto', 'switch' + (u.auto ? ' on' : ''));
@@ -1266,8 +1284,12 @@
     }
   }
   function uiRefresh() {
-    clearInterval(updTimer); updPhase = 'ask'; $('updDo').textContent = 'Neu laden';
-    updSet('ask', 'App ist aktuell', 'Neue Oberfläche laden? Der Bildschirm startet dafür kurz neu.');
+    clearInterval(updTimer);
+    var u = json(call('updateInfo'), null) || {};
+    if (u.source === 'offline' || (u.remoteUi && u.remoteUi !== UI_BUILD)) { uiReload(); return; }
+    updPhase = 'fail'; updBar(1);
+    updSet('done closable', 'Alles aktuell', 'App ' + (u.version || '') + ' · Design vom ' + buildLabel(UI_BUILD));
+    setTimeout(function () { if (updPhase === 'fail') closeUpd(); }, 2600);
   }
   function uiReload() {
     updPhase = 'ui';
@@ -1281,8 +1303,33 @@
         { duration: 520, easing: 'cubic-bezier(.6,0,.4,1)', fill: 'forwards' });
       document.body.className = 'anim going-off';
     }, 1700);
-    setTimeout(function () { location.replace(location.href.split('?')[0] + '?t=' + Date.now()); }, 2500);
+    setTimeout(uiGo, 2500);
   }
+  // Online-Design frisch laden: über die App (inkl. Offline-Rückfall), im Browser per Reload
+  function uiGo() {
+    save('justUpdated', UI_BUILD);
+    if (window.Hub && H.uiReload) call('uiReload');
+    else location.replace(location.href.split('?')[0] + '?t=' + Date.now());
+  }
+  // Automatik: neues Design laden, sobald niemand am Bildschirm tippt
+  function uiWatch() {
+    var u = json(call('updateInfo'), null);
+    if (!u || !u.auto) return;
+    var want = (u.remoteUi && u.remoteUi !== UI_BUILD) || u.source === 'offline';
+    if (!want || updPhase || openId) return;
+    if (screenState === 'on' && Date.now() - lastTouch < 45000) return;
+    var key = 'uiTry:' + (u.remoteUi || 'off'), last = store(key, 0);
+    if (Date.now() - last < 10 * 60000) return;      // nicht in Schleife laden, falls GitHub noch nachhängt
+    save(key, Date.now());
+    if (screenState === 'on') { document.body.className = 'anim going-off'; setTimeout(uiGo, 700); } else uiGo();
+  }
+  function uiHello() {
+    call('uiReady', UI_BUILD);
+    var was = store('justUpdated', '');
+    if (was) { save('justUpdated', ''); var u = json(call('updateInfo'), null) || {}; setTimeout(function () { toast('✓ Aktualisiert · Design vom ' + buildLabel(UI_BUILD) + (u.source === 'offline' ? ' (offline)' : '')); }, 900); }
+    setInterval(function () { safe('Auto-Update', uiWatch); }, 60000);
+  }
+
   function closeUpd() {
     clearInterval(updTimer);
     var u = $('upd'), card = $('updCard'), btn = updFrom;
@@ -1825,6 +1872,13 @@
       }, 500);
     });
     window.addEventListener('resize', function () { pgApply(false); });
+    // Einmalig zeigen, dass rechts neue Seiten warten: Startseite lugt kurz zur Seite
+    if (!store('peekSeen', false)) setTimeout(function () {
+      if (PG.page !== 0 || openId) return;
+      save('peekSeen', true);
+      PG.dx = -window.innerWidth * .22; pgApply(true);
+      setTimeout(function () { PG.dx = 0; pgApply(true); toast('Neu: nach links wischen → Werkstatt'); }, 900);
+    }, 3500);
   }
 
   function toast(msg) {
@@ -1843,6 +1897,7 @@
   function safe(name, fn) { try { fn(); } catch (e) { showErr(name, e); } }
 
   document.addEventListener('DOMContentLoaded', function () {
+    safe('Start', uiHello);
     safe('Design', featApply);
     safe('Dock', buildDock);
     safe('Regler', function () {
