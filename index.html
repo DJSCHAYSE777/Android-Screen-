@@ -54,6 +54,68 @@
     </section>
   </main>
 
+  <!-- Werkstatt-Seiten (wischbar) -->
+  <div id="pages">
+    <section class="page" id="pgLamps">
+      <div class="pg-head"><span class="pg-title">Werkstatt</span><span class="pg-sub" id="lampSum"></span>
+        <span class="pg-actions"><button class="btn small" id="lampAllOn">Alle an</button><button class="btn small" id="lampAllOff">Alle aus</button></span></div>
+      <div class="lamps" id="lamps"></div>
+      <div class="pg-empty" id="lampEmpty">Steckdosen noch nicht eingerichtet → Einstellungen → Geräte</div>
+    </section>
+    <section class="page" id="pgPrinter">
+      <div class="pg-head"><span class="pg-title" id="prName">Drucker</span><span class="pill" id="prState">–</span></div>
+      <div class="pr">
+        <div class="pr-art"><canvas id="prCanvas" width="48" height="32"></canvas></div>
+        <div class="pr-info">
+          <div class="pr-pct"><span id="prPct">–</span><small>%</small></div>
+          <div class="segbar" id="prBar"></div>
+          <div class="pr-file" id="prFile"></div>
+          <div class="pr-grid">
+            <div><label>Restzeit</label><b id="prLeft">–</b></div>
+            <div><label>Fertig um</label><b id="prEta">–</b></div>
+            <div><label>Schicht</label><b id="prLayer">–</b></div>
+            <div><label>Düse</label><b id="prNozzle">–</b></div>
+            <div><label>Bett</label><b id="prBed">–</b></div>
+            <div><label>Status</label><b id="prConn">–</b></div>
+          </div>
+        </div>
+      </div>
+      <div class="pg-empty" id="prEmpty">Drucker noch nicht eingerichtet → Einstellungen → Geräte</div>
+    </section>
+    <section class="page" id="pgDeck">
+      <div class="deck">
+        <div class="tt" id="tt">
+          <div class="tt-plinth"></div>
+          <div class="tt-platter" id="ttPlatter"><canvas id="ttRec" width="300" height="300"></canvas></div>
+          <div class="tt-spindle"></div>
+          <div class="tt-arm" id="ttArm"><i class="arm-tube"></i><i class="arm-head"></i><i class="arm-weight"></i></div>
+          <button class="tt-start" id="ttStart">START · STOP</button>
+          <div class="tt-strobe"></div>
+        </div>
+        <div class="deck-side">
+          <div class="deck-meta"><div class="deck-title" id="dkTitle">–</div><div class="deck-artist" id="dkArtist"></div></div>
+          <canvas id="viz" width="48" height="26"></canvas>
+          <div class="deck-ctl"><button class="ctl" data-cmd="prev"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5.5v13a.6.6 0 0 1-.9.5L9.5 12.6a.7.7 0 0 1 0-1.2L19.1 5a.6.6 0 0 1 .9.5z"/></svg></button>
+            <button class="ctl" data-cmd="next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5.5v13c0 .5.5.8.9.5l9.6-6.4a.7.7 0 0 0 0-1.2L4.9 5A.6.6 0 0 0 4 5.5z"/></svg></button></div>
+        </div>
+      </div>
+    </section>
+    <section class="page" id="pgWorld">
+      <div class="world">
+        <div class="ws">
+          <canvas id="wsCanvas" width="96" height="40"></canvas>
+          <div class="ws-over"><div class="ws-temp" id="wsTemp">–</div><div class="ws-desc" id="wsDesc"></div></div>
+          <div class="ws-days" id="wsDays"></div>
+        </div>
+        <div class="news">
+          <div class="news-tabs"><button class="on" data-feed="DE">Inland</button><button data-feed="WELT">Welt</button></div>
+          <div class="news-list" id="newsList"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="dots" id="dots"></div>
+
   <!-- Mini-Player: Seitenleiste, wenn nichts läuft -->
   <div class="side" id="side">
     <div class="side-art empty" id="sideArt"></div>
@@ -138,6 +200,7 @@
         <button class="nav" data-pane="pScr">Bildschirm</button>
         <button class="nav" data-pane="pClock">Uhr</button>
         <button class="nav" data-pane="pCam">Kamera</button>
+        <button class="nav" data-pane="pDevs">Geräte</button>
         <button class="nav" data-pane="pDev">Gerät</button>
         <button class="nav" data-pane="pKeys">Tasten</button>
       </div>
@@ -159,7 +222,7 @@
         <section class="pane" id="pFeat">
           <div class="fhead">Erscheinungsbild</div>
           <div class="group">
-            <div class="row"><span>Design</span><span class="seg" id="themeSeg"><button data-v="light">Hell</button><button data-v="dark">Dunkel</button><button data-v="auto">Automatisch</button></span></div>
+            <div class="row"><span>Design</span><span class="seg" id="themeSeg"><button data-v="light">Hell</button><button data-v="dark">Dunkel</button><button data-v="auto">Auto</button><button data-v="red">Rot</button><button data-v="green">Grün</button></span></div>
           </div>
           <div class="fhead">Startseite</div>
           <div class="group">
@@ -217,6 +280,15 @@
           <div class="style-grid" id="styleGrid"></div>
           <div class="hint">Tippe eine Uhr an. Die Vorschau zeigt alle paar Sekunden den Effekt beim Minutenwechsel.</div>
           <div class="btns"><button class="btn" id="tTest2">Bildschirmschoner testen</button></div>
+        </section>
+
+        <section class="pane" id="pDevs">
+          <div class="fhead">Steckdosen (Tuya, lokal)</div>
+          <div class="group devs" id="devLamps"></div>
+          <div class="fhead">Drucker (Bambu, LAN-Modus)</div>
+          <div class="group devs" id="devPrinter"></div>
+          <div class="hint">Schlüssel und Zugangscodes bleiben nur auf dem Board – sie landen nie auf GitHub. Bequemer: Datei „Geräte.json“ im Projektordner ausfüllen, das Setup-Skript überträgt sie.</div>
+          <div class="btns"><button class="btn primary" id="devSave">Speichern</button></div>
         </section>
 
         <section class="pane" id="pCam">
