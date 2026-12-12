@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-12 17:18';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-12 17:43';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -26,6 +26,7 @@
   var THEME = store('theme', 'light');   // light | dark | auto | red | green
   if (!store('apple1', false)) { save('apple1', true); save('homeStyle', 'classic'); }
   if (!store('wkLook', false)) { save('wkLook', true); THEME = 'red'; save('theme', 'red'); }   // einmalig: Werkstatt-Look wie am PC
+  if (!store('glas1', false)) { save('glas1', true); THEME = 'glas'; save('theme', 'glas'); }   // einmalig: neuer Glas-Look (monochrom)
   (function () { var f = store('feat', {}); for (var k in f) if (FEAT.hasOwnProperty(k)) FEAT[k] = f[k]; })();
   function featApply() {
     CSSV = {}; RGBV = {};
@@ -36,11 +37,12 @@
     if (isDark()) h.push('dark');
     if (THEME === 'red' || THEME === 'green') h.push('px', 'px-' + THEME);
     if (store('tft', true)) h.push('tft');
+    if (THEME === 'glas') h.push('gl');
     document.documentElement.className = h.join(' ');
   }
   function isPx() { return THEME === 'red' || THEME === 'green'; }   // Werkstatt-Look wie am PC
   function isDark() {
-    if (THEME === 'dark' || THEME === 'red') return true;
+    if (THEME === 'dark' || THEME === 'red' || THEME === 'glas') return true;
     if (THEME === 'green') return false;
     if (THEME !== 'auto') return false;
     var now = new Date(), rise = 7 * 60, set = 18 * 60;
@@ -56,7 +58,7 @@
     if (was === will && !pxChange) { featApply(); return; }
     var w = document.createElement('div'), R = Math.hypot(window.innerWidth, window.innerHeight);
     w.className = 'theme-wave';
-    w.style.background = t === 'red' ? '#0c0303' : t === 'green' ? '#cee9d0' : will ? '#16140f' : '#ebe4d7';
+    w.style.background = t === 'glas' ? '#18191b' : t === 'red' ? '#0c0303' : t === 'green' ? '#cee9d0' : will ? '#16140f' : '#ebe4d7';
     if (t === 'red' || t === 'green') w.className += ' px-wave';
     w.style.left = (x - R) + 'px'; w.style.top = (y - R) + 'px'; w.style.width = w.style.height = (R * 2) + 'px';
     document.body.appendChild(w);
@@ -1560,13 +1562,11 @@
     st.textContent = '.la-glow{background-image:url(' + glow + ')}.la-cone{background-image:url(' + cone + ')}';
     document.head.appendChild(st);
   }
-  function lampArt() {
-    var dust = '';
-    for (var k = 0; k < 5; k++) dust += '<i style="left:' + (22 + k * 14) + '%;animation-delay:-' + (k * 1.37).toFixed(2) + 's;animation-duration:' + (5.2 + (k % 3) * 1.3).toFixed(1) + 's"></i>';
-    return '<span class="la"><span class="la-glow"></span><span class="la-cone"></span><span class="la-halo"></span><span class="la-beam"></span><span class="la-cord"></span>' +
-      '<svg class="la-shade" viewBox="0 0 100 62"><path class="la-body" d="M50 3C31 3 19 19 11 52h78C81 19 69 3 50 3z"/><path class="la-hl" d="M33 13C26 21 21 33 18 46"/>' +
-      '<path class="la-rim" d="M9 51h82l-2 5H11z"/><ellipse class="la-bulb" cx="50" cy="57" rx="15" ry="5.5"/></svg>' +
-      '<span class="la-dust">' + dust + '</span></span>';
+  function lampArt() {   // echte Pendelleuchte; Glühen = fertiges Bild (kein Verlauf aus Code → keine Ringe, flüssig)
+    return '<span class="la"><img class="la-g" src="glow.png" alt=""><img class="la-g2" src="glow.png" alt="">' +
+      '<svg class="la-svg" viewBox="0 0 80 90"><line x1="40" y1="0" x2="40" y2="30" class="la-c"/><rect x="35.5" y="28" width="9" height="9" rx="2" class="la-k"/>' +
+      '<path class="la-sh" d="M8 64C10 44 24 36 40 36C56 36 70 44 72 64Z"/><path class="la-hi" d="M14 58C18 46 28 41 40 41C46 41 52 43 56 46C44 44 26 48 14 58Z"/>' +
+      '<ellipse class="la-in" cx="40" cy="64" rx="32" ry="4.5"/><ellipse class="la-b" cx="40" cy="65" rx="9" ry="3.6"/></svg></span>';
   }
   // Einschalten wie eine echte Lampe: kurzes Flackern, dann warmes Glühen
   function ignite(el) { el.classList.remove('ignite'); void el.offsetWidth; el.classList.add('ignite'); clearTimeout(el.__ig); el.__ig = setTimeout(function () { el.classList.remove('ignite'); }, 900); }
@@ -1613,6 +1613,7 @@
   function homePrinter() {
     var p = json(call('printer'), null);
     if (!p) p = window.Hub ? {} : { name: 'P2S', connected: true, ready: true, gcode_state: 'RUNNING', mc_percent: 62, mc_remaining_time: 47, subtask_name: 'Gehäuse_v8_Pult' };
+    if (!PR.data || PG.page === 0) PR.data = p;
     var run = p.gcode_state === 'RUNNING', pct = p.mc_percent == null ? null : +p.mc_percent;
     var st = !p.ready ? 'NICHT EINGERICHTET' : !p.connected ? 'OFFLINE' : (PR_STATES[p.gcode_state] || p.gcode_state || '…');
     st = st.charAt(0) + st.slice(1).toLowerCase();
@@ -1628,6 +1629,7 @@
     var tf = 'scaleX(' + ((pct || 0) / 100).toFixed(3) + ')';
     if (bar.firstChild.style.transform !== tf) bar.firstChild.style.transform = tf;
     bar.className = 'h-seg' + (run ? ' run' : '');
+    gbarTick();
   }
   function homeLoop() {
     if (PG.page !== 0 || screenState !== 'on' || openId) return;
@@ -1647,6 +1649,7 @@
     setTimeout(function () { $('testpic').className = 'testpic on'; }, 400);
   }
   function initHome() {
+    gbarInit();
     document.body.classList.add('no-dock');
     setInterval(function () { if (PG.page === 0 && screenState === 'on') homeTick(); }, 250);
     autoLoad(); homeLoop();
@@ -1697,6 +1700,27 @@
       PG.hideT = setTimeout(function () { PG.from = PG.page; pgApply(false); document.body.classList.remove('pg-moving'); }, 520);
     }
   }
+  // ---------- Glas-Look: Kopfzeile mit Begrüßung, Reitern und Status-Pille ----------
+  var GTABS = [[0, 'Start'], [P_LAMPS, 'Licht'], [P_PRINTER, 'Drucker'], [P_APPS, 'Apps']];
+  function gbarInit() {
+    var h = '';
+    GTABS.forEach(function (t) { h += '<button data-p="' + t[0] + '">' + t[1] + '</button>'; });
+    $('gTabs').innerHTML = h;
+    each('#gTabs button', function (b) { b.addEventListener('click', function () { pgGo(+b.getAttribute('data-p')); }); });
+    $('gPill').addEventListener('click', function () { if (PG.page === 0 && $('gPill').__pr) pgGo(P_PRINTER); });
+    gbarSync(); setInterval(gbarTick, 15000);
+  }
+  function gbarSync() { each('#gTabs button', function (b) { var on = +b.getAttribute('data-p') === PG.page; if (b.classList.contains('on') !== on) b.classList.toggle('on', on); }); gbarTick(); }
+  function gbarTick() {
+    var d = new Date(), hr = d.getHours();
+    txt('gHi', (hr < 5 ? 'Gute Nacht' : hr < 11 ? 'Guten Morgen' : hr < 17 ? 'Hallo' : 'Guten Abend') + ', Max');
+    txt('gDate', DAYS[d.getDay()].slice(0, 2) + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()] + ' · Werkstatt');
+    var p = PR.data || {}, pr = PG.page === 0 && p.ready && p.connected && (p.gcode_state === 'RUNNING' || p.gcode_state === 'PAUSE' || p.gcode_state === 'FINISH' || p.gcode_state === 'FAILED');
+    var t = '';
+    if (pr) t = '● Drucker ' + (p.gcode_state === 'FINISH' ? 'fertig' : p.gcode_state === 'FAILED' ? 'Fehler' : p.gcode_state === 'PAUSE' ? 'Pause' : (p.mc_percent || 0) + ' %');
+    else if (WX && WX.current) t = Math.round(WX.current.temperature_2m) + '° · ' + (WMO[WX.current.weather_code] || '');
+    $('gPill').__pr = !!pr; txt('gPill', t); $('gPill').style.visibility = t ? '' : 'hidden';
+  }
   function pgGo(i) {
     i = Math.max(0, Math.min(PG.n - 1, i));
     var changed = i !== PG.page;
@@ -1706,6 +1730,7 @@
     pgApply(true);
     each('#dots i', function (d, k) { d.className = k === i ? 'on' : ''; });
     $('dotBar').style.transform = 'translate3d(' + (i * 17) + 'px,0,0)';
+    gbarSync();
     if (changed) setTimeout(function () { pgEnter(i); }, 60);   // Arbeit erst nach dem ersten Bild der Fahrt
   }
   // Überschrift „entschlüsselt“ sich beim Hereinkommen – wie am PC (nur Text, kostet nichts)
@@ -1917,9 +1942,9 @@
     txt('prLeft', rem == null ? '–' : rem >= 60 ? Math.floor(rem / 60) + ' h ' + (rem % 60) + ' min' : rem + ' min');
     if (rem != null && p.gcode_state === 'RUNNING') { var e = new Date(Date.now() + rem * 60000); txt('prEta', pad(e.getHours()) + ':' + pad(e.getMinutes())); } else txt('prEta', '–');
     txt('prLayer', p.total_layer_num ? p.layer_num + ' / ' + p.total_layer_num : '–');
-    txt('prNozzle', p.nozzle_temper != null ? Math.round(p.nozzle_temper) + '° / ' + Math.round(p.nozzle_target_temper || 0) + '°' : '–');
-    txt('prBed', p.bed_temper != null ? Math.round(p.bed_temper) + '° / ' + Math.round(p.bed_target_temper || 0) + '°' : '–');
-    txt('prConn', p.connected ? 'VERBUNDEN' : (p.error || 'GETRENNT').toUpperCase().slice(0, 22));
+    txt('prNozzle', p.nozzle_temper != null ? Math.round(p.nozzle_temper) + '°' : '–');
+    txt('prBed', p.bed_temper != null ? Math.round(p.bed_temper) + '°' : '–');
+    txt('prConn', p.connected ? 'Verbunden' : String(p.error || 'Getrennt').slice(0, 22));
   }
   // kleiner Pixel-Drucker: Kopf fährt hin und her, das Objekt wächst mit dem Fortschritt
   function prDraw() {

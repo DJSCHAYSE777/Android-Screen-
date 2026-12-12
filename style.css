@@ -1298,3 +1298,93 @@ html.tft .atile.set, .atile.set { background: var(--acc, var(--ink)) !important;
 .camfx-hint { position: absolute; left: 0; right: 0; bottom: 3vh; text-align: center; font: 500 1.9vh/1 Inter, sans-serif; color: #555; opacity: 0; transition: opacity .3s .4s; }
 .camfx.full .camfx-state, .camfx.full .camfx-hint { opacity: 1; }
 .pr-art { cursor: pointer; }
+
+/* ============ GLAS-LOOK (monochrom, 12.12.) – nur Transform/Opacity animiert, kein Weichzeichner ============ */
+.la-svg { position: absolute; left: calc(var(--u, 1vh) * -8); top: 0; width: calc(var(--u, 1vh) * 16); height: calc(var(--u, 1vh) * 18); overflow: visible; }
+.la-c { stroke: #6b6f74; stroke-width: 1.2; } .la-k { fill: #3a3c40; } .la-sh { fill: #4a4d52; } .la-hi { fill: #6a6e74; opacity: .7; }
+.la-in { fill: #2b2d30; transition: fill .5s ease; } .la-b { fill: #fff6e6; opacity: 0; transition: opacity .4s ease; }
+.la-g, .la-g2 { position: absolute; opacity: 0; transition: opacity .7s ease; pointer-events: none; }
+.la-g { left: calc(var(--u, 1vh) * -23); top: calc(var(--u, 1vh) * -10); width: calc(var(--u, 1vh) * 46); height: calc(var(--u, 1vh) * 46); }
+.la-g2 { left: calc(var(--u, 1vh) * -7.7); top: calc(var(--u, 1vh) * 5.1); width: calc(var(--u, 1vh) * 15.4); height: calc(var(--u, 1vh) * 15.4); }
+.on .la-in { fill: #ffe2b0; } .on .la-b { opacity: 1; } .on .la-g { opacity: .82; } .on .la-g2 { opacity: .9; }
+.ignite .la-g, .ignite .la-g2 { animation: glFlick .8s linear both; }
+@keyframes glFlick { 0% { opacity: 0; } 12% { opacity: .7; } 20% { opacity: .15; } 34% { opacity: .85; } 44% { opacity: .4; } 100% { opacity: .85; } }
+
+.gbar { display: none; }
+html.gl .gbar { display: block; position: absolute; left: 0; top: 0; width: 100vw; height: 13vh; z-index: 10; pointer-events: none; }
+html.gl body, html.gl #app { background: #151617 url(bg.jpg) 0 0 / 100vw 100vh no-repeat !important; }
+html.gl { --bg: #151617; --s1: rgba(40,42,45,.62); --s2: rgba(56,58,62,.7); --line: rgba(255,255,255,.09); --ink: #eef0f2; --ink2: #a3a8ad; --ink3: #7c8186; --acc: #eef0f2; }
+html.gl #home, html.gl .page { background: transparent !important; }
+html.gl .g-hi { position: absolute; left: 2.34vw; top: 3.67vh; font: 600 4.33vh/1 Inter, sans-serif; color: #eef0f2; }
+html.gl .g-date { position: absolute; left: 2.34vw; top: 9.00vh; font: 500 2.83vh/1 Inter, sans-serif; color: #9a9fa4; }
+html.gl .g-tabs { position: absolute; left: 33.20vw; top: 3.33vh; height: 7.33vh; padding: 3px 4px; border-radius: 22px; background: rgba(40,42,45,.62); border: 1px solid rgba(255,255,255,.09); pointer-events: auto; white-space: nowrap; }
+html.gl .g-tabs button { height: 6.00vh; padding: 0 17px; border-radius: 18px; font: 500 3.17vh/6.00vh Inter, sans-serif; color: #d6dade; background: transparent; transition: background .3s ease, color .3s ease; }
+html.gl .g-tabs button.on { background: #eef0f2; color: #111214; font-weight: 600; }
+html.gl .g-pill { position: absolute; right: 2.34vw; top: 3.33vh; height: 7.33vh; padding: 0 20px; border-radius: 22px; background: rgba(40,42,45,.62); border: 1px solid rgba(255,255,255,.09); font: 500 3.17vh/7.00vh Inter, sans-serif; color: #dbe0e4; pointer-events: auto; white-space: nowrap; }
+html.gl .g-pill:active, html.gl .g-tabs button:active { transform: scale(.96); }
+html.gl .fx, html.gl #tbtn, html.gl #book, html.gl .wk-title, html.gl #home .date, html.gl .dots, html.gl .dockbtn, html.gl .side, html.gl .pg-head, html.gl .h-r, html.gl .hgrid .h-pr { display: none !important; }
+html.gl .tpill { top: 14.67vh !important; }
+
+/* Kacheln: halbtransparente, flache Fläche über dem ruhigen Hintergrundbild */
+html.gl .htile, html.gl .hl, html.gl .lamp, html.gl .atile, html.gl .pr-art, html.gl .pr-info, html.gl .group .row, html.gl .rule {
+  background: rgba(40,42,45,.6) !important; border: 1px solid rgba(255,255,255,.09) !important; border-radius: 26px !important; box-shadow: none !important; }
+html.gl .htile::before, html.gl .htile::after, html.gl .hl::before, html.gl .hl::after { display: none !important; }
+
+/* Startseite: Uhr + Wetter oben, drei Lampen unten */
+html.gl .hgrid .h-clock { left: 1.95vw; top: 14.67vh; width: 58.59vw !important; height: 36.33vh !important; padding: 0 !important; overflow: hidden; }
+html.gl .h-clock::after { content: 'Uhrzeit'; display: block !important; position: absolute; left: 2.54vw; top: 4.00vh; font: 500 3.17vh/1 Inter, sans-serif; color: #9a9fa4; }
+html.gl .h-clock .clock { position: absolute; left: 2.15vw; top: 9.33vh; width: auto; font-size: 18.00vh !important; transform: none !important; }
+html.gl .h-clock .clock .classic { font: 300 18.00vh/1 Inter, sans-serif !important; letter-spacing: -4px; color: #eef0f2 !important; }
+html.gl .h-clock .hsec { position: absolute !important; left: 2.54vw; right: 2.54vw; bottom: 4.33vh; top: auto !important; width: auto !important; height: 0.67vh !important; border-radius: 2px; background: rgba(255,255,255,.12) !important; overflow: hidden; }
+html.gl .h-clock .hsec i { display: block; height: 0.67vh; width: 100%; background: #eef0f2 !important; transform-origin: 0 0; }
+html.gl .hgrid .h-wx { left: 62.11vw; top: 14.67vh; width: 35.94vw !important; height: 36.33vh !important; padding: 0 !important; margin: 0 !important; display: block !important; text-align: left; }
+html.gl .h-wx::after { content: 'Gailbach'; display: block !important; position: absolute; left: 2.34vw; top: 4.00vh; font: 500 3.17vh/1 Inter, sans-serif; color: #9a9fa4; }
+html.gl .h-wx .wt-ico { position: absolute; right: 2.34vw; top: 10.00vh; width: 6.25vw; height: 10.67vh; animation: none; opacity: .85; }
+html.gl .h-wx .wt-main { position: absolute; left: 2.15vw; top: 10.00vh; margin: 0; }
+html.gl .h-wx .wt-temp { font: 300 12.67vh/1 Inter, sans-serif !important; letter-spacing: -2px; color: #eef0f2; }
+html.gl .h-wx .wt-desc { margin-top: 2.33vh; font: 500 3.33vh/1.2 Inter, sans-serif !important; color: #d6dade; text-transform: none; letter-spacing: 0; }
+html.gl .h-wx .wt-side { position: absolute; left: 2.34vw; bottom: 4.00vh; margin: 0; padding: 0; border: 0; }
+html.gl .h-wx .wt-hl { font: 500 2.83vh/1 Inter, sans-serif !important; color: #9a9fa4; }
+html.gl .hgrid .h-light { left: 1.95vw; top: 53.67vh; width: 96.09vw !important; height: 43.00vh !important; padding: 0 !important; background: transparent !important; border: 0 !important; overflow: visible; }
+html.gl #hLamps { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: -webkit-flex; display: flex; margin: 0; padding: 0; }
+html.gl #hLamps .hl { --u: 1.60vh; -webkit-flex: 1; flex: 1; height: 43.00vh; margin: 0 0 0 16px; padding: 0; overflow: hidden; text-align: left; }
+html.gl #hLamps .hl:first-child { margin-left: 0; }
+html.gl #hLamps .hl.on { background: rgba(58,54,49,.62) !important; border-color: rgba(255,226,176,.22) !important; }
+html.gl #hLamps .hl.off { opacity: .6; }
+html.gl #hLamps .la { position: absolute; left: 50%; top: 0; width: 0; height: 0; }
+html.gl #hLamps .hl-n { position: absolute; left: 2.34vw; bottom: 9.33vh; font: 600 4.00vh/1 Inter, sans-serif; color: #eef0f2; }
+html.gl #hLamps .hl-s { position: absolute; left: 2.34vw; bottom: 4.33vh; font: 500 3.00vh/1 Inter, sans-serif; color: #9a9fa4; white-space: nowrap; }
+html.gl #hLamps .hl.on .hl-s { color: #f3dcb4; }
+html.gl #hLamps .hl:active { transform: scale(.97); }
+
+/* Unterseiten: Platz für die Kopfzeile */
+html.gl .page { padding: 88px 20px 20px !important; }
+html.gl .lamps { height: 82.00vh !important; margin-top: 0 !important; }
+html.gl .lamp { --u: 1.60vh; }
+html.gl .lamp.on { background: rgba(58,54,49,.62) !important; border-color: rgba(255,226,176,.22) !important; }
+html.gl .lamp .lamp-name { margin-top: 50.00vh !important; }
+
+/* Drucker-Seite: großes Livebild links, Werte rechts */
+html.gl .pr { position: absolute; left: 1.95vw; top: 14.67vh; width: 96.09vw; height: 82.00vh; display: block; }
+html.gl .pr-art { position: absolute; left: 0; top: 0; width: 62.50vw; height: 82.00vh; overflow: hidden; }
+html.gl .pr-art canvas { width: 70%; }
+html.gl .pr-info { position: absolute; left: 64.06vw; top: 0; width: 32.03vw; height: 82.00vh; padding: 24px !important; }
+html.gl .pr-pct { font: 300 14.00vh/1 Inter, sans-serif; letter-spacing: -2px; }
+html.gl .pr-file { font: 500 3.17vh/1.3 Inter, sans-serif; color: #a3a8ad; margin-top: 1.67vh; }
+html.gl .pr-grid > div { width: 50%; margin-bottom: 3.00vh; }
+html.gl .pr-grid label { font: 500 2.50vh/1 Inter, sans-serif; letter-spacing: 0; text-transform: none; color: #8a8f94; }
+html.gl .pr-grid b { font: 300 4.33vh/1.1 Inter, sans-serif; margin-top: 1.00vh; }
+html.gl .segbar i, html.gl .h-seg i { background: #eef0f2 !important; }
+html.gl .pg-empty { top: 23.33vh; }
+html.gl .tpill:not(.on) { display: none !important; }
+html.gl #hLamps .hl-n { left: 2.34vw !important; right: auto !important; bottom: 9.33vh !important; text-align: left !important; font: 600 4vh/1 Inter, sans-serif !important; }
+html.gl #hLamps .hl-s { left: 2.34vw !important; right: auto !important; bottom: 4.33vh !important; text-align: left !important; font: 500 3vh/1 Inter, sans-serif !important; }
+html.gl #pgPrinter .pr { position: absolute !important; left: 1.95vw !important; top: 14.67vh !important; width: 96.09vw !important; height: 82vh !important; margin: 0 !important; padding: 0 !important; background: transparent !important; border: 0 !important; display: block !important; }
+html.gl #pgPrinter .pr-art { position: absolute !important; left: 0 !important; top: 0 !important; width: 62.5vw !important; height: 82vh !important; padding: 0 !important; }
+html.gl #pgPrinter .pr-info { position: absolute !important; left: 64.06vw !important; top: 0 !important; width: 32.03vw !important; height: 82vh !important; padding: 4vh 2.34vw !important; overflow: hidden; }
+html.gl #pgPrinter .pr-pct { font: 300 14vh/1 Inter, sans-serif !important; letter-spacing: -.03em; }
+html.gl #pgPrinter .pr-grid b { font: 300 3.6vh/1.15 Inter, sans-serif !important; white-space: nowrap; text-transform: none; }
+html.gl #pgPrinter .pr-grid label { font: 500 2.5vh/1 Inter, sans-serif !important; color: #8a8f94 !important; }
+html.gl #pgPrinter .pr-grid > div { margin-bottom: 3vh !important; }
+html.gl #pgPrinter .pr-file { font: 500 3vh/1.2 Inter, sans-serif !important; color: #a3a8ad !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.gl .pr-ico { stroke: #6b6f74 !important; }

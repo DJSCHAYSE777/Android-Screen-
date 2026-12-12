@@ -1,7 +1,7 @@
 {
   "versionCode": 16,
   "versionName": "1.15",
-  "ui": "2026-12-12 17:18",
+  "ui": "2026-12-12 17:43",
   "apkSha256": "8f218d9dece4ddee5dba2e5188ee0049dc52db5d62a77e9fd156a3992c3c50e2",
-  "notes": "• Drucker-Kamera: Bild antippen → Vollbild, nochmal antippen → zurück\n• TFT-Ausgleich, Apps-Seite, kompakte Startseite"
+  "notes": "• Neuer Glas-Look: monochrom, ruhige Glas-Kacheln\n• Startseite: Uhr, Wetter, 3 echte Lampen mit warmem Glühen\n• Drucker komplett auf eigener Seite, oben Reiter"
 }
