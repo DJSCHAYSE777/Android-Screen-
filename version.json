@@ -1,7 +1,7 @@
 {
-  "versionCode": 13,
-  "versionName": "1.12",
-  "ui": "2026-12-11 23:41",
-  "apkSha256": "660d0e86f3b60e72d8fe0d54e653f80db99d944a44a76a8a7b553919e556d6a4",
-  "notes": "• Werkstatt-Look wie am PC: Kacheln mit Rahmen, Punktmatrix-Uhr, Rot/Grün\n• Sicherheitsnetz: Wächter lädt hängende Oberfläche neu, Absturz → Neustart, sicherer Modus\n• Updates nur noch auf Knopfdruck, Download wird geprüft"
+  "versionCode": 14,
+  "versionName": "1.13",
+  "ui": "2026-12-12 14:11",
+  "apkSha256": "19268afc0de292aadc9ed3a617538485fd25958447db1dd0c75c30ce1c9eb142",
+  "notes": "• Automatik: Kamera sieht dich → Lampe geht an, später wieder aus\n• Wischen deutlich flüssiger, weniger Rechenlast auf den Seiten\n• Neue Animationen: Überschriften entschlüsseln sich, Lampen blitzen beim Schalten"
 }

@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-11 23:41';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-12 14:11';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -27,6 +27,7 @@
   if (!store('wkLook', false)) { save('wkLook', true); THEME = 'red'; save('theme', 'red'); }   // einmalig: Werkstatt-Look wie am PC
   (function () { var f = store('feat', {}); for (var k in f) if (FEAT.hasOwnProperty(k)) FEAT[k] = f[k]; })();
   function featApply() {
+    CSSV = {}; RGBV = {};
     var h = [];
     if (!FEAT.crt) h.push('nocrt');
     if (!FEAT.bob) h.push('nobob');
@@ -1464,27 +1465,57 @@
   // ======================================================================
   //  WERKSTATT – Seiten zum Wischen: Lampen, Drucker, Plattenspieler, Welt
   // ======================================================================
-  var PG = { page: 0, n: 5, w: 0, drag: false, x0: 0, y0: 0, dx: 0, t0: 0, lock: '', pendingShift: null };
+  var PG = { page: 0, n: 5, drag: false, x0: 0, y0: 0, dx: 0, t0: 0, lock: '', raf: 0, from: 0, hideT: 0 };
   var PAGE_IDS = [null, 'pgLamps', 'pgPrinter', 'pgDeck', 'pgWorld'];
+  var PG_EASE = 'transform .48s cubic-bezier(.22,.9,.28,1)';
+  function pgEls() { if (!PG.els) PG.els = [$('home'), $('pgLamps'), $('pgPrinter'), $('pgDeck'), $('pgWorld')]; return PG.els; }
+  // Jede Seite ist eine eigene, bildschirmgroße Ebene. Nur die aktuelle und ihre Nachbarn
+  // werden gezeichnet – alles andere ist unsichtbar und kostet nichts.
   function pgApply(anim) {
-    var x = -PG.page * window.innerWidth + PG.dx;
-    var t = 'translate3d(' + x + 'px,0,0)', tr = anim ? 'transform .5s cubic-bezier(.2,.85,.25,1)' : 'none';
-    $('home').style.transition = $('pages').style.transition = tr;
-    $('home').style.transform = $('pages').style.transform = t;
+    var w = window.innerWidth, els = pgEls(), lo = Math.min(PG.page, PG.from) - 1, hi = Math.max(PG.page, PG.from) + 1;
+    if (!anim) { lo = PG.page - 1; hi = PG.page + 1; }
+    for (var i = 0; i < els.length; i++) {
+      var e = els[i], vis = i >= lo && i <= hi;
+      if (vis) {
+        if (e.style.visibility !== 'visible') e.style.visibility = 'visible';
+        e.style.transition = anim ? PG_EASE : 'none';
+        e.style.transform = 'translate3d(' + Math.round((i - PG.page) * w + PG.dx) + 'px,0,0)';
+      } else if (e.style.visibility !== 'hidden') { e.style.visibility = 'hidden'; e.style.transition = 'none'; }
+    }
     $('side').style.opacity = PG.page === 0 && !PG.dx ? '' : '0';
+    var fx = $('fx'); if (fx) { var off = PG.page !== 0 || !!PG.dx; if (fx.classList.contains('pg-off') !== off) fx.classList.toggle('pg-off', off); }
+    if (anim) {   // nach der Fahrt: Seiten außerhalb wieder ausblenden
+      clearTimeout(PG.hideT);
+      PG.hideT = setTimeout(function () { PG.from = PG.page; pgApply(false); document.body.classList.remove('pg-moving'); }, 520);
+    }
   }
   function pgGo(i) {
     i = Math.max(0, Math.min(PG.n - 1, i));
     var changed = i !== PG.page;
-    PG.page = i; PG.dx = 0; pgApply(true);
+    PG.from = PG.page; PG.page = i; PG.dx = 0;
+    document.body.classList.add('pg-moving');
+    pgApply(true);
     each('#dots i', function (d, k) { d.className = k === i ? 'on' : ''; });
     $('dotBar').style.transform = 'translate3d(' + (i * 17) + 'px,0,0)';
-    if (changed) pgEnter(i);
+    if (changed) setTimeout(function () { pgEnter(i); }, 60);   // Arbeit erst nach dem ersten Bild der Fahrt
+  }
+  // Überschrift „entschlüsselt“ sich beim Hereinkommen – wie am PC (nur Text, kostet nichts)
+  var GLYPHS = '#%&*+=/<>?01ABCDEFKLMNPRSTWXZ';
+  function decode(el, dur) {
+    if (!el || el.__dec) return;
+    var full = el.getAttribute('data-txt') || el.textContent; el.setAttribute('data-txt', full);
+    var t0 = Date.now(); dur = dur || 420; el.__dec = true;
+    (function step() {
+      var k = Math.min(1, (Date.now() - t0) / dur), n = Math.floor(full.length * k), out = full.slice(0, n);
+      for (var i = n; i < full.length; i++) out += full[i] === ' ' ? ' ' : GLYPHS[(Math.random() * GLYPHS.length) | 0];
+      el.textContent = out;
+      if (k < 1) setTimeout(step, 40); else { el.textContent = full; el.__dec = false; }
+    })();
   }
   function pgEnter(i) {
     lampsLoop(i === 1); printerLoop(i === 2); deckLoop(i === 3); worldLoop(i === 4);
     var id = PAGE_IDS[i];
-    if (id) { var el = $(id); el.className = 'page'; void el.offsetWidth; el.className = 'page enter'; }
+    if (id) { var el = $(id); el.className = 'page'; void el.offsetWidth; el.className = 'page enter'; decode(el.querySelector('.pg-title')); }
   }
   function initPager() {
     var d = $('dots'), h = '';
@@ -1495,7 +1526,7 @@
     function inZone(t) { return !openId && screenState === 'on' && !(t.closest ? t.closest('.dock, .sheet, .upd, .wotd, .ring, .side, .tt, .slider-tile, .news-list, .wx-hours, .tm-ring') : null); }
     app.addEventListener('touchstart', function (e) {
       if (!inZone(e.target)) return;
-      PG.drag = true; PG.lock = ''; PG.x0 = e.touches[0].clientX; PG.y0 = e.touches[0].clientY; PG.t0 = Date.now(); PG.dx = 0;
+      PG.drag = true; PG.lock = ''; PG.x0 = e.touches[0].clientX; PG.y0 = e.touches[0].clientY; PG.t0 = Date.now(); PG.dx = 0; PG.from = PG.page;
     }, { passive: true });
     app.addEventListener('touchmove', function (e) {
       if (!PG.drag) return;
@@ -1503,11 +1534,17 @@
       if (!PG.lock) { if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) PG.lock = 'x'; else if (Math.abs(dy) > 12) { PG.lock = 'y'; PG.drag = false; return; } }
       if (PG.lock !== 'x') return;
       if ((PG.page === 0 && dx > 0) || (PG.page === PG.n - 1 && dx < 0)) dx *= .3;   // Gummiband am Rand
-      PG.dx = dx; pgApply(false);
+      PG.dx = dx;
+      if (!PG.raf) PG.raf = requestAnimationFrame(function () {   // höchstens ein Update pro Bild
+        PG.raf = 0;
+        if (!document.body.classList.contains('pg-moving')) document.body.classList.add('pg-moving');
+        pgApply(false);
+      });
     }, { passive: true });
     app.addEventListener('touchend', function () {
       if (!PG.drag) return; PG.drag = false;
       if (PG.lock !== 'x') { PG.dx = 0; return; }
+      if (PG.raf) { cancelAnimationFrame(PG.raf); PG.raf = 0; }
       PG.swiped = Date.now();
       var v = PG.dx / Math.max(1, Date.now() - PG.t0), next = PG.page;
       if (PG.dx < -window.innerWidth * .2 || v < -.5) next++;
@@ -1522,7 +1559,11 @@
   var LAMP_CORE = [255, 244, 214], LAMP_MID = [255, 180, 84], LAMP_OUT = [255, 143, 60];
   var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   var LP = { list: [], timer: 0, raf: 0, data: [] };
-  function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#888'; }
+  var CSSV = {};
+  function cssVar(n) {   // getComputedStyle ist teuer → einmal je Theme lesen
+    if (!(n in CSSV)) CSSV[n] = getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#888';
+    return CSSV[n];
+  }
   function hexRgb(h) {
     var m = /rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)/.exec(h);
     if (m) return [+m[1] | 0, +m[2] | 0, +m[3] | 0];
@@ -1535,6 +1576,7 @@
     el.addEventListener('click', function () {
       var d = LP.data[i]; if (!d || !d.ready) return;
       L.press = 1;
+      L.el.classList.remove('hit'); void L.el.offsetWidth; L.el.classList.add('hit');
       var on = d.state !== 1;
       call('lampSet', i, on);
       d.pending = true; d.state = on ? 1 : 0; L.target = on ? 1 : 0;
@@ -1543,9 +1585,12 @@
     });
     return L;
   }
+  var RGBV = {};
+  function rgbVar(n) { return RGBV[n] || (RGBV[n] = hexRgb(cssVar(n))); }
   function lampDraw(L, t) {
-    var c = L.cv.getContext('2d'), W = 40, H = 60, img = c.createImageData(W, H), p = img.data;
-    var bg = hexRgb(cssVar('--bg')), frame = hexRgb(cssVar('--s3')), ink = hexRgb(cssVar('--ink2'));
+    var c = L.ctx || (L.ctx = L.cv.getContext('2d')), W = 40, H = 60, img = L.img || (L.img = c.createImageData(W, H)), p = img.data;
+    for (var z = 0; z < p.length; z++) p[z] = 0;
+    var bg = rgbVar('--bg'), frame = rgbVar('--s3'), ink = rgbVar('--ink2');
     var g = L.glow, off = LP.data[L.i] && !LP.data[L.i].online;
     function put(x, y, rgb, a) { if (x < 0 || y < 0 || x >= W || y >= H) return; var o = (y * W + x) * 4; p[o] = rgb[0]; p[o + 1] = rgb[1]; p[o + 2] = rgb[2]; p[o + 3] = a === undefined ? 255 : a; }
     function mix(a, b, f) { return [a[0] + (b[0] - a[0]) * f | 0, a[1] + (b[1] - a[1]) * f | 0, a[2] + (b[2] - a[2]) * f | 0]; }
@@ -1573,7 +1618,8 @@
     // Funken
     L.sparks = L.sparks.filter(function (s) { s.x += s.vx; s.y += s.vy; s.vy += .08; s.life -= .035; if (s.life > 0) put(s.x | 0, s.y | 0, LAMP_CORE, (255 * s.life) | 0); return s.life > 0; });
     c.putImageData(img, 0, 0);
-    var sq = 1 - L.press * .08; L.cv.style.transform = 'scale(' + (1 + L.press * .04).toFixed(3) + ',' + sq.toFixed(3) + ')';
+    var tf = L.press > 0 ? 'scale(' + (1 + L.press * .04).toFixed(3) + ',' + (1 - L.press * .08).toFixed(3) + ')' : '';
+    if (L.tf !== tf) { L.tf = tf; L.cv.style.transform = tf; }   // Stil nur anfassen, wenn sich etwas ändert
   }
   function lampStep(t) {
     var busy = false;
@@ -1589,14 +1635,15 @@
     return busy;
   }
   var lampLast = 0;
-  function lampFrame(t) {
+  // Pixel-Art braucht keine 60 Bilder: 18 fps beim Schalten, 8 fps wenn nur Staub tanzt
+  function lampFrame() {
     LP.raf = 0;
-    if (PG.page !== 1 || screenState !== 'on') return;
-    if (t - lampLast < 55) { LP.raf = requestAnimationFrame(lampFrame); return; }   // ~18 fps reicht für Pixel-Art
-    lampLast = t;
-    if (lampStep(t)) LP.raf = requestAnimationFrame(lampFrame);
+    if (PG.page !== 1 || screenState !== 'on' || document.body.classList.contains('pg-moving')) { if (PG.page === 1) LP.raf = setTimeout(lampFrame, 200); return; }
+    var t = Date.now(), busy = lampStep(t);
+    var fast = false; LP.list.forEach(function (L) { if (L.press > 0 || L.sparks.length || L.wave >= 0 || Math.abs(L.target - L.glow) > .01) fast = true; });
+    if (busy) LP.raf = setTimeout(lampFrame, fast ? 55 : 125);
   }
-  function lampKick() { if (!LP.raf) LP.raf = requestAnimationFrame(lampFrame); }
+  function lampKick() { if (!LP.raf) LP.raf = setTimeout(lampFrame, 16); }
   function lampLabels() {
     var sum = 0, on = 0;
     LP.list.forEach(function (L, i) {
@@ -1607,6 +1654,7 @@
       var tt = '--:--:--';
       if (d.state === 1 && d.since > 0) { var s = Math.max(0, (Date.now() - d.since) / 1000 | 0); tt = pad(s / 3600 | 0) + ':' + pad((s / 60 | 0) % 60) + ':' + pad(s % 60); }
       var te = L.el.querySelector('.lamp-time'); if (te.textContent !== tt) te.textContent = tt;
+      var isAuto = AUTO.lamp === i; if (L.auto !== isAuto) { L.auto = isAuto; L.el.classList.toggle('auto', isAuto); }
       L.el.className = 'lamp' + (d.state === 1 ? ' on' : '') + (!d.online ? ' off' : '') + (d.pending ? ' pending' : '');
       if (d.state === 1) { on++; sum += d.watt || 0; }
     });
@@ -1627,7 +1675,7 @@
   function lampsLoop(on) {
     clearInterval(LP.timer);
     clearInterval(LP.clock);
-    if (on) { lampsPoll(); LP.timer = setInterval(lampsPoll, 2000); LP.clock = setInterval(lampLabels, 1000); }
+    if (on) { lampsPoll(); var a = json(call('autoInfo'), null); if (a) AUTO = a; LP.timer = setInterval(lampsPoll, 2000); LP.clock = setInterval(lampLabels, 1000); }
   }
 
   // ---------- Drucker ----------
@@ -1707,12 +1755,12 @@
     DK.armTarget = playing ? 18 + (dur > 0 ? Math.min(1, pos / dur) : 0) * 16 : -4;
     $('ttArm').style.transform = 'rotate(' + DK.armTarget.toFixed(2) + 'deg)';
   }
-  function vizFrame(t) {
+  function vizFrame() {
     DK.raf = 0;
     if (PG.page !== 3 || screenState !== 'on') return;
-    DK.raf = requestAnimationFrame(vizFrame);
-    if (t - DK.last < 50) return;
-    DK.last = t;
+    DK.raf = setTimeout(vizFrame, 60);                    // ~16 fps genügt für Pixel-Balken
+    if (document.body.classList.contains('pg-moving')) return;
+    var t = Date.now();
     var b = json(call('spectrum'), null);
     if (!b) { b = []; for (var i = 0; i < 24; i++) b.push(DK.playing ? Math.abs(Math.sin(t / 300 + i * .7)) * (1 - i / 34) : 0); }
     var c = $('viz').getContext('2d'), W = 48, H = 26, acc = cssVar('--acc') || cssVar('--ink'), ink = cssVar('--ink'), dim = cssVar('--s2');
@@ -1732,7 +1780,7 @@
     if (!on) return;
     if (!DK.painted) { recordPaint(null); DK.painted = true; }
     deckUpdate(); dkTimer = setInterval(deckUpdate, 1000);
-    if (!DK.raf) DK.raf = requestAnimationFrame(vizFrame);
+    if (!DK.raf) DK.raf = setTimeout(vizFrame, 60);
   }
 
   // ---------- Nachrichten: große Schlagzeile, die weich durchwechselt ----------
@@ -1813,7 +1861,30 @@
   }
   var LAMP_F = [['name', 'Name'], ['ip', 'IP'], ['id', 'Geräte-ID'], ['key', 'Local Key', 1], ['watt', 'Watt']];
   var PR_F = [['name', 'Name'], ['ip', 'IP'], ['serial', 'Seriennummer'], ['code', 'Zugangscode', 1]];
+  // ---------- Automatik: Anwesenheit → Lampe ----------
+  var AUTO = { lamp: -1, offMin: 15, dark: true };
+  function autoRender() {
+    var a = json(call('autoInfo'), null);
+    if (!a) a = window.Hub ? AUTO : { lamp: 0, offMin: 15, dark: true, active: true, isDark: true, note: 'Werkbank an (du bist da)', at: Date.now() - 120000 };
+    AUTO = a;
+    each('#autoLamp button', function (b) { b.className = +b.getAttribute('data-v') === a.lamp ? 'on' : ''; });
+    each('#autoOff button', function (b) { b.className = +b.getAttribute('data-v') === a.offMin ? 'on' : ''; });
+    $('autoDark').className = 'switch' + (a.dark ? ' on' : '');
+    txt('autoDarkInfo', 'nach Sonnenstand in Gailbach · gerade ' + (a.isDark ? 'dunkel' : 'hell'));
+    txt('autoNote', a.note ? a.note + ' · ' + ago(a.at) : '–');
+    // Lampen-Namen aus der Konfiguration übernehmen
+    each('#autoLamp button', function (b) { var i = +b.getAttribute('data-v'); if (i >= 0 && LP.data[i] && LP.data[i].name) b.textContent = LP.data[i].name; });
+  }
+  function autoSave() { call('autoSet', AUTO.lamp, AUTO.offMin, !!AUTO.dark); autoRender(); }
+  function initAuto() {
+    each('#autoLamp button', function (b) { b.addEventListener('click', function () { AUTO.lamp = +b.getAttribute('data-v'); autoSave(); if (!window.Hub) autoMockSet(); }); });
+    each('#autoOff button', function (b) { b.addEventListener('click', function () { AUTO.offMin = +b.getAttribute('data-v'); autoSave(); if (!window.Hub) autoMockSet(); }); });
+    $('autoDark').addEventListener('click', function () { AUTO.dark = !AUTO.dark; autoSave(); if (!window.Hub) autoMockSet(); });
+  }
+  function autoMockSet() { each('#autoLamp button', function (b) { b.className = +b.getAttribute('data-v') === AUTO.lamp ? 'on' : ''; }); each('#autoOff button', function (b) { b.className = +b.getAttribute('data-v') === AUTO.offMin ? 'on' : ''; }); $('autoDark').className = 'switch' + (AUTO.dark ? ' on' : ''); }
+
   function devsRender() {
+    safe('Automatik', autoRender);
     var vi = json(call('vaultInfo'), null);
     if (vi) txt('vaultState', vi.has ? '✓ Freigeschaltet – aktualisiert sich automatisch' : 'Noch nicht freigeschaltet');
     var cfg = json(call('getConfig'), {}) || {}, lamps = cfg.lamps || [], prs = cfg.printers || [];
@@ -1848,6 +1919,7 @@
       });
     });
     $('devSave').addEventListener('click', devsSave);
+    initAuto();
     $('vaultGo').addEventListener('click', function () {
       var c = $('vaultCode').value;
       if (c.replace(/[^a-z0-9]/gi, '').length < 12) { toast('Code ist 12 Zeichen lang'); return; }
@@ -1861,6 +1933,8 @@
       }, 500);
     });
     window.addEventListener('resize', function () { pgApply(false); });
+    pgApply(false);
+    setTimeout(function () { decode($('wkTitle'), 700); }, 300);
     // Einmalig zeigen, dass rechts neue Seiten warten: Startseite lugt kurz zur Seite
     if (!store('peekSeen', false)) setTimeout(function () {
       if (PG.page !== 0 || openId) return;
