@@ -1502,3 +1502,19 @@ html.gl.tw2 .la-tag, html.gl.tw3 .la-tag { background: #453d36; }
 html.gl.tw2 #hLamps .hl.on, html.gl.tw2 .lamp.on, html.gl.tw3 #hLamps .hl.on, html.gl.tw3 .lamp.on { background: rgba(66,54,40,.7) !important; }
 /* Lampen wirklich warmweiß (~2700 K) */
 .on .la-in { fill: #ffc979; } .la-b { fill: #ffe2b0; }
+/* Sekunden-Leuchtpunkt um die Uhr-Kachel (ersetzt den Balken) */
+.secrun { display: none; }
+html.gl .h-clock { overflow: visible !important; }
+html.gl .h-clock .hsec { display: none !important; }
+html.gl .secrun { display: block; position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+html.gl .secrun i { position: absolute; left: -12px; top: -12px; width: 24px; height: 24px; background: url(spark.png) 0 0 / 100% 100% no-repeat;
+  -webkit-animation: secRun 60s linear infinite; animation: secRun 60s linear infinite; will-change: transform; }
+html.gl .secrun i.sr0 { left: -14px; top: -14px; width: 28px; height: 28px; }
+html.gl .secrun i.sr1 { opacity: .55; left: -9px; top: -9px; width: 18px; height: 18px; }
+html.gl .secrun i.sr2 { opacity: .38; left: -7px; top: -7px; width: 14px; height: 14px; }
+html.gl .secrun i.sr3 { opacity: .25; left: -5px; top: -5px; width: 10px; height: 10px; }
+html.gl .secrun i.sr4 { opacity: .15; left: -4px; top: -4px; width: 8px; height: 8px; }
+html.gl .secrun i.sr5 { opacity: .08; left: -3px; top: -3px; width: 6px; height: 6px; }
+/* Wetter-Fenster: nur weich einblenden */
+html.gl .sheet.wx { transform: none !important; transition: opacity .22s ease, visibility 0s linear .22s !important; }
+html.gl .sheet.wx.open { transition: opacity .22s ease, visibility 0s !important; }

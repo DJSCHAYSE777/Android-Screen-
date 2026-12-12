@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-12 19:49';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-12 19:56';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -273,6 +273,7 @@
     var tile = $('wtile'), sh = $('wx');
     if (!wxBuilt) wxRender();
     openId = 'wx';
+    if (THEME === 'glas') { sh.className = 'sheet wx open'; if (!WX) weather(); return; }   // nur weich einblenden – kein Zoomen, kein Nachladen
     sh.className = 'sheet wx open';
     if (sh.animate) {
       var a = tile.getBoundingClientRect(), b = sh.getBoundingClientRect();
@@ -1647,6 +1648,51 @@
     bar.className = 'h-seg' + (run ? ' run' : '');
     gbarTick();
   }
+  // ---------- Sekunden-Leuchtpunkt: fährt in 60 s einmal um die Uhr-Kachel, mit kleinem Funkenschweif ----------
+  // Die Bahn wird einmal als CSS-Keyframes berechnet → danach läuft alles auf der Grafikkarte (nur transform/opacity).
+  function secRunInit() {
+    var tile = document.querySelector('.h-clock'), host = $('secRun');
+    if (!tile || !host || THEME !== 'glas') return;
+    var W = tile.offsetWidth, H = tile.offsetHeight, R = Math.min(26, H / 4), pts = [];
+    if (!W || !H) return;
+    // Bahn im Uhrzeigersinn, Start oben in der Mitte (wie der Sekundenzeiger)
+    var segs = [];
+    segs.push(['l', W / 2, 0, W - R, 0]);
+    segs.push(['a', W - R, R, -90, 0]);
+    segs.push(['l', W, R, W, H - R]);
+    segs.push(['a', W - R, H - R, 0, 90]);
+    segs.push(['l', W - R, H, R, H]);
+    segs.push(['a', R, H - R, 90, 180]);
+    segs.push(['l', 0, H - R, 0, R]);
+    segs.push(['a', R, R, 180, 270]);
+    segs.push(['l', R, 0, W / 2, 0]);
+    var path = [];
+    segs.forEach(function (g) {
+      if (g[0] === 'l') { for (var k = 0; k <= 4; k++) path.push([g[1] + (g[3] - g[1]) * k / 4, g[2] + (g[4] - g[2]) * k / 4]); }
+      else { for (var j = 0; j <= 6; j++) { var an = (g[3] + (g[4] - g[3]) * j / 6) * Math.PI / 180; path.push([g[1] + R * Math.cos(an), g[2] + R * Math.sin(an)]); } }
+    });
+    var len = [0];
+    for (var i = 1; i < path.length; i++) len.push(len[i - 1] + Math.sqrt(Math.pow(path[i][0] - path[i - 1][0], 2) + Math.pow(path[i][1] - path[i - 1][1], 2)));
+    var tot = len[len.length - 1], kf = '', last = -1;
+    for (i = 0; i < path.length; i++) {
+      var pc = Math.round(len[i] / tot * 10000) / 100; if (pc <= last) continue; last = pc;
+      kf += pc + '%{-webkit-transform:translate3d(' + path[i][0].toFixed(1) + 'px,' + path[i][1].toFixed(1) + 'px,0);transform:translate3d(' + path[i][0].toFixed(1) + 'px,' + path[i][1].toFixed(1) + 'px,0)}';
+    }
+    var st = $('secRunKf') || document.createElement('style'); st.id = 'secRunKf';
+    st.textContent = '@-webkit-keyframes secRun{' + kf + '}@keyframes secRun{' + kf + '}';
+    if (!st.parentNode) document.head.appendChild(st);
+    var h = '';
+    for (var p = 0; p < 6; p++) h += '<i class="sr' + p + '"></i>';
+    host.innerHTML = h;
+    secRunSync();
+  }
+  function secRunSync() {   // auf die echte Sekunde stellen (negativer Start = schon unterwegs)
+    var d = new Date(), t = d.getSeconds() + d.getMilliseconds() / 1000;
+    each('#secRun i', function (e, k) {
+      var lag = k * .16;
+      e.style.webkitAnimationDelay = e.style.animationDelay = (-(t - lag)).toFixed(2) + 's';
+    });
+  }
   // ---------- Uhr-Kachel rechts: wechselnd Datum · Sonne · Drucker (weiches Überblenden, nur Deckkraft) ----------
   var ROT = { i: -1, t: 0 };
   function rotKinds() {
@@ -1706,6 +1752,8 @@
     document.body.classList.add('no-dock');
     setInterval(function () { if (PG.page === 0 && screenState === 'on') homeTick(); }, 250);
     setInterval(function () { rotStep(false); }, 2000); setTimeout(function () { rotStep(true); }, 1500);
+    setTimeout(secRunInit, 800); setInterval(function () { if (PG.page === 0 && !pgBusy() && screenState === 'on') secRunSync(); }, 10 * 60000);
+    window.addEventListener('resize', function () { setTimeout(secRunInit, 300); });
     autoLoad(); homeLoop();
     HOME.t = setInterval(homeLoop, 3000);
     $('hPr').addEventListener('click', function () { pgGo(P_PRINTER); });
@@ -1747,7 +1795,9 @@
     }
     requestAnimationFrame(f);
   }
-  function pgBusy() { return PG.drag || document.body.classList.contains('pg-moving'); }
+  // Klasse am <body> ändern heißt: ganze Seite neu durchrechnen. Im Glas-Look reicht ein Merker.
+  function pgMoving(on) { PG.moving = on; if (THEME !== 'glas' && document.body.classList.contains('pg-moving') !== on) document.body.classList.toggle('pg-moving', on); }
+  function pgBusy() { return PG.drag || PG.moving; }
   function pgApply(anim) {
     var w = window.innerWidth, els = pgEls(), lo = Math.min(PG.page, PG.from) - 1, hi = Math.max(PG.page, PG.from) + 1;
     if (!anim) { lo = PG.page - 1; hi = PG.page + 1; }
@@ -1767,7 +1817,7 @@
     }
     if (anim) {   // nach der Fahrt: Seiten außerhalb wieder ausblenden
       clearTimeout(PG.hideT);
-      PG.hideT = setTimeout(function () { PG.from = PG.page; pgApply(false); document.body.classList.remove('pg-moving'); PG.drag = false; if (PG.gbarLater) { PG.gbarLater = false; gbarTick(); } }, 520);
+      PG.hideT = setTimeout(function () { PG.from = PG.page; pgApply(false); pgMoving(false); PG.drag = false; if (PG.gbarLater) { PG.gbarLater = false; gbarTick(); } }, 520);
     }
   }
   // ---------- Glas-Look: Kopfzeile mit Begrüßung, Reitern und Status-Pille ----------
@@ -1812,8 +1862,8 @@
     i = Math.max(0, Math.min(PG.n - 1, i));
     var changed = i !== PG.page;
     PG.from = PG.page; PG.page = i; PG.dx = 0;
-    document.body.classList.toggle('on-home', i === 0);
-    document.body.classList.add('pg-moving');
+    if (THEME !== 'glas') document.body.classList.toggle('on-home', i === 0);
+    pgMoving(true);
     pgApply(true);
     if (changed) fpsMeasure();
     each('#dots i', function (d, k) { d.className = k === i ? 'on' : ''; });
@@ -1863,7 +1913,7 @@
       PG.dx = dx;
       if (!PG.raf) PG.raf = requestAnimationFrame(function () {   // höchstens ein Update pro Bild
         PG.raf = 0;
-        if (!document.body.classList.contains('pg-moving')) document.body.classList.add('pg-moving');
+        if (!PG.moving) pgMoving(true);
         pgApply(false);
       });
     }, { passive: true });
@@ -1965,7 +2015,7 @@
   // Pixel-Art braucht keine 60 Bilder: 18 fps beim Schalten, 8 fps wenn nur Staub tanzt
   function lampFrame() {
     LP.raf = 0;
-    if (PG.page !== P_LAMPS || screenState !== 'on' || document.body.classList.contains('pg-moving')) { if (PG.page === P_LAMPS) LP.raf = setTimeout(lampFrame, 200); return; }
+    if (PG.page !== P_LAMPS || screenState !== 'on' || PG.moving) { if (PG.page === P_LAMPS) LP.raf = setTimeout(lampFrame, 200); return; }
     var t = Date.now(), busy = lampStep(t);
     var fast = false; LP.list.forEach(function (L) { if (L.press > 0 || L.sparks.length || L.wave >= 0 || Math.abs(L.target - L.glow) > .01) fast = true; });
     if (busy) LP.raf = setTimeout(lampFrame, fast ? 55 : 125);
@@ -2057,7 +2107,7 @@
   var CAM = { shown: '', t: 0 };
   function camWanted() {
     var p = PR.data || {};
-    return PG.page === P_PRINTER && !openId && screenState === 'on' && !document.body.classList.contains('pg-moving') && store('cam', true) && !!p.ready && !!window.Hub;
+    return PG.page === P_PRINTER && !openId && screenState === 'on' && !PG.moving && store('cam', true) && !!p.ready && !!window.Hub;
   }
   function camSync() {
     if (CAM.full) return;   // Vollbild steuert sich selbst
@@ -2102,7 +2152,7 @@
     clearInterval(PR.timer); clearInterval(PR.art);
     if (!on) return;
     prPoll(); PR.timer = setInterval(prPoll, 2000);
-    PR.art = setInterval(function () { if (CAM.shown || document.body.classList.contains('pg-moving')) return; PR.t++; prDraw(); }, 110);
+    PR.art = setInterval(function () { if (CAM.shown || PG.moving) return; PR.t++; prDraw(); }, 110);
   }
 
   // ---------- Plattenspieler + Visualizer ----------
@@ -2138,7 +2188,7 @@
     DK.raf = 0;
     if (PG.page !== P_DECK || screenState !== 'on') return;
     DK.raf = setTimeout(vizFrame, 60);                    // ~16 fps genügt für Pixel-Balken
-    if (document.body.classList.contains('pg-moving')) return;
+    if (PG.moving) return;
     var t = Date.now();
     var b = json(call('spectrum'), null);
     if (!b) { b = []; for (var i = 0; i < 24; i++) b.push(DK.playing ? Math.abs(Math.sin(t / 300 + i * .7)) * (1 - i / 34) : 0); }
