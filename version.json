@@ -1,7 +1,7 @@
 {
-  "versionCode": 17,
-  "versionName": "1.16",
-  "ui": "2026-12-12 20:03",
-  "apkSha256": "99a4e481d2b74e2af4fe41ebc4b642d6e01c6778dc0326175d347a17c0a1c2bc",
-  "notes": "• Lampen: Glühfaden flackert leicht, Staub schwebt im Lichtkegel\n• Funke läuft um die Drucker-Pille, solange gedruckt wird\n• Regen und Schnee auf der Wetterkachel\n• Sekunden-Leuchtpunkt um die Uhr"
+  "versionCode": 18,
+  "versionName": "1.17",
+  "ui": "2026-12-12 21:27",
+  "apkSha256": "a9ecf514a99b12253b4d82618686ffbc34e7e2da0fe49626be20c2a3f92d2271",
+  "notes": "• Licht geht jetzt zuverlässig aus, wenn niemand da ist – auch wenn du die Lampe von Hand eingeschaltet hast\n• Bewegungserkennung robuster: lernt das Bildrauschen, einzelne Ausreißer zählen nicht\n• Neu: Empfindlichkeit Niedrig/Mittel/Hoch (Einstellungen → Funktionen)"
 }

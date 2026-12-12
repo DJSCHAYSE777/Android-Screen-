@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-12 20:03';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-12 21:27';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -787,6 +787,7 @@
     cls($('f_cam'), 'f_cam', 'switch' + (p.enabled ? ' on' : ''));
     cls($('f_face'), 'f_face', 'switch' + (p.faceOn !== false ? ' on' : '') + (p.enabled ? '' : ' dim'));
     cls($('f_motion'), 'f_motion', 'switch' + (p.motionOn !== false ? ' on' : '') + (p.enabled ? '' : ' dim'));
+    each('#sensSeg button', function (b) { b.className = +b.getAttribute('data-v') === (p.sens == null ? 1 : p.sens) ? 'on' : ''; });
     cls($('f_upd'), 'f_upd', 'switch' + (u.auto ? ' on' : ''));
     each('#themeSeg button', function (b) { b.className = b.getAttribute('data-v') === THEME ? 'on' : ''; });
     each('#fxSeg button', function (b) { b.className = b.getAttribute('data-v') === FX.mode ? 'on' : ''; });
@@ -817,6 +818,7 @@
     $('f_cam').addEventListener('click', function () { var p = json(call('presenceInfo'), {}); call('setPresence', !p.enabled); setTimeout(featRender, 150); });
     $('f_face').addEventListener('click', function () { var p = json(call('presenceInfo'), {}); call('setFace', p.faceOn === false); setTimeout(featRender, 100); });
     $('f_motion').addEventListener('click', function () { var p = json(call('presenceInfo'), {}); call('setMotion', p.motionOn === false); setTimeout(featRender, 100); });
+    each('#sensSeg button', function (b) { b.addEventListener('click', function () { call('setMotionSens', +b.getAttribute('data-v')); setTimeout(featRender, 100); }); });
     $('f_upd').addEventListener('click', function () { var u = json(call('updateInfo'), {}); call('setAutoUpdate', !u.auto); setTimeout(featRender, 100); });
   }
 
