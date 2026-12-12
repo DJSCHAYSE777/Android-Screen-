@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-12 19:41';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-12 19:49';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -38,6 +38,7 @@
     if (THEME === 'red' || THEME === 'green') h.push('px', 'px-' + THEME);
     if (store('tft', true)) h.push('tft');
     if (THEME === 'glas') h.push('gl');
+    if (THEME === 'glas') h.push('tw' + store('tw', 2));   // Farbtemperatur gegen den Blaustich
     document.documentElement.className = h.join(' ');
   }
   function isPx() { return THEME === 'red' || THEME === 'green'; }   // Werkstatt-Look wie am PC
@@ -779,6 +780,7 @@
   var FEAT_JS = ['weather', 'sidebar', 'center', 'autoOff', 'crt', 'bob', 'wotd'];
   function featRender() {
     if ($('tftOn')) $('tftOn').className = 'switch' + (store('tft', true) ? ' on' : '');
+    each('#twSeg button', function (b) { b.className = +b.getAttribute('data-v') === store('tw', 2) ? 'on' : ''; });
     FEAT_JS.forEach(function (k) { cls($('f_' + k), 'f_' + k, 'switch' + (FEAT[k] ? ' on' : '')); });
     var p = json(call('presenceInfo'), {}), u = json(call('updateInfo'), {});
     cls($('f_cam'), 'f_cam', 'switch' + (p.enabled ? ' on' : ''));
@@ -1578,8 +1580,7 @@
       '<svg class="la-svg" viewBox="0 0 80 90"><line x1="40" y1="0" x2="40" y2="30" class="la-c"/><rect x="35.5" y="28" width="9" height="9" rx="2" class="la-k"/>' +
       '<path class="la-sh" d="M8 64C10 44 24 36 40 36C56 36 70 44 72 64Z"/><path class="la-hi" d="M14 58C18 46 28 41 40 41C46 41 52 43 56 46C44 44 26 48 14 58Z"/>' +
       '<ellipse class="la-in" cx="40" cy="64" rx="32" ry="4.5"/><ellipse class="la-b" cx="40" cy="65" rx="9" ry="3.6"/>' +
-      '<path id="' + id + '" d="M9.5 64.5C12 54.5 24 50.2 40 50.2C56 50.2 68 54.5 70.5 64.5" fill="none"/>' +
-      '<text class="la-t"><textPath href="#' + id + '" xlink:href="#' + id + '" startOffset="50%" text-anchor="middle">' + escH(name || '') + '</textPath></text></svg></span>';
+      '</svg><span class="la-tag"><i></i><b>' + escH(name || '') + '</b></span></span>';
   }
   // Einschalten wie eine echte Lampe: kurzes Flackern, dann warmes Glühen
   function ignite(el) { el.classList.remove('ignite'); void el.offsetWidth; el.classList.add('ignite'); clearTimeout(el.__ig); el.__ig = setTimeout(function () { el.classList.remove('ignite'); }, 900); }
@@ -1976,7 +1977,7 @@
     LP.list.forEach(function (L, i) {
       var d = LP.data[i] || {};
       var ne = L.el.querySelector('.lamp-name'), nm = d.name || ''; if (ne.textContent !== nm) ne.textContent = nm;
-      var tp = L.el.querySelector('.la-t textPath'); if (tp && tp.textContent !== nm) tp.textContent = nm;
+      var tp = L.el.querySelector('.la-tag b'); if (tp && tp.textContent !== nm) tp.textContent = nm;
       var st = !d.ready ? 'Nicht eingerichtet' : d.pending ? 'Schaltet …' : !d.online ? 'Offline' : d.state === 1 ? 'An' : 'Aus';
       if (THEME === 'glas' && d.ready && d.online && !d.pending) st = '';
       var se = L.el.querySelector('.lamp-state'); if (se.textContent !== st) se.textContent = st;
@@ -2372,6 +2373,7 @@
     $('testPic').addEventListener('click', testPicShow);
     $('testpic').addEventListener('click', function () { $('testpic').className = 'testpic'; });
     $('tftOn').addEventListener('click', function () { save('tft', !store('tft', true)); featApply(); featRender(); });
+    each('#twSeg button', function (b) { b.addEventListener('click', function () { save('tw', +b.getAttribute('data-v')); featApply(); featRender(); }); });
     $('setBack').addEventListener('click', function () { setOverview(true); });
     startLoops();
     setInterval(weather, 30 * 60 * 1000);

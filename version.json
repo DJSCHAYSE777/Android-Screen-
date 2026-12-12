@@ -1,7 +1,7 @@
 {
   "versionCode": 17,
   "versionName": "1.16",
-  "ui": "2026-12-12 19:41",
+  "ui": "2026-12-12 19:49",
   "apkSha256": "99a4e481d2b74e2af4fe41ebc4b642d6e01c6778dc0326175d347a17c0a1c2bc",
-  "notes": "• Uhr-Kachel rechts: wechselt alle 20 s weich zwischen Datum, Sonnenbogen und Drucker-Ring\n• TFT-Ausgleich: Grautöne wärmer\n• Lampen-Name größer, Wettertext schärfer"
+  "notes": "• Lampen: Namensschild am Kabel, Licht jetzt richtig warmweiß\n• Neu: Farbtemperatur (Einstellungen → Funktionen) gegen den Blaustich, Standard „Wärmer“\n• Uhr-Kachel wechselt Datum · Sonne · Drucker"
 }

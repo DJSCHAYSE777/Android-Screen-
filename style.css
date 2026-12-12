@@ -1452,7 +1452,7 @@ html.gl .h-wx .wt-side { left: auto !important; right: 2.34vw !important; bottom
 html.gl .h-wx .wt-main { top: 9vh !important; }
 html.gl .h-wx .wt-desc { margin-top: 1.8vh !important; white-space: nowrap; max-width: 22vw; overflow: hidden; text-overflow: ellipsis; }
 /* TFT-Ausgleich: das Panel zieht Grau ins Blau/Lila → Grautöne leicht wärmer, damit sie am Board neutral wirken */
-html.gl.tft body, html.gl.tft #app, html.gl.tft #home, html.gl.tft .page, html.gl.tft .sheet { background: #171513 url(bg-tft.jpg) 0 0 / 100vw 100vh no-repeat !important; background-color: #171513 !important; }
+
 html.gl.tft .htile, html.gl.tft .hl, html.gl.tft .lamp, html.gl.tft .atile, html.gl.tft .pr-art, html.gl.tft .pr-info, html.gl.tft .group .row, html.gl.tft .rule,
 html.gl.tft .g-tabs, html.gl.tft .g-pill, html.gl.tft .wx-hours, html.gl.tft .wx-days { background: rgba(46,42,37,.62) !important; }
 html.gl.tft .g-pill.act, html.gl.tft .g-tabs button.on { background: #f3efe8 !important; }
@@ -1478,3 +1478,27 @@ html.gl .r-ring0 { fill: none; stroke: rgba(255,255,255,.12); stroke-width: 7; }
 html.gl .r-ring { fill: none; stroke: #eef0f2; stroke-width: 7; stroke-linecap: round; }
 html.gl .rot[data-k="pr"] b { position: absolute; right: 0; top: 6.6vh; width: 20vh; text-align: center; font-size: 5vh; }
 html.gl .rot[data-k="pr"] span { position: absolute; right: 0; top: 21.5vh; width: 20vh; margin: 0; text-align: center; font-size: 2.8vh; }
+/* Lampen: Namensschild am Kabel statt Druck auf dem Schirm */
+.la-t { display: none; }
+.la-tag { position: absolute; left: 0; top: calc(var(--u, 1vh) * 1.2); -webkit-transform: translateX(-50%) rotate(-3deg); transform: translateX(-50%) rotate(-3deg); -webkit-transform-origin: 50% 0; transform-origin: 50% 0;
+  padding: calc(var(--u, 1vh) * .95) calc(var(--u, 1vh) * 1.3) calc(var(--u, 1vh) * .7); border-radius: calc(var(--u, 1vh) * .6); background: #3b3d41; border: 1px solid rgba(255,255,255,.14); white-space: nowrap; pointer-events: none; }
+.la-tag i { position: absolute; left: 50%; top: calc(var(--u, 1vh) * .3); width: calc(var(--u, 1vh) * .5); height: calc(var(--u, 1vh) * .5); margin-left: calc(var(--u, 1vh) * -.25); border-radius: 50%; background: #1d1e20; }
+.la-tag b { display: block; font: 600 calc(var(--u, 1vh) * 1.45)/1 Inter, sans-serif; letter-spacing: .02em; color: #e3e5e7; }
+html.gl.tft .la-tag { background: #403b36; } html.gl.tft .la-tag b { color: #efe9e1; }
+
+/* Farbtemperatur (Einstellungen → Bildschirm): 0 neutral … 3 sehr warm. Nur fertige Bilder + flache Farben → kostet nichts */
+html.gl.tw1 body, html.gl.tw1 #app, html.gl.tw1 #home, html.gl.tw1 .page, html.gl.tw1 .sheet { background: #181614 url(bg-tw1.jpg) 0 0 / 100vw 100vh no-repeat !important; }
+html.gl.tw2 body, html.gl.tw2 #app, html.gl.tw2 #home, html.gl.tw2 .page, html.gl.tw2 .sheet { background: #191512 url(bg-tw2.jpg) 0 0 / 100vw 100vh no-repeat !important; }
+html.gl.tw3 body, html.gl.tw3 #app, html.gl.tw3 #home, html.gl.tw3 .page, html.gl.tw3 .sheet { background: #1a1410 url(bg-tw3.jpg) 0 0 / 100vw 100vh no-repeat !important; }
+html.gl.tw0 .htile, html.gl.tw0 .hl, html.gl.tw0 .lamp, html.gl.tw0 .atile, html.gl.tw0 .pr-art, html.gl.tw0 .pr-info, html.gl.tw0 .group .row, html.gl.tw0 .rule, html.gl.tw0 .g-tabs, html.gl.tw0 .g-pill, html.gl.tw0 .wx-hours, html.gl.tw0 .wx-days { background: rgba(40,42,45,.6) !important; }
+html.gl.tw1 .htile, html.gl.tw1 .hl, html.gl.tw1 .lamp, html.gl.tw1 .atile, html.gl.tw1 .pr-art, html.gl.tw1 .pr-info, html.gl.tw1 .group .row, html.gl.tw1 .rule, html.gl.tw1 .g-tabs, html.gl.tw1 .g-pill, html.gl.tw1 .wx-hours, html.gl.tw1 .wx-days { background: rgba(44,41,37,.62) !important; }
+html.gl.tw2 .htile, html.gl.tw2 .hl, html.gl.tw2 .lamp, html.gl.tw2 .atile, html.gl.tw2 .pr-art, html.gl.tw2 .pr-info, html.gl.tw2 .group .row, html.gl.tw2 .rule, html.gl.tw2 .g-tabs, html.gl.tw2 .g-pill, html.gl.tw2 .wx-hours, html.gl.tw2 .wx-days { background: rgba(48,41,34,.64) !important; }
+html.gl.tw3 .htile, html.gl.tw3 .hl, html.gl.tw3 .lamp, html.gl.tw3 .atile, html.gl.tw3 .pr-art, html.gl.tw3 .pr-info, html.gl.tw3 .group .row, html.gl.tw3 .rule, html.gl.tw3 .g-tabs, html.gl.tw3 .g-pill, html.gl.tw3 .wx-hours, html.gl.tw3 .wx-days { background: rgba(52,41,31,.66) !important; }
+html.gl.tw0 { --ink: #eef0f2; --ink2: #a3a8ad; } html.gl.tw1 { --ink: #f3efe8; --ink2: #b0aaa2; }
+html.gl.tw2 { --ink: #f6eee2; --ink2: #b8ad9f; } html.gl.tw3 { --ink: #f8ecdb; --ink2: #bfb09c; }
+html.gl.tw2 .g-pill.act, html.gl.tw2 .g-tabs button.on, html.gl.tw3 .g-pill.act, html.gl.tw3 .g-tabs button.on { background: #f6eee2 !important; }
+html.gl.tw2 .la-sh { fill: #57504a; } html.gl.tw3 .la-sh { fill: #5c524a; }
+html.gl.tw2 .la-tag, html.gl.tw3 .la-tag { background: #453d36; }
+html.gl.tw2 #hLamps .hl.on, html.gl.tw2 .lamp.on, html.gl.tw3 #hLamps .hl.on, html.gl.tw3 .lamp.on { background: rgba(66,54,40,.7) !important; }
+/* Lampen wirklich warmweiß (~2700 K) */
+.on .la-in { fill: #ffc979; } .la-b { fill: #ffe2b0; }
