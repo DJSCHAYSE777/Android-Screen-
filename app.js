@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-12 19:26';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-12 19:32';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -1578,7 +1578,7 @@
       '<svg class="la-svg" viewBox="0 0 80 90"><line x1="40" y1="0" x2="40" y2="30" class="la-c"/><rect x="35.5" y="28" width="9" height="9" rx="2" class="la-k"/>' +
       '<path class="la-sh" d="M8 64C10 44 24 36 40 36C56 36 70 44 72 64Z"/><path class="la-hi" d="M14 58C18 46 28 41 40 41C46 41 52 43 56 46C44 44 26 48 14 58Z"/>' +
       '<ellipse class="la-in" cx="40" cy="64" rx="32" ry="4.5"/><ellipse class="la-b" cx="40" cy="65" rx="9" ry="3.6"/>' +
-      '<path id="' + id + '" d="M13 59.5C16.5 48.5 27 44.5 40 44.5C53 44.5 63.5 48.5 67 59.5" fill="none"/>' +
+      '<path id="' + id + '" d="M9.5 64.5C12 54.5 24 50.2 40 50.2C56 50.2 68 54.5 70.5 64.5" fill="none"/>' +
       '<text class="la-t"><textPath href="#' + id + '" xlink:href="#' + id + '" startOffset="50%" text-anchor="middle">' + escH(name || '') + '</textPath></text></svg></span>';
   }
   // Einschalten wie eine echte Lampe: kurzes Flackern, dann warmes Glühen

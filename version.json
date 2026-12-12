@@ -1,7 +1,7 @@
 {
   "versionCode": 17,
   "versionName": "1.16",
-  "ui": "2026-12-12 19:26",
+  "ui": "2026-12-12 19:32",
   "apkSha256": "99a4e481d2b74e2af4fe41ebc4b642d6e01c6778dc0326175d347a17c0a1c2bc",
-  "notes": "• Reiter-Reihenfolge = Wisch-Reihenfolge: Start · Licht · Drucker · Apps\n• Lampen: Name auf den Schirm gedruckt, kein „an/aus“ mehr\n• Flüssigeres Wischen: deckende Seiten, keine Änderungen während der Fahrt\n• Unterschriebene Updates"
+  "notes": "• Lampen-Name tiefer und größer auf dem Schirm\n• Wetterkachel: Text größer und schärfer\n• Reiter-Reihenfolge = Wisch-Reihenfolge, flüssigeres Wischen"
 }
