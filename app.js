@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-12 15:21';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-12 16:27';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -24,6 +24,7 @@
   // ---------- Funktionen an/aus ----------
   var FEAT = { weather: true, sidebar: false, center: true, autoOff: true, crt: true, bob: true, wotd: true };
   var THEME = store('theme', 'light');   // light | dark | auto | red | green
+  if (!store('apple1', false)) { save('apple1', true); save('homeStyle', 'classic'); }
   if (!store('wkLook', false)) { save('wkLook', true); THEME = 'red'; save('theme', 'red'); }   // einmalig: Werkstatt-Look wie am PC
   (function () { var f = store('feat', {}); for (var k in f) if (FEAT.hasOwnProperty(k)) FEAT[k] = f[k]; })();
   function featApply() {
@@ -150,7 +151,7 @@
     var host = $('clock');
     if (homeClock) homeClock.kill();
     host.className = 'clock st-' + HOME_STYLE;
-    homeClock = CLOCKS[isPx() ? 'matrix' : HOME_STYLE](host); homeMin = '';
+    homeClock = CLOCKS[HOME_STYLE](host); homeMin = '';
     if (HOME) HOME.sec = -1;
     tick();
   }
@@ -1503,7 +1504,7 @@
     var d = new Date(), s = d.getSeconds();
     if (s !== HOME.sec) {
       HOME.sec = s;
-      txt('hSecL', 'SEKUNDEN · ' + pad(s));
+      txt('hSecL', DAYS[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()]);
       var bar = $('hSec');
       if (s === 0) { bar.style.transition = 'none'; bar.style.transform = 'scaleX(0)'; void bar.offsetWidth; }
       bar.style.transition = 'transform 1s linear'; bar.style.transform = 'scaleX(' + ((s + 1) / 60).toFixed(4) + ')';
@@ -1516,7 +1517,7 @@
     if (host.children.length !== d.length) {
       var h = '';
       d.forEach(function (x, i) {
-        h += '<button class="hl" data-i="' + i + '"><svg class="hl-ic" viewBox="0 0 14 20"><rect class="sh" x="3" y="1" width="8" height="5"/><rect class="ln" x="2" y="6" width="10" height="1"/><rect class="po" x="6.5" y="6" width="1" height="11"/><rect class="po" x="3" y="17" width="8" height="2"/></svg>' +
+        h += '<button class="hl" data-i="' + i + '"><span class="hl-ic"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg></span>' +
           '<b class="hl-n"></b><span class="hl-s"></span><span class="hl-sw"><i></i></span></button>';
       });
       host.innerHTML = h || '<div class="h-empty">Noch nicht freigeschaltet → Einstellungen → Geräte</div>';
@@ -1535,49 +1536,39 @@
   function homeLampPaint() {
     var d = HOME.lamps || [], on = 0, w = 0;
     each('#hLamps .hl', function (b, i) {
-      var x = d[i] || {}, st = !x.ready ? 'NICHT EINGERICHTET' : x.pending ? 'SCHALTET …' : !x.online ? 'OFFLINE' : x.state === 1 ? 'AN' : 'AUS';
+      var x = d[i] || {}, st = !x.ready ? 'Nicht eingerichtet' : x.pending ? 'Schaltet …' : !x.online ? 'Offline' : x.state === 1 ? 'An' : 'Aus';
       if (x.state === 1) { on++; w += x.watt || 0; if (x.since > 0 && !x.pending) { var s = (Date.now() - x.since) / 1000 | 0; st += ' · ' + pad(s / 3600 | 0) + ':' + pad((s / 60 | 0) % 60) + ':' + pad(s % 60); } }
       var c = 'hl' + (x.state === 1 ? ' on' : '') + (!x.online ? ' off' : '') + (b.classList.contains('hit') ? ' hit' : '');
       if (b.className !== c) b.className = c;
-      var n = b.querySelector('.hl-n'), sp = b.querySelector('.hl-s'), nm = (x.name || '').toUpperCase();
+      var n = b.querySelector('.hl-n'), sp = b.querySelector('.hl-s'), nm = x.name || '';
       if (n.textContent !== nm) n.textContent = nm;
       if (sp.textContent !== st) sp.textContent = st;
     });
     var a = AUTO && AUTO.rules ? AUTO.rules.filter(function (r) { return r && r.on; }).length : 0;
-    txt('hLSum', d.length ? on + ' VON ' + d.length + ' AN' + (w ? ' · ~' + w + ' W' : '') + (a ? ' · AUTO AKTIV' : '') : '');
+    txt('hLSum', d.length ? on + ' von ' + d.length + ' an' + (w ? ' · ~' + w + ' W' : '') + (a ? ' · Automatik aktiv' : '') : '');
   }
   function homePrinter() {
     var p = json(call('printer'), null);
     if (!p) p = window.Hub ? {} : { name: 'P2S', connected: true, ready: true, gcode_state: 'RUNNING', mc_percent: 62, mc_remaining_time: 47, subtask_name: 'Gehäuse_v8_Pult' };
     var run = p.gcode_state === 'RUNNING', pct = p.mc_percent == null ? null : +p.mc_percent;
     var st = !p.ready ? 'NICHT EINGERICHTET' : !p.connected ? 'OFFLINE' : (PR_STATES[p.gcode_state] || p.gcode_state || '…');
-    txt('hPrSt', (run ? '● ' : '') + st);
+    st = st.charAt(0) + st.slice(1).toLowerCase();
+    txt('hPrSt', st);
     $('hPrSt').className = 'h-r' + (run ? ' live' : '') + (p.gcode_state === 'FAILED' ? ' bad' : '');
     txt('hPrPct', pct == null ? '–' : String(pct));
-    txt('hPrFile', p.subtask_name ? String(p.subtask_name).toUpperCase() : (p.ready ? 'KEIN DRUCK' : 'EINSTELLUNGEN → GERÄTE'));
+    txt('hPrFile', p.subtask_name ? String(p.subtask_name).replace(/_/g, ' ') : (p.ready ? 'Kein Druck' : 'Einstellungen → Geräte'));
     var rem = p.mc_remaining_time;
-    if (rem != null && run) { var e = new Date(Date.now() + rem * 60000); txt('hPrEta', 'FERTIG ' + pad(e.getHours()) + ':' + pad(e.getMinutes()) + ' · ' + (rem >= 60 ? Math.floor(rem / 60) + ' H ' + (rem % 60) + ' MIN' : rem + ' MIN')); }
-    else txt('hPrEta', p.gcode_state === 'FINISH' ? 'FERTIG ✓' : '');
+    if (rem != null && run) { var e = new Date(Date.now() + rem * 60000); txt('hPrEta', 'Fertig um ' + pad(e.getHours()) + ':' + pad(e.getMinutes()) + ' · noch ' + (rem >= 60 ? Math.floor(rem / 60) + ' h ' + (rem % 60) + ' min' : rem + ' min')); }
+    else txt('hPrEta', p.gcode_state === 'FINISH' ? 'Fertig ✓' : '');
     var bar = $('hPrBar');
-    if (!bar.children.length) { var h = ''; for (var i = 0; i < 20; i++) h += '<i></i>'; bar.innerHTML = h; }
-    var lit = pct == null ? 0 : Math.round(pct / 5);
-    for (var k = 0; k < 20; k++) { var c = k < lit ? 'on' : ''; if (run && k === lit - 1) c = 'on head'; if (bar.children[k].className !== c) bar.children[k].className = c; }
-  }
-  // Laufband: Text doppelt, Ebene gleitet um eine Hälfte – läuft ohne Rechenlast auf der Grafik
-  function homeTicker() {
-    var list = NEWS.items.DE || [];
-    if (!list.length) { newsLoad('DE'); return; }
-    var t = list.slice(0, 10).map(function (n) { return (nTime(n) ? nTime(n) + '  ·  ' : '') + n.t; }).join('     ◆     ');
-    if (t === HOME.tickTxt) return;
-    HOME.tickTxt = t;
-    var el = $('hTick');
-    el.textContent = t + '     ◆     ' + t + '     ◆     ';
-    el.style.animation = 'none'; void el.offsetWidth;
-    el.style.animation = 'tickMove ' + Math.max(30, Math.round(t.length * 0.16)) + 's linear infinite';
+    if (!bar.children.length) bar.innerHTML = '<i></i>';
+    var tf = 'scaleX(' + ((pct || 0) / 100).toFixed(3) + ')';
+    if (bar.firstChild.style.transform !== tf) bar.firstChild.style.transform = tf;
+    bar.className = 'h-seg' + (run ? ' run' : '');
   }
   function homeLoop() {
     if (PG.page !== 0 || screenState !== 'on' || openId) return;
-    safe('Licht', homeLamps); safe('Drucker', homePrinter); safe('Ticker', homeTicker);
+    safe('Licht', homeLamps); safe('Drucker', homePrinter);
   }
   function initHome() {
     setInterval(function () { if (PG.page === 0 && screenState === 'on') homeTick(); }, 250);
@@ -1602,10 +1593,10 @@
   // ======================================================================
   //  WERKSTATT – Seiten zum Wischen: Lampen, Drucker, Plattenspieler, Welt
   // ======================================================================
-  var PG = { page: 0, n: 5, drag: false, x0: 0, y0: 0, dx: 0, t0: 0, lock: '', raf: 0, from: 0, hideT: 0 };
-  var PAGE_IDS = [null, 'pgLamps', 'pgPrinter', 'pgDeck', 'pgWorld'];
+  var PG = { page: 0, n: 4, drag: false, x0: 0, y0: 0, dx: 0, t0: 0, lock: '', raf: 0, from: 0, hideT: 0 };
+  var PAGE_IDS = [null, 'pgLamps', 'pgPrinter', 'pgDeck'];
   var PG_EASE = 'transform .48s cubic-bezier(.22,.9,.28,1)';
-  function pgEls() { if (!PG.els) PG.els = [$('home'), $('pgLamps'), $('pgPrinter'), $('pgDeck'), $('pgWorld')]; return PG.els; }
+  function pgEls() { if (!PG.els) PG.els = [$('home'), $('pgLamps'), $('pgPrinter'), $('pgDeck')]; return PG.els; }
   // Jede Seite ist eine eigene, bildschirmgroße Ebene. Nur die aktuelle und ihre Nachbarn
   // werden gezeichnet – alles andere ist unsichtbar und kostet nichts.
   function pgApply(anim) {
@@ -1630,6 +1621,7 @@
     i = Math.max(0, Math.min(PG.n - 1, i));
     var changed = i !== PG.page;
     PG.from = PG.page; PG.page = i; PG.dx = 0;
+    document.body.classList.toggle('on-home', i === 0);
     document.body.classList.add('pg-moving');
     pgApply(true);
     each('#dots i', function (d, k) { d.className = k === i ? 'on' : ''; });
@@ -1639,6 +1631,7 @@
   // Überschrift „entschlüsselt“ sich beim Hereinkommen – wie am PC (nur Text, kostet nichts)
   var GLYPHS = '#%&*+=/<>?01ABCDEFKLMNPRSTWXZ';
   function decode(el, dur) {
+    return;   // ruhiger Stil: kein Entschlüsseln
     if (!el || el.__dec) return;
     var full = el.getAttribute('data-txt') || el.textContent; el.setAttribute('data-txt', full);
     var t0 = Date.now(); dur = dur || 420; el.__dec = true;
@@ -1651,7 +1644,7 @@
   }
   function pgEnter(i) {
     if (i === 0) setTimeout(homeLoop, 60);
-    lampsLoop(i === 1); printerLoop(i === 2); deckLoop(i === 3); worldLoop(i === 4);
+    lampsLoop(i === 1); printerLoop(i === 2); deckLoop(i === 3);
     var id = PAGE_IDS[i];
     if (id) { var el = $(id); el.className = 'page'; void el.offsetWidth; el.className = 'page enter'; decode(el.querySelector('.pg-title')); }
   }
@@ -1709,7 +1702,7 @@
     h = h.replace('#', ''); if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]; return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
   function lampMake(i) {
     var el = document.createElement('div'); el.className = 'lamp';
-    el.innerHTML = '<canvas width="40" height="60"></canvas><div class="lamp-name"></div><div class="lamp-time">--:--:--</div><div class="lamp-state"></div>';
+    el.innerHTML = '<canvas width="40" height="60"></canvas><span class="lamp-bulb"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg></span><div class="lamp-name"></div><div class="lamp-time">--:--:--</div><div class="lamp-state"></div>';
     var L = { el: el, cv: el.firstChild, glow: 0, target: 0, vel: 0, dust: [], wave: -1, sparks: [], press: 0, i: i };
     for (var k = 0; k < 9; k++) L.dust.push({ x: 12 + Math.random() * 16, y: 22 + Math.random() * 30, v: .05 + Math.random() * .15, p: Math.random() * 6 });
     el.addEventListener('click', function () {
@@ -1727,6 +1720,7 @@
   var RGBV = {};
   function rgbVar(n) { return RGBV[n] || (RGBV[n] = hexRgb(cssVar(n))); }
   function lampDraw(L, t) {
+    if (L.cv.offsetWidth === 0) return;   // ruhiger Stil: Pixel-Lampe ausgeblendet
     var c = L.ctx || (L.ctx = L.cv.getContext('2d')), W = 40, H = 60, img = L.img || (L.img = c.createImageData(W, H)), p = img.data;
     for (var z = 0; z < p.length; z++) p[z] = 0;
     var bg = rgbVar('--bg'), frame = rgbVar('--s3'), ink = rgbVar('--ink2');
@@ -1787,8 +1781,8 @@
     var sum = 0, on = 0;
     LP.list.forEach(function (L, i) {
       var d = LP.data[i] || {};
-      L.el.querySelector('.lamp-name').textContent = (d.name || '').toUpperCase();
-      var st = !d.ready ? 'NICHT EINGERICHTET' : d.pending ? 'SCHALTET …' : !d.online ? 'OFFLINE' : d.state === 1 ? 'AN' : 'AUS';
+      L.el.querySelector('.lamp-name').textContent = d.name || '';
+      var st = !d.ready ? 'Nicht eingerichtet' : d.pending ? 'Schaltet …' : !d.online ? 'Offline' : d.state === 1 ? 'An' : 'Aus';
       L.el.querySelector('.lamp-state').textContent = st;
       var tt = '--:--:--';
       if (d.state === 1 && d.since > 0) { var s = Math.max(0, (Date.now() - d.since) / 1000 | 0); tt = pad(s / 3600 | 0) + ':' + pad((s / 60 | 0) % 60) + ':' + pad(s % 60); }
@@ -1797,7 +1791,7 @@
       L.el.className = 'lamp' + (d.state === 1 ? ' on' : '') + (!d.online ? ' off' : '') + (d.pending ? ' pending' : '');
       if (d.state === 1) { on++; sum += d.watt || 0; }
     });
-    txt('lampSum', LP.list.length ? on + ' VON ' + LP.list.length + ' AN' + (sum ? '  ·  ~' + sum + ' W' : '') : '');
+    txt('lampSum', LP.list.length ? on + ' von ' + LP.list.length + ' an' + (sum ? ' · ~' + sum + ' W' : '') : '');
   }
   function lampsPoll() {
     var d = json(call('lamps'), null);
@@ -1835,7 +1829,7 @@
     if (!segs.length) { var h = ''; for (var i = 0; i < 40; i++) h += '<i></i>'; $('prBar').innerHTML = h; segs = $('prBar').children; }
     var lit = Math.round(pct / 2.5);
     for (var k = 0; k < segs.length; k++) { var c = k < lit ? 'on' : ''; if (k === lit - 1 && p.gcode_state === 'RUNNING') c = 'on head'; if (segs[k].className !== c) segs[k].className = c; }
-    txt('prFile', p.subtask_name ? String(p.subtask_name).toUpperCase() : '');
+    txt('prFile', p.subtask_name ? String(p.subtask_name).replace(/_/g, ' ') : '');
     var rem = p.mc_remaining_time;
     txt('prLeft', rem == null ? '–' : rem >= 60 ? Math.floor(rem / 60) + ' h ' + (rem % 60) + ' min' : rem + ' min');
     if (rem != null && p.gcode_state === 'RUNNING') { var e = new Date(Date.now() + rem * 60000); txt('prEta', pad(e.getHours()) + ':' + pad(e.getMinutes())); } else txt('prEta', '–');
@@ -1935,74 +1929,6 @@
     if (!DK.painted) { recordPaint(null); DK.painted = true; }
     deckUpdate(); dkTimer = setInterval(deckUpdate, 1000);
     if (!DK.raf) DK.raf = setTimeout(vizFrame, 60);
-  }
-
-  // ---------- Nachrichten: große Schlagzeile, die weich durchwechselt ----------
-  var NEWS = { feeds: { DE: 'https://www.tagesschau.de/inland/index~rss2.xml', WELT: 'https://www.tagesschau.de/ausland/index~rss2.xml' }, cur: 'DE', items: {}, fetched: {}, hi: 0, cyc: 0, front: 'nfA' };
-  var NEWS_EVERY = 9000;
-  window.hubFetched = function (id, txtRaw) {
-    if (id.indexOf('news:') !== 0) return;
-    var key = id.slice(5), out = [];
-    try {
-      var doc = new DOMParser().parseFromString(txtRaw, 'text/xml');
-      Array.prototype.forEach.call(doc.getElementsByTagName('item'), function (it, k) {
-        if (k >= 12) return;
-        function g(n) { var e = it.getElementsByTagName(n)[0]; return e ? e.textContent : ''; }
-        out.push({ t: g('title'), d: g('description').replace(/<[^>]+>/g, ''), time: g('pubDate') });
-      });
-    } catch (e) {}
-    if (out.length) { NEWS.items[key] = out; NEWS.fetched[key] = Date.now(); if (key === NEWS.cur) { NEWS.hi = 0; newsRender(); } }
-  };
-  function newsLoad(key) {
-    if (NEWS.fetched[key] && Date.now() - NEWS.fetched[key] < 15 * 60000) return;
-    if (window.Hub && H.fetchText) call('fetchText', NEWS.feeds[key], 'news:' + key);
-    else if (!NEWS.items[key]) {
-      NEWS.items[key] = [
-        { t: 'Vorschau: Hier steht die wichtigste Schlagzeile der Tagesschau', d: 'Auf dem Board werden die echten Meldungen geladen und wechseln alle paar Sekunden weich durch.', time: new Date().toString() },
-        { t: 'Zweite Meldung als Beispiel mit etwas längerem Titel', d: 'Kurzer Anreißer zur Meldung.', time: new Date(Date.now() - 3600000).toString() },
-        { t: 'Dritte Meldung', d: '', time: new Date(Date.now() - 7200000).toString() },
-        { t: 'Vierte Meldung', d: '', time: '' }];
-      newsRender();
-    }
-  }
-  function nTime(n) { var tm = n.time ? new Date(n.time) : null; return tm && !isNaN(tm) ? pad(tm.getHours()) + ':' + pad(tm.getMinutes()) : ''; }
-  function newsRender() {
-    var list = NEWS.items[NEWS.cur] || [], h = '';
-    list.forEach(function (n, i) {
-      h += '<div class="nw' + (i === NEWS.hi ? ' hi' : '') + '"><span class="nw-t">' + (nTime(n) || '··:··') + '</span><span class="nw-h">' + escH(n.t) + '</span></div>';
-    });
-    $('newsList').innerHTML = h || '<div class="nw"><span class="nw-h">Lade Nachrichten …</span></div>';
-    each('.nw', function (el, i) { el.addEventListener('click', function () { newsShow(i, true); }); });
-    newsShow(NEWS.hi, false);
-  }
-  // Wechsel: alte Schlagzeile gleitet nach oben weg, neue kommt von unten – nur transform/opacity
-  function newsShow(i, user) {
-    var list = NEWS.items[NEWS.cur] || []; if (!list.length) return;
-    NEWS.hi = (i + list.length) % list.length;
-    var n = list[NEWS.hi], back = NEWS.front === 'nfA' ? 'nfB' : 'nfA', inEl = $(back), outEl = $(NEWS.front);
-    inEl.innerHTML = '<div class="nf-meta">' + (NEWS.cur === 'DE' ? 'INLAND' : 'WELT') + (nTime(n) ? ' · ' + nTime(n) : '') + '</div><div class="nf-h">' + escH(n.t) + '</div><div class="nf-d">' + escH(n.d) + '</div>';
-    inEl.className = 'nf-slide below'; void inEl.offsetWidth;
-    inEl.className = 'nf-slide on'; outEl.className = 'nf-slide gone';
-    NEWS.front = back;
-    each('.nw', function (el, k) { el.className = 'nw' + (k === NEWS.hi ? ' hi' : ''); });
-    var bar = $('nfBar'); bar.style.transition = 'none'; bar.style.transform = 'scaleX(0)'; void bar.offsetWidth;
-    bar.style.transition = 'transform ' + NEWS_EVERY + 'ms linear'; bar.style.transform = 'scaleX(1)';
-    if (user) newsTimer();
-  }
-  function newsTimer() {
-    clearInterval(NEWS.cyc);
-    NEWS.cyc = setInterval(function () { if (screenState === 'on') newsShow(NEWS.hi + 1, false); }, NEWS_EVERY);
-  }
-  function newsWx() {
-    if (!WX) return;
-    txt('nwWx', Math.round(WX.current.temperature_2m) + '°  ·  ' + (WMO[WX.current.weather_code] || '') + '  ·  Gailbach');
-  }
-  function worldLoop(on) {
-    clearInterval(NEWS.cyc);
-    if (!on) return;
-    newsWx(); newsLoad(NEWS.cur);
-    if (NEWS.items[NEWS.cur]) newsRender();
-    newsTimer();
   }
 
   // ---------- Geräte-Einstellungen ----------
@@ -2130,14 +2056,6 @@
     $('lampAllOff').addEventListener('click', function () { LP.data.forEach(function (d, i) { if (d.ready && d.state === 1) LP.list[i].el.click(); }); });
     $('ttStart').addEventListener('click', function () { call('mediaCmd', 'toggle'); setTimeout(deckUpdate, 300); });
     each('#pgDeck .ctl', function (b) { b.addEventListener('click', function () { setTimeout(deckUpdate, 400); }); });
-    each('.news-tabs button', function (b) {
-      b.addEventListener('click', function () {
-        NEWS.cur = b.getAttribute('data-feed'); NEWS.hi = 0;
-        each('.news-tabs button', function (x) { x.className = x === b ? 'on' : ''; });
-        if (NEWS.items[NEWS.cur]) newsRender(); else { $('newsList').innerHTML = '<div class="nw"><span class="nw-h">Lade Nachrichten …</span></div>'; }
-        newsLoad(NEWS.cur); newsTimer();
-      });
-    });
     $('devSave').addEventListener('click', devsSave);
     initAuto();
     $('pevOk').addEventListener('click', pevClose);
@@ -2157,7 +2075,7 @@
     });
     window.addEventListener('resize', function () { pgApply(false); });
     pgApply(false);
-    setTimeout(function () { decode($('wkTitle'), 700); }, 300);
+    document.body.classList.add('on-home');
     // Einmalig zeigen, dass rechts neue Seiten warten: Startseite lugt kurz zur Seite
     if (!store('peekSeen', false)) setTimeout(function () {
       if (PG.page !== 0 || openId) return;

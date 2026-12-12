@@ -24,27 +24,26 @@
       <svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19v3H6.5A2.5 2.5 0 0 1 4 20.5z" opacity=".55"/><text x="11.6" y="14.2" text-anchor="middle" font-size="9" font-weight="700" font-family="Inter, sans-serif" fill="var(--s1)">?</text></svg>
       <i class="book-dot"></i>
     </button>
-    <div class="wk-title" id="wkTitle">WERKSTATT</div>
+    <div class="wk-title" id="wkTitle">Werkstatt</div>
     <div class="date" id="date"></div>
     <div class="hgrid">
-      <div class="htile wk h-clock" data-label="UHR"><span class="h-r" id="hSecL">SEKUNDEN · 00</span>
+      <div class="htile wk h-clock" data-label="Uhr"><span class="h-r" id="hSecL"></span>
         <div class="clock" id="clock"></div>
         <div class="hsec"><i id="hSec"></i></div>
       </div>
-      <button class="wtile htile wk h-wx" id="wtile" data-label="WETTER">
-        <span class="h-r">GAILBACH</span>
+      <button class="wtile htile wk h-wx" id="wtile" data-label="Wetter">
+        <span class="h-r">Gailbach</span>
         <div class="wt-ico" id="wtIco"></div>
         <div class="wt-main"><div class="wt-temp" id="wtTemp">–°</div><div class="wt-desc" id="wtDesc">Wetter lädt …</div></div>
         <div class="wt-side"><div class="wt-place">Gailbach</div><div class="wt-hl" id="wtHL"></div></div>
       </button>
-      <button class="htile wk h-pr" id="hPr" data-label="DRUCKER">
+      <button class="htile wk h-pr" id="hPr" data-label="Drucker">
         <span class="h-r" id="hPrSt">–</span>
         <div class="h-prpct"><b id="hPrPct">–</b><small>%</small></div>
         <div class="h-prinfo"><div class="h-prfile" id="hPrFile"></div><div class="h-preta" id="hPrEta"></div></div>
         <div class="h-seg" id="hPrBar"></div>
       </button>
-      <div class="htile wk h-light" data-label="LICHT"><span class="h-r" id="hLSum"></span><div class="h-lamps" id="hLamps"></div></div>
-      <div class="htile wk h-tick"><em>TICKER</em><div class="h-tickin"><span id="hTick">Nachrichten laden …</span></div></div>
+      <div class="htile wk h-light" data-label="Licht"><span class="h-r" id="hLSum"></span><div class="h-lamps" id="hLamps"></div></div>
     </div>
 
     <section class="right" style="display:none">
@@ -80,7 +79,7 @@
     <section class="page" id="pgPrinter">
       <div class="pg-head"><span class="pg-title" id="prName">Drucker</span><span class="prpill" id="prState">–</span></div>
       <div class="pr wk">
-        <div class="pr-art" id="prArt"><canvas id="prCanvas" width="48" height="32"></canvas><div class="pr-cam" id="prCamState"></div></div>
+        <div class="pr-art" id="prArt"><canvas id="prCanvas" width="48" height="32"></canvas><svg class="pr-ico" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M4 8h16M9 13h6M10 16h4"/></svg><div class="pr-cam" id="prCamState"></div></div>
         <div class="pr-info">
           <div class="pr-pct"><span id="prPct">–</span><small>%</small></div>
           <div class="segbar" id="prBar"></div>
@@ -115,21 +114,12 @@
         </div>
       </div>
     </section>
-    <section class="page" id="pgWorld">
-      <div class="pg-head"><span class="pg-title">Nachrichten</span><span class="pg-sub" id="nwWx"></span>
-        <span class="pg-actions news-tabs"><button class="on" data-feed="DE">Inland</button><button data-feed="WELT">Welt</button></span></div>
-      <div class="nfeat wk" id="nFeat">
-        <div class="nf-slide" id="nfA"></div><div class="nf-slide" id="nfB"></div>
-        <div class="nf-bar"><i id="nfBar"></i></div>
-      </div>
-      <div class="news-list" id="newsList"></div>
-    </section>
   </div>
   <div class="dots" id="dots"></div>
 
   <!-- Drucker meldet sich -->
   <div class="pev" id="pev">
-    <div class="pev-card wk" data-label="DRUCKER">
+    <div class="pev-card wk" data-label="Drucker">
       <div class="pev-icon" id="pevIcon"></div>
       <div class="pev-title" id="pevTitle">DRUCK FERTIG</div>
       <div class="pev-file" id="pevFile"></div>
