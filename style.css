@@ -1024,3 +1024,4 @@ html.px body.set-ov #set .nav-name { font-family: Mono, monospace; letter-spacin
 html.px body.set-ov #set .nav:active { border-color: var(--acc); }
 .hgrid .htile, html.px .hgrid .htile { position: absolute !important; margin: 0 !important; }
 .sheet { z-index: 40; }
+.hgrid .h-wx, html.px .hgrid .h-wx { width: 36.2vw !important; height: 21vh !important; -webkit-align-self: auto; align-self: auto; }

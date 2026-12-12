@@ -1,7 +1,7 @@
 {
   "versionCode": 15,
   "versionName": "1.14",
-  "ui": "2026-12-12 15:17",
+  "ui": "2026-12-12 15:21",
   "apkSha256": "51f8ef10922d69b63de7f8c3b9bff4f012e2929d61f532fa7b19cac10fe638ba",
   "notes": "• Neue Startseite „Leitstand“: Uhr, Wetter, Drucker, Licht-Schalter, Nachrichten-Laufband\n• Dock versteckt – Knopf unten rechts blendet es ein\n• Einstellungen: Übersicht aus großen Kacheln"
 }
