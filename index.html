@@ -68,7 +68,7 @@
     <section class="page" id="pgPrinter">
       <div class="pg-head"><span class="pg-title" id="prName">Drucker</span><span class="prpill" id="prState">–</span></div>
       <div class="pr wk">
-        <div class="pr-art"><canvas id="prCanvas" width="48" height="32"></canvas></div>
+        <div class="pr-art" id="prArt"><canvas id="prCanvas" width="48" height="32"></canvas><div class="pr-cam" id="prCamState"></div></div>
         <div class="pr-info">
           <div class="pr-pct"><span id="prPct">–</span><small>%</small></div>
           <div class="segbar" id="prBar"></div>
@@ -114,6 +114,17 @@
     </section>
   </div>
   <div class="dots" id="dots"></div>
+
+  <!-- Drucker meldet sich -->
+  <div class="pev" id="pev">
+    <div class="pev-card wk" data-label="DRUCKER">
+      <div class="pev-icon" id="pevIcon"></div>
+      <div class="pev-title" id="pevTitle">DRUCK FERTIG</div>
+      <div class="pev-file" id="pevFile"></div>
+      <div class="pev-time" id="pevTime"></div>
+      <div class="pev-btns"><button class="btn" id="pevGo">Zum Drucker</button><button class="btn primary" id="pevOk">OK</button></div>
+    </div>
+  </div>
 
   <!-- Mini-Player: Seitenleiste, wenn nichts läuft -->
   <div class="side" id="side">
@@ -199,8 +210,9 @@
         <button class="nav" data-pane="pScr">Bildschirm</button>
         <button class="nav" data-pane="pClock">Uhr</button>
         <button class="nav" data-pane="pCam">Kamera</button>
+        <button class="nav" data-pane="pAuto">Automatik</button>
         <button class="nav" data-pane="pDevs">Geräte</button>
-        <button class="nav" data-pane="pDev">Gerät</button>
+        <button class="nav" data-pane="pDev">System</button>
         <button class="nav" data-pane="pKeys">Tasten</button>
       </div>
       <div class="set-panes">
@@ -284,14 +296,25 @@
           <div class="btns"><button class="btn" id="tTest2">Bildschirmschoner testen</button></div>
         </section>
 
-        <section class="pane" id="pDevs">
-          <div class="fhead">Automatik <small>Kamera sieht dich → Lampe geht an</small></div>
+        <section class="pane" id="pAuto">
+          <div class="fhead">Lampen bei Anwesenheit <small>Kamera sieht dich → Lampe geht an</small></div>
+          <div class="rules" id="autoRules"></div>
+          <div class="fhead">Drucker meldet sich</div>
           <div class="group">
-            <div class="row"><span>Lampe</span><span class="seg" id="autoLamp"><button data-v="-1">Aus</button><button data-v="0">Werkbank</button><button data-v="1">Decke</button><button data-v="2">Regal</button></span></div>
-            <div class="row"><span>Ausschalten <small>wenn niemand mehr da ist</small></span><span class="seg" id="autoOff"><button data-v="0">Nie</button><button data-v="5">5 Min</button><button data-v="15">15 Min</button><button data-v="30">30 Min</button></span></div>
-            <div class="row"><span>Nur wenn es dunkel ist <small id="autoDarkInfo">nach Sonnenstand in Gailbach</small></span><button class="switch" id="autoDark"><i></i></button></div>
-            <div class="row"><span>Zuletzt</span><b id="autoNote">–</b></div>
+            <div class="row"><span>Meldung bei „fertig“ und „Fehler“ <small>Bildschirm geht an, großes Fenster</small></span><button class="switch" id="ntfOn"><i></i></button></div>
+            <div class="row"><span>Drucker-Kamera <small>Live-Bild auf der Drucker-Seite</small></span><button class="switch" id="camOn"><i></i></button></div>
+            <div class="row wide"><span>Diese Lampe blinkt dabei</span><span class="seg" id="ntfBlink"><button data-v="-1">Keine</button><button data-v="0">L1</button><button data-v="1">L2</button><button data-v="2">L3</button></span></div>
           </div>
+          <div class="btns"><button class="btn" id="ntfTest">Meldung testen</button></div>
+          <div class="fhead">Gerade</div>
+          <div class="group">
+            <div class="row"><span>Draußen</span><b id="autoSky">–</b></div>
+            <div class="row"><span>Kamera</span><b id="autoHere">–</b></div>
+            <div class="row wide"><span>Zuletzt</span><b id="autoNote">–</b></div>
+          </div>
+        </section>
+
+        <section class="pane" id="pDevs">
           <div class="fhead">Freischalten</div>
           <div class="group devs"><div class="dev vault"><label class="wide"><span>Freischalt-Code (steht auf dem Mac in „Schlüssel/Geräte-Code.txt“)</span><input id="vaultCode" placeholder="xxxx-xxxx-xxxx" autocomplete="off" spellcheck="false" autocapitalize="none"></label><button class="btn primary small" id="vaultGo">Laden</button></div>
           <div class="vault-state" id="vaultState"></div></div>

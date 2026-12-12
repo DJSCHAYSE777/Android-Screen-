@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-12 14:11';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-12 14:23';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -1186,6 +1186,8 @@
     else if (pane === 'pClock' && !scrShown) { scrShown = true; previewStart(); }
     else if (pane === 'pFeat') featRender();
     else if (pane === 'pDevs' && !scrShown) { scrShown = true; devsRender(); }
+    else if (pane === 'pAuto' && !scrShown) { scrShown = true; autoRender(); }
+    tileRows($(pane));
   }
 
   function ago(t) {
@@ -1526,6 +1528,7 @@
     function inZone(t) { return !openId && screenState === 'on' && !(t.closest ? t.closest('.dock, .sheet, .upd, .wotd, .ring, .side, .tt, .slider-tile, .news-list, .wx-hours, .tm-ring') : null); }
     app.addEventListener('touchstart', function (e) {
       if (!inZone(e.target)) return;
+      if (CAM.shown) { CAM.shown = ''; call('camHide'); }   // Live-Bild fährt nicht mit → beim Wischen ausblenden
       PG.drag = true; PG.lock = ''; PG.x0 = e.touches[0].clientX; PG.y0 = e.touches[0].clientY; PG.t0 = Date.now(); PG.dx = 0; PG.from = PG.page;
     }, { passive: true });
     app.addEventListener('touchmove', function (e) {
@@ -1654,7 +1657,7 @@
       var tt = '--:--:--';
       if (d.state === 1 && d.since > 0) { var s = Math.max(0, (Date.now() - d.since) / 1000 | 0); tt = pad(s / 3600 | 0) + ':' + pad((s / 60 | 0) % 60) + ':' + pad(s % 60); }
       var te = L.el.querySelector('.lamp-time'); if (te.textContent !== tt) te.textContent = tt;
-      var isAuto = AUTO.lamp === i; if (L.auto !== isAuto) { L.auto = isAuto; L.el.classList.toggle('auto', isAuto); }
+      var isAuto = !!(AUTO.rules && AUTO.rules[i] && AUTO.rules[i].on); if (L.auto !== isAuto) { L.auto = isAuto; L.el.classList.toggle('auto', isAuto); }
       L.el.className = 'lamp' + (d.state === 1 ? ' on' : '') + (!d.online ? ' off' : '') + (d.pending ? ' pending' : '');
       if (d.state === 1) { on++; sum += d.watt || 0; }
     });
@@ -1675,7 +1678,7 @@
   function lampsLoop(on) {
     clearInterval(LP.timer);
     clearInterval(LP.clock);
-    if (on) { lampsPoll(); var a = json(call('autoInfo'), null); if (a) AUTO = a; LP.timer = setInterval(lampsPoll, 2000); LP.clock = setInterval(lampLabels, 1000); }
+    if (on) { lampsPoll(); autoLoad(); LP.timer = setInterval(lampsPoll, 2000); LP.clock = setInterval(lampLabels, 1000); }
   }
 
   // ---------- Drucker ----------
@@ -1719,7 +1722,22 @@
     c.fillStyle = acc; c.fillRect(x - 3, hy - 3, 6, 3); c.fillRect(x - 1, hy, 2, 1);
     if (run && PR.t % 4 < 2) { c.fillStyle = cssVar('--ember') || acc; c.fillRect(x, hy + 1, 1, 1); }
   }
+  var CAM = { shown: '', t: 0 };
+  function camWanted() {
+    var p = PR.data || {};
+    return PG.page === 2 && !openId && screenState === 'on' && !document.body.classList.contains('pg-moving') && store('cam', true) && !!p.ready && !!window.Hub;
+  }
+  function camSync() {
+    if (!camWanted()) { if (CAM.shown) { CAM.shown = ''; call('camHide'); } return; }
+    var r = $('prArt').getBoundingClientRect(), k = window.devicePixelRatio || 1, inset = 1;
+    var key = [Math.round((r.left + inset) * k), Math.round((r.top + inset) * k), Math.round((r.width - 2 * inset) * k), Math.round((r.height - 2 * inset) * k)].join(',');
+    if (key !== CAM.shown) { CAM.shown = key; var q = key.split(','); call('camShow', +q[0], +q[1], +q[2], +q[3]); }
+    var st = call('camInfo') || '';
+    txt('prCamState', st === 'live' ? '' : 'KAMERA · ' + String(st).toUpperCase());
+  }
   function printerLoop(on) {
+    clearInterval(CAM.t);
+    if (on) { CAM.t = setInterval(camSync, 700); setTimeout(camSync, 520); } else camSync();
     clearInterval(PR.timer); clearInterval(PR.art);
     if (!on) return;
     prPoll(); PR.timer = setInterval(prPoll, 2000);
@@ -1861,30 +1879,96 @@
   }
   var LAMP_F = [['name', 'Name'], ['ip', 'IP'], ['id', 'Geräte-ID'], ['key', 'Local Key', 1], ['watt', 'Watt']];
   var PR_F = [['name', 'Name'], ['ip', 'IP'], ['serial', 'Seriennummer'], ['code', 'Zugangscode', 1]];
-  // ---------- Automatik: Anwesenheit → Lampe ----------
-  var AUTO = { lamp: -1, offMin: 15, dark: true };
-  function autoRender() {
+  // ---------- Automatik: pro Lampe einstellbar + Drucker-Meldungen ----------
+  var AUTO = { rules: [], active: [], blink: 0, notify: true };
+  var OFFS = [[0, 'Bleibt an'], [5, '5 Min'], [15, '15 Min'], [30, '30 Min'], [60, '1 Std']];
+  function lampNames() {
+    var d = LP.data && LP.data.length ? LP.data : (json(call('lamps'), null) || []);
+    if (!d.length && !window.Hub) d = [{ name: 'Werkbank' }, { name: 'Decke' }, { name: 'Regal' }];
+    return d.map(function (x, i) { return x.name || ('Lampe ' + (i + 1)); });
+  }
+  function autoLoad() {
     var a = json(call('autoInfo'), null);
-    if (!a) a = window.Hub ? AUTO : { lamp: 0, offMin: 15, dark: true, active: true, isDark: true, note: 'Werkbank an (du bist da)', at: Date.now() - 120000 };
-    AUTO = a;
-    each('#autoLamp button', function (b) { b.className = +b.getAttribute('data-v') === a.lamp ? 'on' : ''; });
-    each('#autoOff button', function (b) { b.className = +b.getAttribute('data-v') === a.offMin ? 'on' : ''; });
-    $('autoDark').className = 'switch' + (a.dark ? ' on' : '');
-    txt('autoDarkInfo', 'nach Sonnenstand in Gailbach · gerade ' + (a.isDark ? 'dunkel' : 'hell'));
+    if (!a && !window.Hub) a = AUTO.mock || (AUTO.mock = { rules: [{ on: true, off: 15, dark: true }, { on: false, off: 30, dark: true }, { on: false, off: 0, dark: false }], active: [true, false, false], blink: 0, notify: true, isDark: true, present: true, note: 'Werkbank an – du bist da', at: Date.now() - 120000 });
+    if (a) AUTO = a;
+    return AUTO;
+  }
+  function autoPush() {
+    var o = { rules: AUTO.rules, blink: AUTO.blink, notify: AUTO.notify };
+    if (window.Hub) call('autoSave', JSON.stringify(o)); else AUTO.mock = AUTO;
+  }
+  function ruleOf(i) { var r = AUTO.rules[i]; if (!r) { r = AUTO.rules[i] = { on: false, off: 15, dark: true }; } return r; }
+  function autoRender() {
+    var a = autoLoad(), names = lampNames(), h = '';
+    names.forEach(function (n, i) {
+      var r = ruleOf(i), seg = '';
+      OFFS.forEach(function (o) { seg += '<button data-v="' + o[0] + '"' + (r.off === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; });
+      h += '<div class="rule wk' + (r.on ? ' on' : '') + '" data-i="' + i + '">' +
+        '<div class="rule-head"><b>' + escH(n) + '</b><span class="rule-act">' + (a.active && a.active[i] ? 'GERADE DURCH AUTOMATIK AN' : '') + '</span>' +
+        '<button class="switch big' + (r.on ? ' on' : '') + '" data-k="on"><i></i></button></div>' +
+        '<div class="rule-body">' +
+        '<div class="rule-line"><span>Ausschalten, wenn niemand da ist</span><span class="seg" data-k="off">' + seg + '</span></div>' +
+        '<div class="rule-line"><span>Nur wenn es dunkel ist</span><button class="switch' + (r.dark ? ' on' : '') + '" data-k="dark"><i></i></button></div>' +
+        '</div></div>';
+    });
+    $('autoRules').innerHTML = h || '<div class="hint">Erst unter „Geräte“ freischalten – dann erscheinen hier deine Lampen.</div>';
+    each('#autoRules .rule', function (el) {
+      var i = +el.getAttribute('data-i');
+      each('#autoRules .rule[data-i="' + i + '"] [data-k="on"]', function (b) { b.addEventListener('click', function () { var r = ruleOf(i); r.on = !r.on; autoPush(); autoRender(); }); });
+      each('#autoRules .rule[data-i="' + i + '"] [data-k="dark"]', function (b) { b.addEventListener('click', function () { var r = ruleOf(i); r.dark = !r.dark; autoPush(); autoRender(); }); });
+      each('#autoRules .rule[data-i="' + i + '"] [data-k="off"] button', function (b) { b.addEventListener('click', function () { ruleOf(i).off = +b.getAttribute('data-v'); autoPush(); autoRender(); }); });
+    });
+    // Blink-Lampe mit echten Namen
+    each('#ntfBlink button', function (b) {
+      var v = +b.getAttribute('data-v');
+      if (v >= 0) { b.textContent = names[v] || '–'; b.style.display = names[v] ? '' : 'none'; }
+      b.className = v === a.blink ? 'on' : '';
+    });
+    $('ntfOn').className = 'switch' + (a.notify ? ' on' : '');
+    $('camOn').className = 'switch' + (store('cam', true) ? ' on' : '');
+    txt('autoSky', a.isDark ? 'Dunkel' : 'Hell');
+    txt('autoHere', a.present ? 'Jemand ist da' : 'Niemand da');
     txt('autoNote', a.note ? a.note + ' · ' + ago(a.at) : '–');
-    // Lampen-Namen aus der Konfiguration übernehmen
-    each('#autoLamp button', function (b) { var i = +b.getAttribute('data-v'); if (i >= 0 && LP.data[i] && LP.data[i].name) b.textContent = LP.data[i].name; });
+    tileRows($('pAuto'));
   }
-  function autoSave() { call('autoSet', AUTO.lamp, AUTO.offMin, !!AUTO.dark); autoRender(); }
   function initAuto() {
-    each('#autoLamp button', function (b) { b.addEventListener('click', function () { AUTO.lamp = +b.getAttribute('data-v'); autoSave(); if (!window.Hub) autoMockSet(); }); });
-    each('#autoOff button', function (b) { b.addEventListener('click', function () { AUTO.offMin = +b.getAttribute('data-v'); autoSave(); if (!window.Hub) autoMockSet(); }); });
-    $('autoDark').addEventListener('click', function () { AUTO.dark = !AUTO.dark; autoSave(); if (!window.Hub) autoMockSet(); });
+    $('ntfOn').addEventListener('click', function () { AUTO.notify = !AUTO.notify; autoPush(); autoRender(); });
+    $('camOn').addEventListener('click', function () { save('cam', !store('cam', true)); autoRender(); });
+    each('#ntfBlink button', function (b) { b.addEventListener('click', function () { AUTO.blink = +b.getAttribute('data-v'); autoPush(); autoRender(); }); });
+    $('ntfTest').addEventListener('click', function () { closeSheets(); setTimeout(function () { window.hubPrinterEvent('finish', 'P2S', 'Test-Meldung'); call('blinkTest'); }, 450); });
   }
-  function autoMockSet() { each('#autoLamp button', function (b) { b.className = +b.getAttribute('data-v') === AUTO.lamp ? 'on' : ''; }); each('#autoOff button', function (b) { b.className = +b.getAttribute('data-v') === AUTO.offMin ? 'on' : ''; }); $('autoDark').className = 'switch' + (AUTO.dark ? ' on' : ''); }
+
+  // ---------- Drucker meldet sich: großes Fenster im Werkstatt-Look ----------
+  window.hubPrinterEvent = function (kind, name, file) {
+    var ok = kind === 'finish', p = $('pev'), d = new Date();
+    txt('pevTitle', ok ? 'DRUCK FERTIG' : 'DRUCK FEHLGESCHLAGEN');
+    txt('pevFile', (name ? name + '  ·  ' : '') + (file || ''));
+    txt('pevTime', pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' UHR');
+    $('pevIcon').innerHTML = ok ? '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg>'
+                                : '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg>';
+    p.className = 'pev ' + (ok ? 'ok' : 'bad'); void p.offsetWidth; p.className = 'pev on ' + (ok ? 'ok' : 'bad');
+    decode($('pevTitle'), 600);
+    clearTimeout(p.__t); p.__t = setTimeout(pevClose, 10 * 60000);
+  };
+  function pevClose() { var p = $('pev'); p.className = p.className.replace(' on', ''); }
+
+  // ---------- Einstellungen als Kacheln: breite Inhalte bekommen die ganze Zeile ----------
+  function tileRows(root) {
+    if (!root) return;
+    // Gruppen mit eigenem Aufbau (Regler, Formulare, Protokoll) bleiben eine große Kachel
+    each('#' + root.id + ' .group', function (g) {
+      if (g.__tiled) return;
+      for (var i = 0; i < g.children.length; i++) if (!/(^| )row( |$)/.test(g.children[i].className)) { g.className += ' plain'; break; }
+      if (g.children.length) g.__tiled = true;
+    });
+    each('#' + root.id + ' .row', function (r) {
+      if (r.__tiled) return; r.__tiled = true;
+      var wide = r.querySelector('.seg, .meter, input, select, pre, .slider, .range') || (r.textContent || '').length > 64 || r.className.indexOf('head') >= 0;
+      if (wide && r.className.indexOf('wide') < 0) r.className += ' wide';
+    });
+  }
 
   function devsRender() {
-    safe('Automatik', autoRender);
     var vi = json(call('vaultInfo'), null);
     if (vi) txt('vaultState', vi.has ? '✓ Freigeschaltet – aktualisiert sich automatisch' : 'Noch nicht freigeschaltet');
     var cfg = json(call('getConfig'), {}) || {}, lamps = cfg.lamps || [], prs = cfg.printers || [];
@@ -1920,6 +2004,9 @@
     });
     $('devSave').addEventListener('click', devsSave);
     initAuto();
+    $('pevOk').addEventListener('click', pevClose);
+    $('pevGo').addEventListener('click', function () { pevClose(); pgGo(2); });
+    $('pev').addEventListener('click', function (e) { if (e.target === $('pev')) pevClose(); });
     $('vaultGo').addEventListener('click', function () {
       var c = $('vaultCode').value;
       if (c.replace(/[^a-z0-9]/gi, '').length < 12) { toast('Code ist 12 Zeichen lang'); return; }

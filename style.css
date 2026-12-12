@@ -799,3 +799,101 @@ html.px .lamp { transition: transform .18s var(--ease), border-color .9s ease; }
 /* Kachel-Ecken leuchten beim Hereinkommen kurz auf */
 @keyframes tickIn { 0% { opacity: 0; } 40% { opacity: 1; } 100% { opacity: .8; } }
 html.px .page.enter .wk::after { animation: tickIn .9s ease-out both; }
+
+/* =====================================================================
+   EINSTELLUNGEN ALS KACHELN – groß genug für 7"
+   ===================================================================== */
+#settings .sheet-head, .sheet-head { font-size: 4.8vh; }
+.set-body { margin-top: 3vh; }
+.set-nav { width: 21%; }
+.nav { font-size: 3.1vh; padding: 2vh 2.4vh; margin-bottom: .8vh; }
+.set-panes { margin-left: 3vw; padding-bottom: 4vh; }
+.fhead { font-size: 2.4vh; margin: 2.6vh 0 1.4vh .4vh; letter-spacing: .12em; }
+.fhead small { text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: 1vh; }
+.group { background: transparent; border-radius: 0; overflow: visible; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -.7vh 1.6vh; }
+.group .row { -webkit-flex: 1 1 40%; flex: 1 1 40%; margin: .7vh; min-height: 11vh; padding: 2.2vh 2.6vh; font-size: 3vh; font-weight: 600; border: 0; border-radius: 2.4vh;
+  background: var(--s1); -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.group .row.wide { -webkit-flex-basis: 100%; flex-basis: 100%; }
+.group .row.head { min-height: 0; background: transparent; padding: 1vh 1vh 0; font-size: 2.3vh; -webkit-flex-basis: 100%; flex-basis: 100%; }
+.row > span:first-child { padding-right: 2vh; }
+.row small { display: block; margin: .6vh 0 0; font-size: 2.3vh; font-weight: 400; line-height: 1.3; }
+.row b { font-size: 2.8vh; }
+.hint { font-size: 2.5vh; }
+.btn { font-size: 2.9vh; padding: 2vh 3.6vh; }
+.btn.small { font-size: 2.6vh; padding: 1.5vh 2.8vh; }
+.seg { border-radius: 2.2vh; padding: .6vh; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.seg button { font-size: 2.7vh; padding: 1.5vh 2.6vh; border-radius: 1.8vh; }
+.switch { width: 10vh; height: 5.6vh; border-radius: 2.8vh; }
+.switch i { width: 4.4vh; height: 4.4vh; left: .6vh; top: .6vh; }
+.switch.on i { transform: translateX(4.4vh); }
+.switch:active i { width: 5.4vh; }
+.switch.on:active i { transform: translateX(3.4vh); }
+.devs input { font-size: 2.6vh; padding: 1.3vh 1.2vw; }
+.devs label span { font-size: 2vh; }
+.log { font-size: 2vh; }
+/* Werkstatt-Look für die Einstellungen */
+html.px .group .row { background: var(--s1); border: 1px solid var(--line); }
+html.px .group .row.head { border: 0; background: transparent; }
+html.px .nav.on { background: var(--s1); color: var(--acc); box-shadow: inset 3px 0 0 var(--acc); }
+html.px .fhead { font-family: Mono, monospace; letter-spacing: .4em; color: var(--ink2); }
+html.px .seg { background: var(--bg); border: 1px solid var(--line); }
+html.px .seg button.on { background: var(--acc); color: var(--bg); }
+html.px .switch { background: var(--s2); border: 1px solid var(--line); }
+html.px .switch.on { background: var(--acc); border-color: var(--acc); }
+html.px .switch i { background: var(--ink); }
+html.px .switch.on i { background: var(--bg); }
+html.px .btn { background: var(--s1); border: 1px solid var(--line); }
+html.px .btn.primary { background: var(--acc); color: var(--bg); border-color: var(--acc); }
+
+/* Automatik-Regeln: eine Kachel pro Lampe */
+.rules { margin-bottom: 1.6vh; }
+.rule { position: relative; margin-bottom: 1.4vh; padding: 2.4vh 2.6vh; border-radius: 2.4vh; background: var(--s1); transition: opacity .3s; }
+.rule-head { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.rule-head b { font-size: 3.4vh; font-weight: 700; }
+.rule-act { margin-left: 2vh; font-size: 1.8vh; letter-spacing: .16em; color: var(--acc, var(--ink2)); -webkit-flex: 1; flex: 1; }
+.rule-body { overflow: hidden; max-height: 0; opacity: 0; transition: max-height .4s var(--ease), opacity .3s, margin .4s var(--ease); }
+.rule.on .rule-body { max-height: 40vh; opacity: 1; margin-top: 1.6vh; }
+.rule-line { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between;
+  padding: 1.4vh 0; font-size: 2.7vh; border-top: 1px solid var(--line); -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.rule-line .seg { margin-top: .4vh; }
+html.px .rule { border: 1px solid var(--line); }
+html.px .rule-head b { font-family: Mono, monospace; letter-spacing: .3em; text-transform: uppercase; font-size: 2.9vh; }
+html.px .rule.on .rule-head b { color: var(--acc); }
+
+/* Drucker-Kamera */
+.pr-art { position: relative; overflow: hidden; }
+.pr-cam { position: absolute; left: 0; right: 0; bottom: 1.4vh; text-align: center; font: 400 1.5vh/1 Mono, monospace; letter-spacing: .2em; color: var(--ink2); }
+.pr { height: auto !important; -webkit-align-items: flex-start; align-items: flex-start; }
+.pr-art { width: 52% !important; height: 0; padding-bottom: 29.25%; -webkit-flex: none; flex: none; }
+.pr-art canvas { position: absolute; left: 50%; top: 50%; width: 46%; transform: translate(-50%,-50%); }
+
+/* Drucker meldet sich */
+.pev { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 60; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+  -webkit-justify-content: center; justify-content: center; background: rgba(0,0,0,.55); opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+.pev.on { opacity: 1; visibility: visible; transition: opacity .3s; }
+.pev-card { width: 62vw; padding: 7vh 4vw 4vh; text-align: center; background: var(--bg); border-radius: 3vh; transform: scale(.88) translate3d(0,4vh,0); opacity: 0;
+  transition: transform .55s cubic-bezier(.2,1.3,.35,1), opacity .3s; }
+.pev.on .pev-card { transform: none; opacity: 1; }
+.pev-icon { width: 11vh; height: 11vh; margin: 0 auto 2.4vh; border-radius: 50%; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
+  color: var(--bg); background: #5f9a52; }
+.pev.bad .pev-icon { background: #c2453a; }
+.pev-icon svg { width: 6vh; height: 6vh; }
+.pev.on .pev-icon { animation: pevPop .7s .15s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes pevPop { from { transform: scale(0); } to { transform: none; } }
+.pev-title { font: 700 5.4vh/1.1 Mono, monospace; letter-spacing: .14em; }
+.pev-file { margin-top: 1.6vh; font-size: 2.8vh; color: var(--ink2); }
+.pev-time { margin-top: .8vh; font: 400 2vh/1 Mono, monospace; letter-spacing: .2em; color: var(--ink3); }
+.pev-btns { margin-top: 4vh; }
+.pev-btns .btn { margin: 0 1vh; min-width: 18vw; }
+html.px .pev-card { border-radius: 0; }
+html.px .pev-icon { border-radius: 0; background: var(--acc); }
+html.px .pev.ok .pev-icon { background: #3f8a3a; }
+html.px .pev-title { color: var(--acc); }
+html.px .pev.ok .pev-title { color: var(--ink); }
+.group.plain { display: block; margin: 0 0 1.6vh; padding: 1.6vh 2.4vh; background: var(--s1); border-radius: 2.4vh; }
+.group.plain .row { margin: 0; min-height: 0; background: transparent; border: 0; border-radius: 0; padding: 1.6vh 0; }
+html.px .group.plain { border: 1px solid var(--line); border-radius: 0; }
+html.px .group.plain .row { border: 0; }
+.uhero-txt b { font-size: 3.4vh; }
+.uhero-txt span { font-size: 2.4vh; }
+.notes { font-size: 2.4vh !important; line-height: 1.5; }

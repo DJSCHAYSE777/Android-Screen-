@@ -1,7 +1,7 @@
 {
-  "versionCode": 14,
-  "versionName": "1.13",
-  "ui": "2026-12-12 14:11",
-  "apkSha256": "19268afc0de292aadc9ed3a617538485fd25958447db1dd0c75c30ce1c9eb142",
-  "notes": "• Automatik: Kamera sieht dich → Lampe geht an, später wieder aus\n• Wischen deutlich flüssiger, weniger Rechenlast auf den Seiten\n• Neue Animationen: Überschriften entschlüsseln sich, Lampen blitzen beim Schalten"
+  "versionCode": 15,
+  "versionName": "1.14",
+  "ui": "2026-12-12 14:23",
+  "apkSha256": "51f8ef10922d69b63de7f8c3b9bff4f012e2929d61f532fa7b19cac10fe638ba",
+  "notes": "• Drucker meldet sich: großes Fenster + Lampe blinkt, wenn ein Druck fertig ist\n• Live-Bild der Drucker-Kamera\n• Einstellungen als große Kacheln, neuer Tab Automatik pro Lampe"
 }
