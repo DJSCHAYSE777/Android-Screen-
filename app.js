@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-12 17:43';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-12 17:54';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -1562,8 +1562,8 @@
     st.textContent = '.la-glow{background-image:url(' + glow + ')}.la-cone{background-image:url(' + cone + ')}';
     document.head.appendChild(st);
   }
-  function lampArt() {   // echte Pendelleuchte; Glühen = fertiges Bild (kein Verlauf aus Code → keine Ringe, flüssig)
-    return '<span class="la"><img class="la-g" src="glow.png" alt=""><img class="la-g2" src="glow.png" alt="">' +
+  function lampArt() {   // echte Pendelleuchte; weicher Lichtkegel nach unten = fertiges Bild (kein Verlauf aus Code → keine Ringe, flüssig)
+    return '<span class="la"><img class="la-cone2" src="cone.png" alt="">' +
       '<svg class="la-svg" viewBox="0 0 80 90"><line x1="40" y1="0" x2="40" y2="30" class="la-c"/><rect x="35.5" y="28" width="9" height="9" rx="2" class="la-k"/>' +
       '<path class="la-sh" d="M8 64C10 44 24 36 40 36C56 36 70 44 72 64Z"/><path class="la-hi" d="M14 58C18 46 28 41 40 41C46 41 52 43 56 46C44 44 26 48 14 58Z"/>' +
       '<ellipse class="la-in" cx="40" cy="64" rx="32" ry="4.5"/><ellipse class="la-b" cx="40" cy="65" rx="9" ry="3.6"/></svg></span>';
@@ -1598,7 +1598,7 @@
     var d = HOME.lamps || [], on = 0, w = 0;
     each('#hLamps .hl', function (b, i) {
       var x = d[i] || {}, st = !x.ready ? 'Nicht eingerichtet' : x.pending ? 'Schaltet …' : !x.online ? 'Offline' : x.state === 1 ? 'An' : 'Aus';
-      if (x.state === 1) { on++; w += x.watt || 0; if (x.since > 0 && !x.pending) { var s = (Date.now() - x.since) / 1000 | 0; st += ' · ' + pad(s / 3600 | 0) + ':' + pad((s / 60 | 0) % 60) + ':' + pad(s % 60); } }
+      if (x.state === 1) { on++; w += x.watt || 0; if (x.since > 0 && !x.pending && THEME !== 'glas') { var s = (Date.now() - x.since) / 1000 | 0; st += ' · ' + pad(s / 3600 | 0) + ':' + pad((s / 60 | 0) % 60) + ':' + pad(s % 60); } }
       if (b.__was === 0 && x.state === 1) ignite(b);   // z. B. von der Automatik eingeschaltet
       b.__was = x.state;
       var c = 'hl' + (x.state === 1 ? ' on' : '') + (!x.online ? ' off' : '') + (b.classList.contains('hit') ? ' hit' : '') + (b.classList.contains('ignite') ? ' ignite' : '');

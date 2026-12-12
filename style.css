@@ -1388,3 +1388,10 @@ html.gl #pgPrinter .pr-grid label { font: 500 2.5vh/1 Inter, sans-serif !importa
 html.gl #pgPrinter .pr-grid > div { margin-bottom: 3vh !important; }
 html.gl #pgPrinter .pr-file { font: 500 3vh/1.2 Inter, sans-serif !important; color: #a3a8ad !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.gl .pr-ico { stroke: #6b6f74 !important; }
+/* Lampen: kein Glühen mehr, weicher Lichtkegel nach unten */
+.la-g, .la-g2 { display: none !important; }
+.la-cone2 { position: absolute; left: calc(var(--u, 1vh) * -16); top: calc(var(--u, 1vh) * 12.6); width: calc(var(--u, 1vh) * 32); height: calc(var(--u, 1vh) * 28); opacity: 0; transition: opacity .9s ease; pointer-events: none; }
+.on .la-cone2 { opacity: 1; }
+.ignite .la-cone2 { animation: coneOn .8s linear both; }
+@keyframes coneOn { 0% { opacity: 0; } 14% { opacity: .6; } 22% { opacity: .1; } 36% { opacity: .8; } 46% { opacity: .35; } 100% { opacity: 1; } }
+html.gl #hLamps .hl.on, html.gl .lamp.on { background: rgba(48,47,45,.62) !important; border-color: rgba(255,255,255,.14) !important; }
