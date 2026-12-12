@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-12 19:37';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-12 19:41';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -711,7 +711,7 @@
     driftTimer = setInterval(saverDrift, 25000);
     setTimeout(saverDrift, 2500);
   }
-  if (!window.Hub) window.__hub = { saver: function () { screenState = 'off'; document.body.className = 'off saver'; saverStart(); } };   // nur Browser-Vorschau
+  if (!window.Hub) window.__hub = { rot: function () { rotStep(true); }, saver: function () { screenState = 'off'; document.body.className = 'off saver'; saverStart(); } };   // nur Browser-Vorschau
   function saverStop() { clearInterval(driftTimer); clearInterval(svTimer); if (svClock) { svClock.kill(); svClock = null; } }
 
   // Vorschau in den Einstellungen: jede Uhr zeigt alle 3,5 s ihren Effekt (Startseite + Schoner)
@@ -1646,6 +1646,43 @@
     bar.className = 'h-seg' + (run ? ' run' : '');
     gbarTick();
   }
+  // ---------- Uhr-Kachel rechts: wechselnd Datum · Sonne · Drucker (weiches Überblenden, nur Deckkraft) ----------
+  var ROT = { i: -1, t: 0 };
+  function rotKinds() {
+    var p = PR.data || {}, k = ['date', 'sun'];
+    if (p.ready && p.connected && (p.gcode_state === 'RUNNING' || p.gcode_state === 'PAUSE')) k.push('pr');
+    return k;
+  }
+  function rotFill(k) {
+    var d = new Date();
+    if (k === 'date') {
+      txt('rDay', DAYS[d.getDay()]); txt('rDate', d.getDate() + '. ' + MONTHS[d.getMonth()]);
+      var t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), dn = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dn);
+      txt('rKw', 'KW ' + Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7));
+    } else if (k === 'sun') {
+      var rise = 0, set = 0;
+      try { rise = +WX.daily.sunrise[0].slice(11, 13) * 60 + +WX.daily.sunrise[0].slice(14, 16); set = +WX.daily.sunset[0].slice(11, 13) * 60 + +WX.daily.sunset[0].slice(14, 16); } catch (e) {}
+      if (!set) { rise = 8 * 60; set = 16 * 60 + 20; }
+      var m = d.getHours() * 60 + d.getMinutes(), f = Math.max(0, Math.min(1, (m - rise) / (set - rise))), up = m >= rise && m <= set;
+      var a = Math.PI * (1 - f), x = 110 + 96 * Math.cos(a), y = 86 - 72 * Math.sin(a);
+      var dot = $('rSunDot'); dot.setAttribute('cx', x.toFixed(1)); dot.setAttribute('cy', y.toFixed(1)); dot.setAttribute('class', up ? 'up' : 'down');
+      var hm = function (v) { return pad(v / 60 | 0) + ':' + pad(v % 60); };
+      txt('rSun', up ? 'Untergang ' + hm(set) : (m < rise ? 'Aufgang ' + hm(rise) : 'Aufgang morgen ~' + hm(rise)));
+    } else if (k === 'pr') {
+      var p = PR.data || {}, pct = Math.max(0, Math.min(100, +p.mc_percent || 0)), C = 2 * Math.PI * 42;
+      $('rRing').setAttribute('stroke-dasharray', (C * pct / 100).toFixed(1) + ' ' + C.toFixed(1));
+      txt('rPct', pct + '%'); txt('rPr', p.gcode_state === 'PAUSE' ? 'Pause' : (p.mc_remaining_time ? 'noch ' + p.mc_remaining_time + ' min' : 'Drucker'));
+    }
+  }
+  function rotStep(force) {
+    if (PG.page !== 0 || screenState !== 'on' || pgBusy()) return;
+    if (!force && Date.now() - ROT.t < 20000) return;
+    ROT.t = Date.now();
+    var kinds = rotKinds(); ROT.i = (ROT.i + 1) % kinds.length;
+    var k = kinds[ROT.i];
+    rotFill(k);
+    each('#hRot .rot', function (e) { var on = e.getAttribute('data-k') === k; if (e.classList.contains('on') !== on) e.classList.toggle('on', on); });
+  }
   function homeLoop() {
     if (PG.page !== 0 || screenState !== 'on' || openId || pgBusy()) return;
     safe('Licht', homeLamps); safe('Drucker', homePrinter);
@@ -1667,6 +1704,7 @@
     gbarInit();
     document.body.classList.add('no-dock');
     setInterval(function () { if (PG.page === 0 && screenState === 'on') homeTick(); }, 250);
+    setInterval(function () { rotStep(false); }, 2000); setTimeout(function () { rotStep(true); }, 1500);
     autoLoad(); homeLoop();
     HOME.t = setInterval(homeLoop, 3000);
     $('hPr').addEventListener('click', function () { pgGo(P_PRINTER); });

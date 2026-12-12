@@ -1,7 +1,7 @@
 {
   "versionCode": 17,
   "versionName": "1.16",
-  "ui": "2026-12-12 19:37",
+  "ui": "2026-12-12 19:41",
   "apkSha256": "99a4e481d2b74e2af4fe41ebc4b642d6e01c6778dc0326175d347a17c0a1c2bc",
-  "notes": "• TFT-Ausgleich: Grautöne wärmer, damit sie am Board neutral statt blau wirken\n• Lampen-Name tiefer und größer\n• Wetterkachel: Text größer und schärfer"
+  "notes": "• Uhr-Kachel rechts: wechselt alle 20 s weich zwischen Datum, Sonnenbogen und Drucker-Ring\n• TFT-Ausgleich: Grautöne wärmer\n• Lampen-Name größer, Wettertext schärfer"
 }

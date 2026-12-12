@@ -1459,3 +1459,22 @@ html.gl.tft .g-pill.act, html.gl.tft .g-tabs button.on { background: #f3efe8 !im
 html.gl.tft { --ink: #f3efe8; --ink2: #b0aaa2; --ink3: #8a847c; }
 html.gl.tft .la-sh { fill: #524d47; } html.gl.tft .la-hi { fill: #75706a; } html.gl.tft .la-t { fill: #1f1c19; }
 html.gl.tft #hLamps .hl.on, html.gl.tft .lamp.on { background: rgba(58,52,44,.66) !important; }
+/* Uhr-Kachel rechts: wechselnd Datum · Sonne · Drucker */
+.hrot { display: none; }
+html.gl .hrot { display: block; position: absolute; left: 33.2vw; top: 4vh; width: 22.5vw; height: 26vh; }
+html.gl .rot { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.2s ease; text-align: right; }
+html.gl .rot.on { opacity: 1; }
+html.gl .rot b { display: block; font: 300 7vh/1 Inter, sans-serif; letter-spacing: -.02em; color: #eef0f2; }
+html.gl .rot span { display: block; margin-top: 1.4vh; font: 500 3.4vh/1.2 Inter, sans-serif; color: #c9ced2; }
+html.gl .rot small { display: block; margin-top: 1vh; font: 500 2.6vh/1 Inter, sans-serif; color: #8a8f94; }
+html.gl .rot[data-k="date"] { padding-top: 3.5vh; }
+html.gl .rot[data-k="sun"] svg { display: block; width: 100%; height: 15vh; }
+html.gl .r-arc { fill: none; stroke: rgba(255,255,255,.22); stroke-width: 2; stroke-dasharray: 3 6; stroke-linecap: round; }
+html.gl .r-hz { stroke: rgba(255,255,255,.14); stroke-width: 1.5; }
+html.gl #rSunDot { fill: #f3dcb4; } html.gl #rSunDot.down { fill: #6b6f74; }
+html.gl .rot[data-k="sun"] span { margin-top: 1vh; }
+html.gl .rot[data-k="pr"] svg { position: absolute; right: 0; top: 0; width: 20vh; height: 20vh; }
+html.gl .r-ring0 { fill: none; stroke: rgba(255,255,255,.12); stroke-width: 7; }
+html.gl .r-ring { fill: none; stroke: #eef0f2; stroke-width: 7; stroke-linecap: round; }
+html.gl .rot[data-k="pr"] b { position: absolute; right: 0; top: 6.6vh; width: 20vh; text-align: center; font-size: 5vh; }
+html.gl .rot[data-k="pr"] span { position: absolute; right: 0; top: 21.5vh; width: 20vh; margin: 0; text-align: center; font-size: 2.8vh; }
