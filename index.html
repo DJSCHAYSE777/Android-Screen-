@@ -25,19 +25,29 @@
       <i class="book-dot"></i>
     </button>
     <div class="wk-title" id="wkTitle">WERKSTATT</div>
-    <section class="left">
-      <div class="clockbox wk" data-label="UHR">
+    <div class="date" id="date"></div>
+    <div class="hgrid">
+      <div class="htile wk h-clock" data-label="UHR"><span class="h-r" id="hSecL">SEKUNDEN · 00</span>
         <div class="clock" id="clock"></div>
-        <div class="date" id="date"></div>
+        <div class="hsec"><i id="hSec"></i></div>
       </div>
-      <button class="wtile wk" id="wtile" data-label="WETTER">
+      <button class="wtile htile wk h-wx" id="wtile" data-label="WETTER">
+        <span class="h-r">GAILBACH</span>
         <div class="wt-ico" id="wtIco"></div>
         <div class="wt-main"><div class="wt-temp" id="wtTemp">–°</div><div class="wt-desc" id="wtDesc">Wetter lädt …</div></div>
         <div class="wt-side"><div class="wt-place">Gailbach</div><div class="wt-hl" id="wtHL"></div></div>
       </button>
-    </section>
+      <button class="htile wk h-pr" id="hPr" data-label="DRUCKER">
+        <span class="h-r" id="hPrSt">–</span>
+        <div class="h-prpct"><b id="hPrPct">–</b><small>%</small></div>
+        <div class="h-prinfo"><div class="h-prfile" id="hPrFile"></div><div class="h-preta" id="hPrEta"></div></div>
+        <div class="h-seg" id="hPrBar"></div>
+      </button>
+      <div class="htile wk h-light" data-label="LICHT"><span class="h-r" id="hLSum"></span><div class="h-lamps" id="hLamps"></div></div>
+      <div class="htile wk h-tick"><em>TICKER</em><div class="h-tickin"><span id="hTick">Nachrichten laden …</span></div></div>
+    </div>
 
-    <section class="right">
+    <section class="right" style="display:none">
       <div class="card wk" id="player" data-label="MEDIEN">
         <div class="art empty" id="art"></div>
         <div class="meta">
@@ -56,6 +66,8 @@
       </div>
     </section>
   </main>
+
+  <button class="dockbtn" id="dockBtn" aria-label="Dock einblenden"><i><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i></button>
 
   <!-- Werkstatt-Seiten (wischbar) -->
   <div id="pages">
@@ -202,7 +214,7 @@
 
   <!-- Einstellungen -->
   <div class="sheet" id="set">
-    <div class="sheet-head"><span>Einstellungen</span><button class="close" data-close="set">Fertig</button></div>
+    <div class="sheet-head"><span class="set-title"><button class="set-back" id="setBack" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg></button><span id="setTitle">Einstellungen</span></span><button class="close" data-close="set">Fertig</button></div>
     <div class="set-body">
       <div class="set-nav">
         <button class="nav on" data-pane="pUpd">Updates</button>

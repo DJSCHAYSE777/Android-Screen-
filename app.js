@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-12 14:23';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-12 15:17';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -151,6 +151,7 @@
     if (homeClock) homeClock.kill();
     host.className = 'clock st-' + HOME_STYLE;
     homeClock = CLOCKS[isPx() ? 'matrix' : HOME_STYLE](host); homeMin = '';
+    if (HOME) HOME.sec = -1;
     tick();
   }
   function homeClockRefresh() { homeClockStart(); if (isPx() && mini) expand(); }   // Farbe neu lesen
@@ -333,6 +334,7 @@
 
   // Uhr, Datum und Wetter rücken dynamisch zusammen, wenn die Karte weg ist
   function leftShift(on) {
+    return;   // neue Startseite: feste Kacheln
     var els = [$('clock'), $('date'), $('wtile')];
     if (!FEAT.center || isPx()) on = false;   // Werkstatt-Look: feste Kacheln wie am PC
     if (!on) { els.forEach(function (e) { e.style.transform = ''; }); return; }
@@ -355,6 +357,7 @@
 
   // Karte gleitet sanft an die Wand, schmiegt sich an und fließt zur Seitenleiste
   function collapse(instant) {
+    return;   // keine Musik-Karte mehr auf der Startseite
     if (mini || miniBusy) return;
     if (isPx()) return;                        // Werkstatt-Look: Medien-Kachel bleibt stehen
     mini = true;
@@ -410,7 +413,7 @@
   function openSheet(id) {
     if (id === 'drawer') loadApps();
     if (id === 'cc') syncSliders();
-    if (id === 'set') setOpen();
+    if (id === 'set') { setOverview(true); setOpen(); }
     fxPause(true);
     if (id === 'tm') { tmRender(); alRender(); clearInterval(TM.ui); TM.ui = setInterval(function () { tmRender(); alRender(); }, 250); }
     openId = id;
@@ -1438,6 +1441,7 @@
         each('.nav', function (x) { x.className = 'nav'; });
         each('.pane', function (x) { x.className = 'pane'; });
         b.className = 'nav on';
+        setOverview(false, b);
         if (pane === 'pCam') call('camPreviewOff');
         pane = b.getAttribute('data-pane'); scrShown = false; if (pane !== 'pClock') previewStop();
         $(pane).className = 'pane on';
@@ -1462,6 +1466,137 @@
     $('micBtn').addEventListener('click', function () { if (!micRun) call('micTest'); });
     $('devRefresh').addEventListener('click', devRender);
     document.addEventListener('keydown', onKey);
+  }
+
+  // ---------- Einstellungen: erst Übersicht mit großen Kacheln, dann die Seite ----------
+  var NAVINFO = {
+    pUpd: ['Neue Version, automatisch aktualisieren', '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'],
+    pFeat: ['Design, Startseite, Effekte', '<rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>'],
+    pScr: ['Ausschalten, Bildschirmschoner', '<rect x="3" y="5" width="18" height="12"/><path d="M9 20h6"/>'],
+    pClock: ['Uhr-Stil für Start & Schoner', '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>'],
+    pCam: ['Anwesenheit per Kamera', '<rect x="3" y="7" width="18" height="12"/><circle cx="12" cy="13" r="3.5"/><path d="M8 7l1.5-3h5L16 7"/>'],
+    pAuto: ['Lampen bei Anwesenheit, Drucker', '<path d="M12 3v3M5 6l2 2M19 6l-2 2"/><path d="M8 14a4 4 0 1 1 8 0c0 2-2 3-2 5h-4c0-2-2-3-2-5z"/>'],
+    pDevs: ['Steckdosen, Drucker, Freischalten', '<rect x="5" y="4" width="14" height="16"/><circle cx="10" cy="11" r="1"/><circle cx="14" cy="11" r="1"/><path d="M10 16h4"/>'],
+    pDev: ['Mikrofon, Infos, Protokoll', '<rect x="6" y="6" width="12" height="12"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>'],
+    pKeys: ['USB-Tasten testen', '<rect x="3" y="7" width="18" height="10"/><path d="M7 11h1M11 11h1M15 11h1M8 14h8"/>']
+  };
+  function setNavTiles() {
+    each('.set-nav .nav', function (b) {
+      if (b.__tile) return; b.__tile = true;
+      var k = b.getAttribute('data-pane'), inf = NAVINFO[k] || ['', ''], name = b.textContent;
+      b.setAttribute('data-name', name);
+      b.innerHTML = '<svg class="nav-ic" viewBox="0 0 24 24">' + inf[1] + '</svg><span class="nav-name">' + escH(name) + '</span><span class="nav-desc">' + escH(inf[0]) + '</span>';
+    });
+  }
+  function setOverview(on, btn) {
+    setNavTiles();
+    var el = $('set');
+    if (on) { document.body.classList.add('set-ov'); txt('setTitle', 'Einstellungen'); }
+    else { document.body.classList.remove('set-ov'); if (btn) { txt('setTitle', btn.getAttribute('data-name')); decode($('setTitle'), 300); } }
+  }
+
+  // ======================================================================
+  //  STARTSEITE „LEITSTAND“: Uhr, Wetter, Drucker, Licht, Ticker
+  // ======================================================================
+  var HOME = { t: 0, sec: -1, tickTxt: '' };
+  function homeTick() {
+    var d = new Date(), s = d.getSeconds();
+    if (s !== HOME.sec) {
+      HOME.sec = s;
+      txt('hSecL', 'SEKUNDEN · ' + pad(s));
+      var bar = $('hSec');
+      if (s === 0) { bar.style.transition = 'none'; bar.style.transform = 'scaleX(0)'; void bar.offsetWidth; }
+      bar.style.transition = 'transform 1s linear'; bar.style.transform = 'scaleX(' + ((s + 1) / 60).toFixed(4) + ')';
+    }
+  }
+  function homeLamps() {
+    var d = json(call('lamps'), null);
+    if (!d) d = window.Hub ? [] : (LP.data && LP.data.length ? LP.data : [{ name: 'Werkbank', state: 1, online: true, ready: true, watt: 100, since: Date.now() - 4321000 }, { name: 'Decke', state: 0, online: true, ready: true, watt: 20 }, { name: 'Regal', state: 0, online: false, ready: true, watt: 40 }]);
+    var host = $('hLamps');
+    if (host.children.length !== d.length) {
+      var h = '';
+      d.forEach(function (x, i) {
+        h += '<button class="hl" data-i="' + i + '"><svg class="hl-ic" viewBox="0 0 14 20"><rect class="sh" x="3" y="1" width="8" height="5"/><rect class="ln" x="2" y="6" width="10" height="1"/><rect class="po" x="6.5" y="6" width="1" height="11"/><rect class="po" x="3" y="17" width="8" height="2"/></svg>' +
+          '<b class="hl-n"></b><span class="hl-s"></span><span class="hl-sw"><i></i></span></button>';
+      });
+      host.innerHTML = h || '<div class="h-empty">Noch nicht freigeschaltet → Einstellungen → Geräte</div>';
+      each('#hLamps .hl', function (b) {
+        b.addEventListener('click', function () {
+          var i = +b.getAttribute('data-i'), x = HOME.lamps && HOME.lamps[i]; if (!x || !x.ready) return;
+          var on = x.state !== 1; call('lampSet', i, on); x.state = on ? 1 : 0; x.pending = true; if (on) x.since = Date.now();
+          if (!window.Hub) { x.pending = false; }
+          b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
+          homeLampPaint();
+        });
+      });
+    }
+    HOME.lamps = d; homeLampPaint();
+  }
+  function homeLampPaint() {
+    var d = HOME.lamps || [], on = 0, w = 0;
+    each('#hLamps .hl', function (b, i) {
+      var x = d[i] || {}, st = !x.ready ? 'NICHT EINGERICHTET' : x.pending ? 'SCHALTET …' : !x.online ? 'OFFLINE' : x.state === 1 ? 'AN' : 'AUS';
+      if (x.state === 1) { on++; w += x.watt || 0; if (x.since > 0 && !x.pending) { var s = (Date.now() - x.since) / 1000 | 0; st += ' · ' + pad(s / 3600 | 0) + ':' + pad((s / 60 | 0) % 60) + ':' + pad(s % 60); } }
+      var c = 'hl' + (x.state === 1 ? ' on' : '') + (!x.online ? ' off' : '') + (b.classList.contains('hit') ? ' hit' : '');
+      if (b.className !== c) b.className = c;
+      var n = b.querySelector('.hl-n'), sp = b.querySelector('.hl-s'), nm = (x.name || '').toUpperCase();
+      if (n.textContent !== nm) n.textContent = nm;
+      if (sp.textContent !== st) sp.textContent = st;
+    });
+    var a = AUTO && AUTO.rules ? AUTO.rules.filter(function (r) { return r && r.on; }).length : 0;
+    txt('hLSum', d.length ? on + ' VON ' + d.length + ' AN' + (w ? ' · ~' + w + ' W' : '') + (a ? ' · AUTO AKTIV' : '') : '');
+  }
+  function homePrinter() {
+    var p = json(call('printer'), null);
+    if (!p) p = window.Hub ? {} : { name: 'P2S', connected: true, ready: true, gcode_state: 'RUNNING', mc_percent: 62, mc_remaining_time: 47, subtask_name: 'Gehäuse_v8_Pult' };
+    var run = p.gcode_state === 'RUNNING', pct = p.mc_percent == null ? null : +p.mc_percent;
+    var st = !p.ready ? 'NICHT EINGERICHTET' : !p.connected ? 'OFFLINE' : (PR_STATES[p.gcode_state] || p.gcode_state || '…');
+    txt('hPrSt', (run ? '● ' : '') + st);
+    $('hPrSt').className = 'h-r' + (run ? ' live' : '') + (p.gcode_state === 'FAILED' ? ' bad' : '');
+    txt('hPrPct', pct == null ? '–' : String(pct));
+    txt('hPrFile', p.subtask_name ? String(p.subtask_name).toUpperCase() : (p.ready ? 'KEIN DRUCK' : 'EINSTELLUNGEN → GERÄTE'));
+    var rem = p.mc_remaining_time;
+    if (rem != null && run) { var e = new Date(Date.now() + rem * 60000); txt('hPrEta', 'FERTIG ' + pad(e.getHours()) + ':' + pad(e.getMinutes()) + ' · ' + (rem >= 60 ? Math.floor(rem / 60) + ' H ' + (rem % 60) + ' MIN' : rem + ' MIN')); }
+    else txt('hPrEta', p.gcode_state === 'FINISH' ? 'FERTIG ✓' : '');
+    var bar = $('hPrBar');
+    if (!bar.children.length) { var h = ''; for (var i = 0; i < 20; i++) h += '<i></i>'; bar.innerHTML = h; }
+    var lit = pct == null ? 0 : Math.round(pct / 5);
+    for (var k = 0; k < 20; k++) { var c = k < lit ? 'on' : ''; if (run && k === lit - 1) c = 'on head'; if (bar.children[k].className !== c) bar.children[k].className = c; }
+  }
+  // Laufband: Text doppelt, Ebene gleitet um eine Hälfte – läuft ohne Rechenlast auf der Grafik
+  function homeTicker() {
+    var list = NEWS.items.DE || [];
+    if (!list.length) { newsLoad('DE'); return; }
+    var t = list.slice(0, 10).map(function (n) { return (nTime(n) ? nTime(n) + '  ·  ' : '') + n.t; }).join('     ◆     ');
+    if (t === HOME.tickTxt) return;
+    HOME.tickTxt = t;
+    var el = $('hTick');
+    el.textContent = t + '     ◆     ' + t + '     ◆     ';
+    el.style.animation = 'none'; void el.offsetWidth;
+    el.style.animation = 'tickMove ' + Math.max(30, Math.round(t.length * 0.16)) + 's linear infinite';
+  }
+  function homeLoop() {
+    if (PG.page !== 0 || screenState !== 'on' || openId) return;
+    safe('Licht', homeLamps); safe('Drucker', homePrinter); safe('Ticker', homeTicker);
+  }
+  function initHome() {
+    setInterval(function () { if (PG.page === 0 && screenState === 'on') homeTick(); }, 250);
+    autoLoad(); homeLoop();
+    HOME.t = setInterval(homeLoop, 3000);
+    $('hPr').addEventListener('click', function () { pgGo(2); });
+    // Dock: versteckt, kleiner Knopf unten rechts holt es hervor; nach 8 s Ruhe wieder weg
+    var hideT = 0;
+    function dockShow(on) {
+      document.body.classList.toggle('dock-on', on);
+      clearTimeout(hideT); if (on) hideT = setTimeout(function () { dockShow(false); }, 8000);
+    }
+    $('dockBtn').addEventListener('click', function (e) { e.stopPropagation(); dockShow(!document.body.classList.contains('dock-on')); });
+    $('dock').addEventListener('click', function () { setTimeout(function () { dockShow(false); }, 400); });
+    $('app').addEventListener('touchstart', function (e) {
+      if (!document.body.classList.contains('dock-on')) return;
+      if (e.target.closest && (e.target.closest('#dock') || e.target.closest('#dockBtn'))) { dockShow(true); return; }
+      dockShow(false);
+    }, { passive: true });
   }
 
   // ======================================================================
@@ -1515,6 +1650,7 @@
     })();
   }
   function pgEnter(i) {
+    if (i === 0) setTimeout(homeLoop, 60);
     lampsLoop(i === 1); printerLoop(i === 2); deckLoop(i === 3); worldLoop(i === 4);
     var id = PAGE_IDS[i];
     if (id) { var el = $(id); el.className = 'page'; void el.offsetWidth; el.className = 'page enter'; decode(el.querySelector('.pg-title')); }
@@ -2084,6 +2220,8 @@
     safe('Wetter', weather);
     safe('Musik', media);
     safe('Werkstatt', initWerkstatt);
+    safe('Startseite', initHome);
+    $('setBack').addEventListener('click', function () { setOverview(true); });
     startLoops();
     setInterval(weather, 30 * 60 * 1000);
   });
