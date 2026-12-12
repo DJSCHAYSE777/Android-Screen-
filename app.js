@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-12 17:02';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-12 17:18';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -1652,6 +1652,8 @@
     autoLoad(); homeLoop();
     HOME.t = setInterval(homeLoop, 3000);
     $('hPr').addEventListener('click', function () { pgGo(P_PRINTER); });
+    $('prArt').addEventListener('click', function () { camFullOpen($('prArt')); });
+    $('camFx').addEventListener('click', camFullClose);
     // Dock: versteckt, kleiner Knopf unten rechts holt es hervor; nach 8 s Ruhe wieder weg
     var hideT = 0;
     function dockShow(on) {
@@ -1939,12 +1941,41 @@
     return PG.page === P_PRINTER && !openId && screenState === 'on' && !document.body.classList.contains('pg-moving') && store('cam', true) && !!p.ready && !!window.Hub;
   }
   function camSync() {
+    if (CAM.full) return;   // Vollbild steuert sich selbst
     if (!camWanted()) { if (CAM.shown) { CAM.shown = ''; call('camHide'); } return; }
     var r = $('prArt').getBoundingClientRect(), k = window.devicePixelRatio || 1, inset = 1;
     var key = [Math.round((r.left + inset) * k), Math.round((r.top + inset) * k), Math.round((r.width - 2 * inset) * k), Math.round((r.height - 2 * inset) * k)].join(',');
     if (key !== CAM.shown) { CAM.shown = key; var q = key.split(','); call('camShow', +q[0], +q[1], +q[2], +q[3]); }
     var st = call('camInfo') || '';
     txt('prCamState', st === 'live' ? '' : 'KAMERA · ' + String(st).toUpperCase());
+  }
+  // Vollbild: schwarze Fläche wächst aus der Kachel auf den ganzen Schirm, dann springt das Live-Bild mit.
+  // Antippen irgendwo → zurück in die Kachel.
+  function camRect(r) { var k = window.devicePixelRatio || 1; return [Math.round(r.left * k), Math.round(r.top * k), Math.round(r.width * k), Math.round(r.height * k)]; }
+  function camFullOpen(fromEl) {
+    if (CAM.full) return;
+    var r = fromEl.getBoundingClientRect(), fx = $('camFx'), W = window.innerWidth, H = window.innerHeight;
+    CAM.full = true; CAM.from = fromEl;
+    if (CAM.shown) { CAM.shown = ''; call('camHide'); }
+    fx.style.transition = 'none';
+    fx.style.transform = 'translate3d(' + r.left + 'px,' + r.top + 'px,0) scale(' + (r.width / W).toFixed(4) + ',' + (r.height / H).toFixed(4) + ')';
+    fx.className = 'camfx on'; void fx.offsetWidth;
+    fx.style.transition = 'transform .45s cubic-bezier(.2,.85,.25,1), border-radius .45s';
+    fx.style.transform = 'translate3d(0,0,0) scale(1,1)';
+    fx.classList.add('full');
+    setTimeout(function () { if (!CAM.full) return; var q = camRect({ left: 0, top: 0, width: W, height: H }); call('camShow', q[0], q[1], q[2], q[3]); camFullState(); }, 470);
+    clearInterval(CAM.ft); CAM.ft = setInterval(camFullState, 800);
+  }
+  function camFullState() { var st = call('camInfo') || (window.Hub ? '' : 'Vorschau im Browser'); txt('camFxState', st === 'live' ? '' : String(st)); }
+  function camFullClose() {
+    if (!CAM.full) return;
+    var fx = $('camFx'), el = CAM.from, W = window.innerWidth, H = window.innerHeight;
+    clearInterval(CAM.ft);
+    call('camHide');
+    var r = el.getBoundingClientRect();
+    fx.classList.remove('full');
+    fx.style.transform = 'translate3d(' + r.left + 'px,' + r.top + 'px,0) scale(' + (r.width / W).toFixed(4) + ',' + (r.height / H).toFixed(4) + ')';
+    setTimeout(function () { fx.className = 'camfx'; CAM.full = false; CAM.shown = ''; camSync(); if (window.homeCamSync) homeCamSync(); }, 460);
   }
   function printerLoop(on) {
     clearInterval(CAM.t);

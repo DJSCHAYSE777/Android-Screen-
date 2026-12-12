@@ -1,7 +1,7 @@
 {
   "versionCode": 16,
   "versionName": "1.15",
-  "ui": "2026-12-12 17:02",
+  "ui": "2026-12-12 17:18",
   "apkSha256": "8f218d9dece4ddee5dba2e5188ee0049dc52db5d62a77e9fd156a3992c3c50e2",
-  "notes": "• Volle Farbtiefe + Dithering für das TFT, Display-Ausgleich\n• Neue Apps-Seite statt Dock\n• Startseite: große Uhr links, Wetter · Drucker · Licht rechts"
+  "notes": "• Drucker-Kamera: Bild antippen → Vollbild, nochmal antippen → zurück\n• TFT-Ausgleich, Apps-Seite, kompakte Startseite"
 }

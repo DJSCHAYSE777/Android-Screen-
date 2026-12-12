@@ -1289,3 +1289,12 @@ html.tft .fx { display: none; }
 html.tft .atile.set, .atile.set { background: var(--acc, var(--ink)) !important; border-color: transparent !important; }
 .la-halo { display: none !important; }
 .h-clock .h-r#hSecL, html.px .h-clock .h-r#hSecL { left: 3vw; right: auto; top: auto; bottom: 10vh; font: 500 3.4vh/1 Inter, sans-serif; color: var(--ink2); }
+
+/* Kamera-Vollbild */
+.camfx { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 70; background: #000; transform-origin: 0 0; display: none; border-radius: 2.4vh; }
+.camfx.on { display: block; }
+.camfx.full { border-radius: 0; }
+.camfx-state { position: absolute; left: 0; right: 0; top: 46%; text-align: center; font: 600 3vh/1 Inter, sans-serif; color: #888; opacity: 0; transition: opacity .3s .3s; }
+.camfx-hint { position: absolute; left: 0; right: 0; bottom: 3vh; text-align: center; font: 500 1.9vh/1 Inter, sans-serif; color: #555; opacity: 0; transition: opacity .3s .4s; }
+.camfx.full .camfx-state, .camfx.full .camfx-hint { opacity: 1; }
+.pr-art { cursor: pointer; }
