@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-12 19:56';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-12 20:03';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -224,10 +224,10 @@
       '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset' +
       '&timezone=Europe%2FBerlin&forecast_days=7')
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (j && j.current) { WX = j; wxTile(); wxRender(); safe('Effekte', fxInit); } })
+      .then(function (j) { if (j && j.current) { WX = j; wxTile(); wxRender(); safe('Effekte', fxInit); safe('Wetter-Effekt', wxFx); } })
       .catch(function () {});
   }
-  window.__setWx = function (j) { WX = j; wxTile(); wxRender(); fxInit(); };
+  window.__setWx = function (j) { WX = j; wxTile(); wxRender(); fxInit(); wxFx(); };
   function wxTile() {
     var c = WX.current, d = WX.daily;
     $('wtIco').innerHTML = wIcon(c.weather_code, !c.is_day);
@@ -1581,7 +1581,8 @@
       '<svg class="la-svg" viewBox="0 0 80 90"><line x1="40" y1="0" x2="40" y2="30" class="la-c"/><rect x="35.5" y="28" width="9" height="9" rx="2" class="la-k"/>' +
       '<path class="la-sh" d="M8 64C10 44 24 36 40 36C56 36 70 44 72 64Z"/><path class="la-hi" d="M14 58C18 46 28 41 40 41C46 41 52 43 56 46C44 44 26 48 14 58Z"/>' +
       '<ellipse class="la-in" cx="40" cy="64" rx="32" ry="4.5"/><ellipse class="la-b" cx="40" cy="65" rx="9" ry="3.6"/>' +
-      '</svg><span class="la-tag"><i></i><b>' + escH(name || '') + '</b></span></span>';
+      '</svg><i class="la-fil"></i><i class="la-d d1"></i><i class="la-d d2"></i><i class="la-d d3"></i><i class="la-d d4"></i>' +
+      '<span class="la-tag"><i></i><b>' + escH(name || '') + '</b></span></span>';
   }
   // Einschalten wie eine echte Lampe: kurzes Flackern, dann warmes Glühen
   function ignite(el) { el.classList.remove('ignite'); void el.offsetWidth; el.classList.add('ignite'); clearTimeout(el.__ig); el.__ig = setTimeout(function () { el.classList.remove('ignite'); }, 900); }
@@ -1650,37 +1651,52 @@
   }
   // ---------- Sekunden-Leuchtpunkt: fährt in 60 s einmal um die Uhr-Kachel, mit kleinem Funkenschweif ----------
   // Die Bahn wird einmal als CSS-Keyframes berechnet → danach läuft alles auf der Grafikkarte (nur transform/opacity).
-  function secRunInit() {
-    var tile = document.querySelector('.h-clock'), host = $('secRun');
-    if (!tile || !host || THEME !== 'glas') return;
-    var W = tile.offsetWidth, H = tile.offsetHeight, R = Math.min(26, H / 4), pts = [];
-    if (!W || !H) return;
-    // Bahn im Uhrzeigersinn, Start oben in der Mitte (wie der Sekundenzeiger)
-    var segs = [];
-    segs.push(['l', W / 2, 0, W - R, 0]);
-    segs.push(['a', W - R, R, -90, 0]);
-    segs.push(['l', W, R, W, H - R]);
-    segs.push(['a', W - R, H - R, 0, 90]);
-    segs.push(['l', W - R, H, R, H]);
-    segs.push(['a', R, H - R, 90, 180]);
-    segs.push(['l', 0, H - R, 0, R]);
-    segs.push(['a', R, R, 180, 270]);
-    segs.push(['l', R, 0, W / 2, 0]);
-    var path = [];
+  function borderKf(name, W, H, R) {   // Bahn entlang eines abgerundeten Rechtecks, Start oben Mitte, im Uhrzeigersinn
+    var segs = [['l', W / 2, 0, W - R, 0], ['a', W - R, R, -90, 0], ['l', W, R, W, H - R], ['a', W - R, H - R, 0, 90], ['l', W - R, H, R, H],
+                ['a', R, H - R, 90, 180], ['l', 0, H - R, 0, R], ['a', R, R, 180, 270], ['l', R, 0, W / 2, 0]], path = [];
     segs.forEach(function (g) {
       if (g[0] === 'l') { for (var k = 0; k <= 4; k++) path.push([g[1] + (g[3] - g[1]) * k / 4, g[2] + (g[4] - g[2]) * k / 4]); }
       else { for (var j = 0; j <= 6; j++) { var an = (g[3] + (g[4] - g[3]) * j / 6) * Math.PI / 180; path.push([g[1] + R * Math.cos(an), g[2] + R * Math.sin(an)]); } }
     });
-    var len = [0];
-    for (var i = 1; i < path.length; i++) len.push(len[i - 1] + Math.sqrt(Math.pow(path[i][0] - path[i - 1][0], 2) + Math.pow(path[i][1] - path[i - 1][1], 2)));
+    var len = [0], i;
+    for (i = 1; i < path.length; i++) len.push(len[i - 1] + Math.sqrt(Math.pow(path[i][0] - path[i - 1][0], 2) + Math.pow(path[i][1] - path[i - 1][1], 2)));
     var tot = len[len.length - 1], kf = '', last = -1;
     for (i = 0; i < path.length; i++) {
       var pc = Math.round(len[i] / tot * 10000) / 100; if (pc <= last) continue; last = pc;
-      kf += pc + '%{-webkit-transform:translate3d(' + path[i][0].toFixed(1) + 'px,' + path[i][1].toFixed(1) + 'px,0);transform:translate3d(' + path[i][0].toFixed(1) + 'px,' + path[i][1].toFixed(1) + 'px,0)}';
+      var t = 'translate3d(' + path[i][0].toFixed(1) + 'px,' + path[i][1].toFixed(1) + 'px,0)';
+      kf += pc + '%{-webkit-transform:' + t + ';transform:' + t + '}';
     }
-    var st = $('secRunKf') || document.createElement('style'); st.id = 'secRunKf';
-    st.textContent = '@-webkit-keyframes secRun{' + kf + '}@keyframes secRun{' + kf + '}';
+    var st = $('kf_' + name) || document.createElement('style'); st.id = 'kf_' + name;
+    st.textContent = '@-webkit-keyframes ' + name + '{' + kf + '}@keyframes ' + name + '{' + kf + '}';
     if (!st.parentNode) document.head.appendChild(st);
+  }
+  // Drucker druckt: kleiner Funke läuft um die Pille oben rechts
+  function pillRun(on) {
+    var pill = $('gPill'), host = $('gRun');
+    if (!host) { host = document.createElement('span'); host.id = 'gRun'; host.className = 'g-run'; host.innerHTML = '<i class="sr0"></i><i class="sr1"></i><i class="sr2"></i>'; pill.appendChild(host); }
+    if (host.parentNode !== pill) pill.appendChild(host);
+    on = on && THEME === 'glas';
+    var key = on ? pill.offsetWidth + 'x' + pill.offsetHeight : '';
+    if (key && key !== PILLRUN) { PILLRUN = key; borderKf('pillRun', pill.offsetWidth, pill.offsetHeight, pill.offsetHeight / 2); }
+    if (host.classList.contains('on') !== on) host.classList.toggle('on', on);
+  }
+  var PILLRUN = '';
+  // Wetter-Kachel: feine Tropfen bzw. Flocken, wenn es regnet oder schneit
+  function wxFx() {
+    var t = $('wtile'), host = $('wxFx');
+    if (!t || THEME !== 'glas') return;
+    if (!host) { host = document.createElement('div'); host.id = 'wxFx'; host.className = 'wxfx'; var h = ''; for (var i = 0; i < 9; i++) h += '<i class="w' + i + '"></i>'; host.innerHTML = h; t.appendChild(host); }
+    var c = WX && WX.current ? WX.current.weather_code : 0;
+    var k = (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : ((c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95) ? 'rain' : '';
+    var cl = 'wxfx' + (k ? ' ' + k : '');
+    if (host.className !== cl) host.className = cl;
+  }
+  function secRunInit() {
+    var tile = document.querySelector('.h-clock'), host = $('secRun');
+    if (!tile || !host || THEME !== 'glas') return;
+    var W = tile.offsetWidth, H = tile.offsetHeight, R = Math.min(26, H / 4);
+    if (!W || !H) return;
+    borderKf('secRun', W, H, R);
     var h = '';
     for (var p = 0; p < 6; p++) h += '<i class="sr' + p + '"></i>';
     host.innerHTML = h;
@@ -1855,7 +1871,9 @@
       h += (h ? '<span class="g-sep"></span>' : '') + (cam ? '<i class="g-rec"></i>Kamera an' : '<span class="g-off">Kamera aus</span>');
     }
     $('gPill').__pr = !!pr;
-    if ($('gPill').__h !== h) { $('gPill').__h = h; $('gPill').innerHTML = h; }
+    var running = PG.page === 0 && !!pr && p.gcode_state === 'RUNNING';
+    if ($('gPill').__h !== h) { $('gPill').__h = h; $('gPill').innerHTML = h; PILLRUN = ''; }
+    pillRun(running);
     $('gPill').style.visibility = h ? '' : 'hidden';
   }
   function pgGo(i) {
@@ -2361,7 +2379,7 @@
       if (PG.page !== 0 || openId) return;
       save('peekSeen', true);
       PG.dx = -window.innerWidth * .22; pgApply(true);
-      setTimeout(function () { PG.dx = 0; pgApply(true); toast('Neu: nach links wischen → Werkstatt'); }, 900);
+      setTimeout(function () { PG.dx = 0; pgApply(true); toast('Zur Seite wischen → Licht, Drucker, Apps'); }, 900);
     }, 3500);
   }
 
