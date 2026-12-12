@@ -1,7 +1,7 @@
 {
   "versionCode": 16,
   "versionName": "1.15",
-  "ui": "2026-12-12 19:03",
+  "ui": "2026-12-12 19:12",
   "apkSha256": "8f218d9dece4ddee5dba2e5188ee0049dc52db5d62a77e9fd156a3992c3c50e2",
-  "notes": "• Statuspille: Drucker · Kamera an/aus mit rotem Punkt\n• Flüssigeres Wischen: Seiten bleiben fertig gezeichnet, Arbeit erst nach der Fahrt\n• Weniger Last im Hintergrund"
+  "notes": "• Licht-Seite: „Alle aus / Alle an“ oben rechts\n• Bildschirmschoner: große ruhige Uhr, nachts gedimmt\n• Wetter-Fenster und Drucker-Meldung im Glas-Look"
 }

@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-12 19:03';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-12 19:12';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -682,6 +682,7 @@
   var CLOCKS = { classic: clockClassic, matrix: clockMatrix, ascii: clockAscii, flap: clockFlap };
   var STYLES = [['classic', 'Klassisch'], ['matrix', 'Punktmatrix'], ['ascii', 'ASCII'], ['flap', 'Fallblatt']];
   SAVER.style = store('saverStyle', 'matrix');
+  if (!store('glasSaver', false)) { save('glasSaver', true); if (THEME === 'glas') { SAVER.style = 'classic'; save('saverStyle', 'classic'); } }   // einmalig: ruhige Uhr zum Glas-Look
   var HOME_STYLE = store('homeStyle', 'classic');
 
   // ---------- Bildschirmschoner ----------
@@ -692,6 +693,8 @@
     if (t[0] + t[1] !== svMin) { var first = !svMin; svMin = t[0] + t[1]; svClock.set(t[0], t[1], !first); }
     txt('svDate', DAYS[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()]);
     txt('svWx', WX ? Math.round(WX.current.temperature_2m) + '°  ·  ' + (WMO[WX.current.weather_code] || '') : '');
+    var h = d.getHours(), night = h >= 22 || h < 6, sv = $('saver');   // nachts gedimmt
+    if (sv.classList.contains('night') !== night) sv.classList.toggle('night', night);
   }
   function saverDrift() {
     var x = (Math.random() * 2 - 1) * window.innerWidth * 0.08, y = (Math.random() * 2 - 1) * window.innerHeight * 0.1;
@@ -708,6 +711,7 @@
     driftTimer = setInterval(saverDrift, 25000);
     setTimeout(saverDrift, 2500);
   }
+  if (!window.Hub) window.__hub = { saver: function () { screenState = 'off'; document.body.className = 'off saver'; saverStart(); } };   // nur Browser-Vorschau
   function saverStop() { clearInterval(driftTimer); clearInterval(svTimer); if (svClock) { svClock.kill(); svClock = null; } }
 
   // Vorschau in den Einstellungen: jede Uhr zeigt alle 3,5 s ihren Effekt (Startseite + Schoner)
@@ -1713,7 +1717,10 @@
     GTABS.forEach(function (t) { h += '<button data-p="' + t[0] + '">' + t[1] + '</button>'; });
     $('gTabs').innerHTML = h;
     each('#gTabs button', function (b) { b.addEventListener('click', function () { pgGo(+b.getAttribute('data-p')); }); });
-    $('gPill').addEventListener('click', function () { if (PG.page === 0 && $('gPill').__pr) pgGo(P_PRINTER); });
+    $('gPill').addEventListener('click', function () {
+      if (PG.page === 0 && $('gPill').__pr) pgGo(P_PRINTER);
+      else if (PG.page === P_LAMPS && $('gPill').__all) { $($('gPill').__all).click(); setTimeout(gbarTick, 400); }
+    });
     gbarSync(); setInterval(gbarTick, 15000);
   }
   function gbarSync() { each('#gTabs button', function (b) { var on = +b.getAttribute('data-p') === PG.page; if (b.classList.contains('on') !== on) b.classList.toggle('on', on); }); gbarTick(); }
@@ -1724,8 +1731,14 @@
     var p = PR.data || {}, pr = PG.page === 0 && p.ready && p.connected && (p.gcode_state === 'RUNNING' || p.gcode_state === 'PAUSE' || p.gcode_state === 'FINISH' || p.gcode_state === 'FAILED');
     var t = '';
     if (pr) t = 'Drucker ' + (p.gcode_state === 'FINISH' ? 'fertig' : p.gcode_state === 'FAILED' ? 'Fehler' : p.gcode_state === 'PAUSE' ? 'Pause' : (p.mc_percent || 0) + ' %');
-    else if (PG.page !== 0 && WX && WX.current) t = Math.round(WX.current.temperature_2m) + '° · ' + (WMO[WX.current.weather_code] || '');
-    var h = escH(t);
+    else if (PG.page !== 0 && PG.page !== P_LAMPS && WX && WX.current) t = Math.round(WX.current.temperature_2m) + '° · ' + (WMO[WX.current.weather_code] || '');
+    var h = escH(t), all = '';
+    if (PG.page === P_LAMPS && LP.data && LP.data.length) {   // Licht-Seite: Pille = „Alle aus“ / „Alle an“
+      var anyOn = LP.data.some(function (x) { return x.state === 1; });
+      all = anyOn ? 'lampAllOff' : 'lampAllOn'; h = anyOn ? 'Alle aus' : 'Alle an';
+    }
+    $('gPill').__all = all;
+    if (($('gPill').className.indexOf('act') >= 0) !== !!all) $('gPill').className = 'g-pill' + (all ? ' act' : '');
     if (PG.page === 0) {   // Kamera-Hinweis: roter Punkt, solange die Kamera gerade benutzt wird
       var cam = (window.Hub ? camRunning : true);
       h += (h ? '<span class="g-sep"></span>' : '') + (cam ? '<i class="g-rec"></i>Kamera an' : '<span class="g-off">Kamera aus</span>');
@@ -1926,6 +1939,7 @@
     LP.list.forEach(function (L, i) { if (!d[i].pending) L.target = d[i].state === 1 ? 1 : 0; });
     $('lampEmpty').style.display = d.length && d[0].ready ? 'none' : '';
     lampLabels(); lampKick();
+    if (PG.page === P_LAMPS) gbarTick();
   }
   function lampsLoop(on) {
     clearInterval(LP.timer);
@@ -2154,13 +2168,12 @@
   // ---------- Drucker meldet sich: großes Fenster im Werkstatt-Look ----------
   window.hubPrinterEvent = function (kind, name, file) {
     var ok = kind === 'finish', p = $('pev'), d = new Date();
-    txt('pevTitle', ok ? 'DRUCK FERTIG' : 'DRUCK FEHLGESCHLAGEN');
+    txt('pevTitle', THEME === 'glas' ? (ok ? 'Druck fertig' : 'Druck fehlgeschlagen') : (ok ? 'DRUCK FERTIG' : 'DRUCK FEHLGESCHLAGEN'));
     txt('pevFile', (name ? name + '  ·  ' : '') + (file || ''));
-    txt('pevTime', pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' UHR');
+    txt('pevTime', pad(d.getHours()) + ':' + pad(d.getMinutes()) + (THEME === 'glas' ? ' Uhr' : ' UHR'));
     $('pevIcon').innerHTML = ok ? '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg>'
                                 : '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg>';
     p.className = 'pev ' + (ok ? 'ok' : 'bad'); void p.offsetWidth; p.className = 'pev on ' + (ok ? 'ok' : 'bad');
-    decode($('pevTitle'), 600);
     clearTimeout(p.__t); p.__t = setTimeout(pevClose, 10 * 60000);
   };
   function pevClose() { var p = $('pev'); p.className = p.className.replace(' on', ''); }

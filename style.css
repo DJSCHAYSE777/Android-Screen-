@@ -1402,3 +1402,33 @@ html.gl body.pg-moving #home, html.gl body.pg-moving .page { pointer-events: non
 html.gl .g-pill .g-sep { display: inline-block; width: 1px; height: 2.6vh; margin: 0 1.2vw; vertical-align: -0.4vh; background: rgba(255,255,255,.18); }
 html.gl .g-pill .g-rec { display: inline-block; width: 1.4vh; height: 1.4vh; margin-right: .8vw; border-radius: 50%; background: #ff3b30; vertical-align: 0.1vh; }
 html.gl .g-pill .g-off { color: #8a8f94; }
+/* ---- Glas-Look: Feinschliff 12.12. abends ---- */
+html.gl .g-tabs { left: 29.3vw; }
+html.gl.dark.tft, html.gl.dark { --bg: #151617; --s1: rgba(40,42,45,.62); --s2: rgba(56,58,62,.7); --s3: rgba(255,255,255,.14); --line: rgba(255,255,255,.09); --ink: #eef0f2; --ink2: #a3a8ad; --ink3: #7c8186; --acc: #eef0f2; }
+html.gl .g-pill.act { background: #eef0f2; color: #111214; font-weight: 600; border-color: #eef0f2; }
+/* Fenster (Wetter, Einstellungen …): ruhiger Hintergrund, Glas-Flächen */
+html.gl .sheet { background: #151617 url(bg.jpg) 0 0 / 100vw 100vh no-repeat !important; }
+html.gl .sheet-head { font: 600 4.4vh/1 Inter, sans-serif; letter-spacing: 0; }
+html.gl .sheet .close { background: #eef0f2 !important; color: #111214 !important; border-radius: 99px !important; }
+html.gl .wx-hours, html.gl .wx-days { background: rgba(40,42,45,.6) !important; border: 1px solid rgba(255,255,255,.09); border-radius: 4.3vh !important; }
+html.gl .wx-ico { animation: none; }
+html.gl .wx-temp { font-weight: 300; }
+/* Drucker-Meldung als Glas-Karte */
+html.gl .pev { background: rgba(10,10,11,.55) !important; }
+html.gl .pev-card { background: rgba(44,46,49,.94) !important; border: 1px solid rgba(255,255,255,.12); border-radius: 4.3vh !important; box-shadow: none !important; }
+html.gl .pev-card::before, html.gl .pev-card::after { display: none !important; }
+html.gl .pev-icon { background: #eef0f2 !important; color: #111214 !important; }
+html.gl .pev.bad .pev-icon { background: #ff453a !important; color: #fff !important; }
+html.gl .pev-title { font: 600 5.6vh/1.1 Inter, sans-serif !important; letter-spacing: -.01em !important; text-transform: none; }
+html.gl .pev-time { font: 500 2.4vh/1 Inter, sans-serif !important; letter-spacing: 0 !important; }
+html.gl .pev-btns .btn { border-radius: 99px !important; background: rgba(255,255,255,.1) !important; color: #eef0f2 !important; border: 0 !important; }
+html.gl .pev-btns .btn.primary { background: #eef0f2 !important; color: #111214 !important; }
+/* Bildschirmschoner: große ruhige Uhr, nachts gedimmt */
+html.gl #saver { background: #000; }
+html.gl .sv-clock .classic { font-family: Inter, sans-serif !important; font-weight: 200 !important; letter-spacing: -.04em; color: #e6e8ea !important; }
+html.gl .sv-date { font: 500 3.4vh/1 Inter, sans-serif; color: rgba(230,232,234,.4); }
+html.gl .sv-wx { font: 500 2.8vh/1 Inter, sans-serif; color: rgba(230,232,234,.28); }
+#saver .sv-box { transition: transform 8s cubic-bezier(.45,0,.55,1), opacity 2s ease; }
+#saver.night .sv-box { opacity: .42; }
+html.gl .sv-clock.st-classic, html.gl .sv-clock.st-classic * { font-family: Inter, sans-serif !important; font-weight: 300 !important; letter-spacing: -.03em; color: #e6e8ea !important; }
+html.gl .sv-clock .classic { font-variant-numeric: normal; }
