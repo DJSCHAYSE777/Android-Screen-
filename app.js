@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-12 16:27';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-12 16:52';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -1510,21 +1510,59 @@
       bar.style.transition = 'transform 1s linear'; bar.style.transform = 'scaleX(' + ((s + 1) / 60).toFixed(4) + ')';
     }
   }
+  // ---------- Echte kleine Lampen: Schirm, Lichtkegel, Glühen über die Kachel hinaus, Staub im Licht ----------
+  var LAMPART_OK = false;
+  function lampArtInit() {
+    if (LAMPART_OK) return; LAMPART_OK = true;
+    // Licht einmal vorrechnen (mit feinem Rauschen gegen Farbstufen auf dem Board), danach nur noch Ein-/Ausblenden
+    function paint(w, h, fn) {
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      var x = c.getContext('2d'), img = x.createImageData(w, h), p = img.data;
+      for (var y = 0; y < h; y++) for (var i = 0; i < w; i++) {
+        var v = fn(i / (w - 1), y / (h - 1)), o = (y * w + i) * 4, n = (Math.random() - .5) * 3;
+        p[o] = v[0]; p[o + 1] = v[1]; p[o + 2] = v[2]; p[o + 3] = Math.max(0, Math.min(255, v[3] * 255 + n));
+      }
+      x.putImageData(img, 0, 0);
+      return c.toDataURL('image/png');
+    }
+    var glow = paint(192, 192, function (u, v) {
+      var d = Math.sqrt((u - .5) * (u - .5) + (v - .5) * (v - .5)) * 2, a = Math.pow(Math.max(0, 1 - d), 2.4), t = Math.max(0, 1 - d * 3);
+      return [255, 168 + 70 * t, 80 + 150 * t, a * .95];
+    });
+    var cone = paint(128, 128, function (u, v) {
+      var half = .1 + v * .4, dx = Math.abs(u - .5), edge = Math.max(0, Math.min(1, (half - dx) / (half * .55)));
+      return [255, 214, 150, Math.pow(1 - v, 1.4) * edge * .42];
+    });
+    var st = document.createElement('style');
+    st.textContent = '.la-glow{background-image:url(' + glow + ')}.la-cone{background-image:url(' + cone + ')}';
+    document.head.appendChild(st);
+  }
+  function lampArt() {
+    var dust = '';
+    for (var k = 0; k < 5; k++) dust += '<i style="left:' + (22 + k * 14) + '%;animation-delay:-' + (k * 1.37).toFixed(2) + 's;animation-duration:' + (5.2 + (k % 3) * 1.3).toFixed(1) + 's"></i>';
+    return '<span class="la"><span class="la-glow"></span><span class="la-cone"></span><span class="la-cord"></span>' +
+      '<svg class="la-shade" viewBox="0 0 100 62"><path class="la-body" d="M50 3C31 3 19 19 11 52h78C81 19 69 3 50 3z"/><path class="la-hl" d="M33 13C26 21 21 33 18 46"/>' +
+      '<path class="la-rim" d="M9 51h82l-2 5H11z"/><ellipse class="la-bulb" cx="50" cy="57" rx="15" ry="5.5"/></svg>' +
+      '<span class="la-dust">' + dust + '</span></span>';
+  }
+  // Einschalten wie eine echte Lampe: kurzes Flackern, dann warmes Glühen
+  function ignite(el) { el.classList.remove('ignite'); void el.offsetWidth; el.classList.add('ignite'); clearTimeout(el.__ig); el.__ig = setTimeout(function () { el.classList.remove('ignite'); }, 900); }
+
   function homeLamps() {
     var d = json(call('lamps'), null);
     if (!d) d = window.Hub ? [] : (LP.data && LP.data.length ? LP.data : [{ name: 'Werkbank', state: 1, online: true, ready: true, watt: 100, since: Date.now() - 4321000 }, { name: 'Decke', state: 0, online: true, ready: true, watt: 20 }, { name: 'Regal', state: 0, online: false, ready: true, watt: 40 }]);
     var host = $('hLamps');
+    lampArtInit();
     if (host.children.length !== d.length) {
       var h = '';
       d.forEach(function (x, i) {
-        h += '<button class="hl" data-i="' + i + '"><span class="hl-ic"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg></span>' +
-          '<b class="hl-n"></b><span class="hl-s"></span><span class="hl-sw"><i></i></span></button>';
+        h += '<button class="hl" data-i="' + i + '">' + lampArt() + '<b class="hl-n"></b><span class="hl-s"></span></button>';
       });
       host.innerHTML = h || '<div class="h-empty">Noch nicht freigeschaltet → Einstellungen → Geräte</div>';
       each('#hLamps .hl', function (b) {
         b.addEventListener('click', function () {
           var i = +b.getAttribute('data-i'), x = HOME.lamps && HOME.lamps[i]; if (!x || !x.ready) return;
-          var on = x.state !== 1; call('lampSet', i, on); x.state = on ? 1 : 0; x.pending = true; if (on) x.since = Date.now();
+          var on = x.state !== 1; call('lampSet', i, on); x.state = on ? 1 : 0; x.pending = true; if (on) { x.since = Date.now(); ignite(b); }
           if (!window.Hub) { x.pending = false; }
           b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
           homeLampPaint();
@@ -1538,7 +1576,9 @@
     each('#hLamps .hl', function (b, i) {
       var x = d[i] || {}, st = !x.ready ? 'Nicht eingerichtet' : x.pending ? 'Schaltet …' : !x.online ? 'Offline' : x.state === 1 ? 'An' : 'Aus';
       if (x.state === 1) { on++; w += x.watt || 0; if (x.since > 0 && !x.pending) { var s = (Date.now() - x.since) / 1000 | 0; st += ' · ' + pad(s / 3600 | 0) + ':' + pad((s / 60 | 0) % 60) + ':' + pad(s % 60); } }
-      var c = 'hl' + (x.state === 1 ? ' on' : '') + (!x.online ? ' off' : '') + (b.classList.contains('hit') ? ' hit' : '');
+      if (b.__was === 0 && x.state === 1) ignite(b);   // z. B. von der Automatik eingeschaltet
+      b.__was = x.state;
+      var c = 'hl' + (x.state === 1 ? ' on' : '') + (!x.online ? ' off' : '') + (b.classList.contains('hit') ? ' hit' : '') + (b.classList.contains('ignite') ? ' ignite' : '');
       if (b.className !== c) b.className = c;
       var n = b.querySelector('.hl-n'), sp = b.querySelector('.hl-s'), nm = x.name || '';
       if (n.textContent !== nm) n.textContent = nm;
@@ -1702,7 +1742,7 @@
     h = h.replace('#', ''); if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]; return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
   function lampMake(i) {
     var el = document.createElement('div'); el.className = 'lamp';
-    el.innerHTML = '<canvas width="40" height="60"></canvas><span class="lamp-bulb"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg></span><div class="lamp-name"></div><div class="lamp-time">--:--:--</div><div class="lamp-state"></div>';
+    el.innerHTML = '<canvas width="40" height="60"></canvas>' + lampArt() + '<div class="lamp-name"></div><div class="lamp-time">--:--:--</div><div class="lamp-state"></div>';
     var L = { el: el, cv: el.firstChild, glow: 0, target: 0, vel: 0, dust: [], wave: -1, sparks: [], press: 0, i: i };
     for (var k = 0; k < 9; k++) L.dust.push({ x: 12 + Math.random() * 16, y: 22 + Math.random() * 30, v: .05 + Math.random() * .15, p: Math.random() * 6 });
     el.addEventListener('click', function () {
@@ -1712,7 +1752,7 @@
       var on = d.state !== 1;
       call('lampSet', i, on);
       d.pending = true; d.state = on ? 1 : 0; L.target = on ? 1 : 0;
-      if (on) { L.wave = 0; for (var s = 0; s < 8; s++) L.sparks.push({ x: 20, y: 17, vx: (Math.random() - .5) * 1.6, vy: -.6 - Math.random() * 1.2, life: 1 }); }
+      if (on) { ignite(L.el); L.wave = 0; for (var s = 0; s < 8; s++) L.sparks.push({ x: 20, y: 17, vx: (Math.random() - .5) * 1.6, vy: -.6 - Math.random() * 1.2, life: 1 }); }
       lampLabels(); lampKick();
     });
     return L;
@@ -1788,12 +1828,15 @@
       if (d.state === 1 && d.since > 0) { var s = Math.max(0, (Date.now() - d.since) / 1000 | 0); tt = pad(s / 3600 | 0) + ':' + pad((s / 60 | 0) % 60) + ':' + pad(s % 60); }
       var te = L.el.querySelector('.lamp-time'); if (te.textContent !== tt) te.textContent = tt;
       var isAuto = !!(AUTO.rules && AUTO.rules[i] && AUTO.rules[i].on); if (L.auto !== isAuto) { L.auto = isAuto; L.el.classList.toggle('auto', isAuto); }
-      L.el.className = 'lamp' + (d.state === 1 ? ' on' : '') + (!d.online ? ' off' : '') + (d.pending ? ' pending' : '');
+      if (L.was === 0 && d.state === 1) ignite(L.el);
+      L.was = d.state;
+      L.el.className = 'lamp' + (d.state === 1 ? ' on' : '') + (!d.online ? ' off' : '') + (d.pending ? ' pending' : '') + (L.el.classList.contains('ignite') ? ' ignite' : '') + (L.auto ? ' auto' : '');
       if (d.state === 1) { on++; sum += d.watt || 0; }
     });
     txt('lampSum', LP.list.length ? on + ' von ' + LP.list.length + ' an' + (sum ? ' · ~' + sum + ' W' : '') : '');
   }
   function lampsPoll() {
+    lampArtInit();
     var d = json(call('lamps'), null);
     if (!d) { d = window.Hub ? [] : [{ name: 'Werkbank', state: 1, online: true, ready: true, watt: 100, since: Date.now() - 4321000 }, { name: 'Decke', state: 0, online: true, ready: true, watt: 20 }, { name: 'Regal', state: 0, online: false, ready: true, watt: 40 }]; }
     LP.data = d;
