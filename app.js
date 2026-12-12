@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-12 21:27';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-12 21:54';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -770,7 +770,24 @@
   // Ohne Kamera: sekundengenau nach x Sekunden ohne Berührung
   var camRunning = false;
   var CAMP = {};
-  setInterval(function () { var p = json(call('presenceInfo'), {}); CAMP = p; var r = !!p.running; if (r !== camRunning) { camRunning = r; if (PG.page === 0) gbarTick(); } }, 3000);
+  var CAMPN = 0;
+  setInterval(function () {   // auf der Startseite jede Sekunde (für den Schoner-Countdown), sonst alle 3 s
+    if (!(PG.page === 0 && screenState === 'on') && (++CAMPN % 3)) return;
+    var p = json(call('presenceInfo'), {}); p._t = Date.now(); CAMP = p;
+    var r = !!p.running; if (r !== camRunning) { camRunning = r; if (PG.page === 0) gbarTick(); }
+    saverCd();
+  }, 1000);
+  // Countdown bis zum Bildschirmschoner (oben rechts neben dem roten Kamera-Punkt)
+  function saverCd() {
+    var el = $('gCd'); if (!el || PG.page !== 0 || pgBusy()) return;
+    var left;
+    if (camRunning && CAMP.hold) left = CAMP.hold * 1000 - (CAMP.seenAgo || 0) - (Date.now() - (CAMP._t || Date.now()));
+    else if (FEAT.autoOff && !playing) left = SAVER.sec * 1000 - (Date.now() - lastTouch);
+    else left = -1;
+    var t = left < 0 && !(camRunning || FEAT.autoOff) ? '' : left < 0 ? '0:00' : (Math.floor(left / 60000) + ':' + pad(Math.floor(left / 1000) % 60));
+    if (playing && !camRunning) t = '♪';
+    if (el.textContent !== t) el.textContent = t;
+  }
   setInterval(function () {
     if (screenState !== 'on' || camRunning || playing || !FEAT.autoOff) return;
     if (openId === 'set' && pane === 'pScr') return;
@@ -1870,11 +1887,11 @@
     if (($('gPill').className.indexOf('act') >= 0) !== !!all) $('gPill').className = 'g-pill' + (all ? ' act' : '');
     if (PG.page === 0) {   // Kamera-Hinweis: roter Punkt, solange die Kamera gerade benutzt wird
       var cam = (window.Hub ? camRunning : true);
-      h += (h ? '<span class="g-sep"></span>' : '') + (cam ? '<i class="g-rec"></i>Kamera an' : '<span class="g-off">Kamera aus</span>');
+      h += (h ? '<span class="g-sep"></span>' : '') + (cam ? '<i class="g-rec"></i>' : '') + '<span class="g-cd" id="gCd"></span>';
     }
     $('gPill').__pr = !!pr;
     var running = PG.page === 0 && !!pr && p.gcode_state === 'RUNNING';
-    if ($('gPill').__h !== h) { $('gPill').__h = h; $('gPill').innerHTML = h; PILLRUN = ''; }
+    if ($('gPill').__h !== h) { $('gPill').__h = h; $('gPill').innerHTML = h; PILLRUN = ''; saverCd(); }
     pillRun(running);
     $('gPill').style.visibility = h ? '' : 'hidden';
   }

@@ -1566,3 +1566,10 @@ html.gl .h-wx { overflow: hidden !important; }
 @keyframes rain { 0% { opacity: 0; transform: translate3d(0,0,0); } 10% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; transform: translate3d(-10px,40vh,0); } }
 @-webkit-keyframes snow { 0% { opacity: 0; -webkit-transform: translate3d(0,0,0); } 15% { opacity: .8; } 50% { -webkit-transform: translate3d(12px,20vh,0); } 85% { opacity: .7; } 100% { opacity: 0; -webkit-transform: translate3d(-6px,40vh,0); } }
 @keyframes snow { 0% { opacity: 0; transform: translate3d(0,0,0); } 15% { opacity: .8; } 50% { transform: translate3d(12px,20vh,0); } 85% { opacity: .7; } 100% { opacity: 0; transform: translate3d(-6px,40vh,0); } }
+/* Pille: roter Kamera-Punkt + Countdown bis zum Bildschirmschoner */
+html.gl .g-pill .g-cd { display: inline-block; min-width: 4.2vw; text-align: left; font-variant-numeric: tabular-nums; color: #dfe2e5; }
+/* Apps: Einstellungen-Kachel weiß mit schwarzer Schrift */
+html.gl .atile.set, html.gl.tft .atile.set { background: #f3f1ee !important; border-color: #f3f1ee !important; opacity: 1 !important; }
+html.gl .atile.set .at-n, html.gl .atile.set .at-d { color: #111214 !important; opacity: 1 !important; }
+html.gl .atile.set .at-ic { background: rgba(0,0,0,.08) !important; }
+html.gl .atile.set .at-ic svg { fill: #111214 !important; stroke: #111214 !important; }

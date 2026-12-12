@@ -1,7 +1,7 @@
 {
-  "versionCode": 18,
-  "versionName": "1.17",
-  "ui": "2026-12-12 21:27",
-  "apkSha256": "a9ecf514a99b12253b4d82618686ffbc34e7e2da0fe49626be20c2a3f92d2271",
-  "notes": "• Licht geht jetzt zuverlässig aus, wenn niemand da ist – auch wenn du die Lampe von Hand eingeschaltet hast\n• Bewegungserkennung robuster: lernt das Bildrauschen, einzelne Ausreißer zählen nicht\n• Neu: Empfindlichkeit Niedrig/Mittel/Hoch (Einstellungen → Funktionen)"
+  "versionCode": 19,
+  "versionName": "1.18",
+  "ui": "2026-12-12 21:54",
+  "apkSha256": "37736c59327b5df78733004d32d2f0ea7d2dd1f45d122fb701af33ed66f41b6f",
+  "notes": "• Von Hand ausgeschaltete Lampe bleibt aus, auch wenn die Kamera dich wieder sieht – bis du länger weg warst\n• Oben rechts: roter Kamera-Punkt + Countdown bis zum Bildschirmschoner\n• Apps: Einstellungen-Kachel weiß"
 }
