@@ -1432,3 +1432,13 @@ html.gl .sv-wx { font: 500 2.8vh/1 Inter, sans-serif; color: rgba(230,232,234,.2
 #saver.night .sv-box { opacity: .42; }
 html.gl .sv-clock.st-classic, html.gl .sv-clock.st-classic * { font-family: Inter, sans-serif !important; font-weight: 300 !important; letter-spacing: -.03em; color: #e6e8ea !important; }
 html.gl .sv-clock .classic { font-variant-numeric: normal; }
+/* ---- 12.12. 19:30: Seiten deckend (Hintergrund fährt mit) → beim Wischen nur zwei undurchsichtige Ebenen, nichts muss gemischt werden ---- */
+html.gl #home, html.gl .page { background: #151617 url(bg.jpg) 0 0 / 100vw 100vh no-repeat !important; }
+/* Lampen: Name auf den Schirm gedruckt, der Rundung folgend, schwarz-anthrazit */
+.la-t { font: 700 6.4px Inter, sans-serif; letter-spacing: .25px; fill: #1f2023; pointer-events: none; }
+html.gl #hLamps .hl { --u: 11.2px; }
+html.gl #hLamps .hl-n { display: none !important; }
+html.gl #hLamps .hl-s { bottom: 3.6vh !important; color: #8a8f94 !important; }
+html.gl .lamp { --u: 12px; }
+html.gl .lamp .lamp-name { display: none !important; }
+html.gl .lamp .lamp-time { margin-top: 62vh !important; }

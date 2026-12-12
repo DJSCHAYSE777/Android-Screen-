@@ -1,8 +1,8 @@
 {
- "ui": "2026-12-12 19:15",
+ "ui": "2026-12-12 19:26",
  "versionCode": 17,
  "files": {
-  "app.js": "b7a4e51f58d6c36b3ac2e9d539317ef0e38733fc91896e97699243153c51fb49",
+  "app.js": "4616dd7f9b4b5a04eb426d82b943188205659c96b6f169b4e75a452403b8a4d2",
   "bg.jpg": "86a33ef9ab3558e44f66642dcc465bc08119311c3238a685284fc6cf5ae197d9",
   "cone.png": "974ae25bf5299aff322e5ff61bc082c72c82b413bb6880197a336151baecc2ab",
   "fonts/LICENSE-Inter.txt": "3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345",
@@ -16,7 +16,7 @@
   "fonts/mono-700.woff2": "d0d4e818808f2a0ba39b2b09d1989366f63494e295f003c7ef436697378507e8",
   "glow.png": "11f5000d8b5a30ed6c918fc1acdafbb00de884a4d95929a5fa9ba4f8e444ab6b",
   "index.html": "b0c8886de3b1237627b431a4ebe3f1b5290c3cc3d8e47fb00dbca91519d1cc0a",
-  "style.css": "dd1297cf0e44dd796ca2107a59a1e1295e4d9a9c07ba79ee8d2cbca974a3f50e",
-  "version.json": "dafcf39edc4ec431220c704303c3346876535aa5cab6b39c531099dabc9728ff"
+  "style.css": "dc640ccd0737bab913568c9ba4fb3d71de3a794df956c85e5c72297a3098ee27",
+  "version.json": "ddafbf3a3bb9f6c96acfbfc60ada22994c9aebf5fba1626baccd3c7584921d69"
  }
 }

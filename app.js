@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-12 19:15';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-12 19:26';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -1444,6 +1444,7 @@
     if (!d) { $('devInfo').innerHTML = li('Info', 'Nicht verfügbar'); return; }
     h += li('Android', escH(d.android)) + li('Modell', escH(d.model));
     if (d.display) h += li('Bildschirm', escH(d.display));
+    h += li('Seitenwechsel (zuletzt)', escH(FPS.last || store('fpsLast', '') || 'noch nicht gemessen'));
     if (d.fbBits) h += li('Farbtiefe (Framebuffer)', escH(d.fbBits) + ' Bit');
     if (d.fbMode) h += li('Anzeigemodus', escH(d.fbMode));
     if (d.fbName || d.fbDev) h += li('Display-Treiber', escH((d.fbName || '') + (d.fbDev ? ' · ' + d.fbDev : '')));
@@ -1532,6 +1533,7 @@
   // ======================================================================
   var HOME = { t: 0, sec: -1, tickTxt: '' };
   function homeTick() {
+    if (pgBusy()) return;
     var d = new Date(), s = d.getSeconds();
     if (s !== HOME.sec) {
       HOME.sec = s;
@@ -1569,11 +1571,15 @@
     st.textContent = '.la-glow{background-image:url(' + glow + ')}.la-cone{background-image:url(' + cone + ')}';
     document.head.appendChild(st);
   }
-  function lampArt() {   // echte Pendelleuchte; weicher Lichtkegel nach unten = fertiges Bild (kein Verlauf aus Code → keine Ringe, flüssig)
+  var LA_N = 0;
+  function lampArt(name) {   // echte Pendelleuchte; Name auf den Schirm gedruckt; Lichtkegel = fertiges Bild (flüssig, keine Ringe)
+    var id = 'laArc' + (++LA_N);
     return '<span class="la"><img class="la-cone2" src="cone.png" alt="">' +
       '<svg class="la-svg" viewBox="0 0 80 90"><line x1="40" y1="0" x2="40" y2="30" class="la-c"/><rect x="35.5" y="28" width="9" height="9" rx="2" class="la-k"/>' +
       '<path class="la-sh" d="M8 64C10 44 24 36 40 36C56 36 70 44 72 64Z"/><path class="la-hi" d="M14 58C18 46 28 41 40 41C46 41 52 43 56 46C44 44 26 48 14 58Z"/>' +
-      '<ellipse class="la-in" cx="40" cy="64" rx="32" ry="4.5"/><ellipse class="la-b" cx="40" cy="65" rx="9" ry="3.6"/></svg></span>';
+      '<ellipse class="la-in" cx="40" cy="64" rx="32" ry="4.5"/><ellipse class="la-b" cx="40" cy="65" rx="9" ry="3.6"/>' +
+      '<path id="' + id + '" d="M13 59.5C16.5 48.5 27 44.5 40 44.5C53 44.5 63.5 48.5 67 59.5" fill="none"/>' +
+      '<text class="la-t"><textPath href="#' + id + '" xlink:href="#' + id + '" startOffset="50%" text-anchor="middle">' + escH(name || '') + '</textPath></text></svg></span>';
   }
   // Einschalten wie eine echte Lampe: kurzes Flackern, dann warmes Glühen
   function ignite(el) { el.classList.remove('ignite'); void el.offsetWidth; el.classList.add('ignite'); clearTimeout(el.__ig); el.__ig = setTimeout(function () { el.classList.remove('ignite'); }, 900); }
@@ -1586,7 +1592,7 @@
     if (host.children.length !== d.length) {
       var h = '';
       d.forEach(function (x, i) {
-        h += '<button class="hl" data-i="' + i + '">' + lampArt() + '<b class="hl-n"></b><span class="hl-s"></span></button>';
+        h += '<button class="hl" data-i="' + i + '">' + lampArt(x.name) + '<b class="hl-n"></b><span class="hl-s"></span></button>';
       });
       host.innerHTML = h || '<div class="h-empty">Noch nicht freigeschaltet → Einstellungen → Geräte</div>';
       each('#hLamps .hl', function (b) {
@@ -1610,8 +1616,10 @@
       b.__was = x.state;
       var c = 'hl' + (x.state === 1 ? ' on' : '') + (!x.online ? ' off' : '') + (b.classList.contains('hit') ? ' hit' : '') + (b.classList.contains('ignite') ? ' ignite' : '');
       if (b.className !== c) b.className = c;
-      var n = b.querySelector('.hl-n'), sp = b.querySelector('.hl-s'), nm = x.name || '';
+      var n = b.querySelector('.hl-n'), sp = b.querySelector('.hl-s'), nm = x.name || '', tp = b.querySelector('.la-t textPath');
+      if (THEME === 'glas') st = !x.ready ? 'Nicht eingerichtet' : !x.online ? 'Offline' : '';   // an/aus sieht man an der Lampe
       if (n.textContent !== nm) n.textContent = nm;
+      if (tp && tp.textContent !== nm) tp.textContent = nm;
       if (sp.textContent !== st) sp.textContent = st;
     });
     var a = AUTO && AUTO.rules ? AUTO.rules.filter(function (r) { return r && r.on; }).length : 0;
@@ -1639,7 +1647,7 @@
     gbarTick();
   }
   function homeLoop() {
-    if (PG.page !== 0 || screenState !== 'on' || openId) return;
+    if (PG.page !== 0 || screenState !== 'on' || openId || pgBusy()) return;
     safe('Licht', homeLamps); safe('Drucker', homePrinter);
   }
   function testPicShow() {
@@ -1683,12 +1691,24 @@
   //  WERKSTATT – Seiten zum Wischen: Lampen, Drucker, Plattenspieler, Welt
   // ======================================================================
   var PG = { page: 0, n: 5, drag: false, x0: 0, y0: 0, dx: 0, t0: 0, lock: '', raf: 0, from: 0, hideT: 0 };
-  var PAGE_IDS = [null, 'pgApps', 'pgLamps', 'pgPrinter', 'pgDeck'];
-  var P_APPS = 1, P_LAMPS = 2, P_PRINTER = 3, P_DECK = 4;
+  var PAGE_IDS = [null, 'pgLamps', 'pgPrinter', 'pgApps', 'pgDeck'];
+  var P_LAMPS = 1, P_PRINTER = 2, P_APPS = 3, P_DECK = 4;   // Reihenfolge wie die Reiter oben
   var PG_EASE = 'transform .48s cubic-bezier(.22,.9,.28,1)';
-  function pgEls() { if (!PG.els) PG.els = [$('home'), $('pgApps'), $('pgLamps'), $('pgPrinter'), $('pgDeck')]; return PG.els; }
+  function pgEls() { if (!PG.els) PG.els = [$('home'), $('pgLamps'), $('pgPrinter'), $('pgApps'), $('pgDeck')]; return PG.els; }
   // Jede Seite ist eine eigene, bildschirmgroße Ebene. Nur die aktuelle und ihre Nachbarn
   // werden gezeichnet – alles andere ist unsichtbar und kostet nichts.
+  var FPS = { last: '' };
+  function fpsMeasure() {
+    if (FPS.run || !window.requestAnimationFrame) return;
+    FPS.run = true; var t0 = 0, prev = 0, n = 0, worst = 0;
+    function f(t) {
+      if (!t0) { t0 = prev = t; } else { n++; worst = Math.max(worst, t - prev); prev = t; }
+      if (t - t0 < 480) requestAnimationFrame(f);
+      else { FPS.run = false; if (n > 2) { FPS.last = Math.round(n * 1000 / (t - t0)) + ' Bilder/s · langsamstes ' + Math.round(worst) + ' ms'; save('fpsLast', FPS.last); } }
+    }
+    requestAnimationFrame(f);
+  }
+  function pgBusy() { return PG.drag || document.body.classList.contains('pg-moving'); }
   function pgApply(anim) {
     var w = window.innerWidth, els = pgEls(), lo = Math.min(PG.page, PG.from) - 1, hi = Math.max(PG.page, PG.from) + 1;
     if (!anim) { lo = PG.page - 1; hi = PG.page + 1; }
@@ -1708,7 +1728,7 @@
     }
     if (anim) {   // nach der Fahrt: Seiten außerhalb wieder ausblenden
       clearTimeout(PG.hideT);
-      PG.hideT = setTimeout(function () { PG.from = PG.page; pgApply(false); document.body.classList.remove('pg-moving'); }, 520);
+      PG.hideT = setTimeout(function () { PG.from = PG.page; pgApply(false); document.body.classList.remove('pg-moving'); PG.drag = false; if (PG.gbarLater) { PG.gbarLater = false; gbarTick(); } }, 520);
     }
   }
   // ---------- Glas-Look: Kopfzeile mit Begrüßung, Reitern und Status-Pille ----------
@@ -1722,10 +1742,11 @@
       if (PG.page === 0 && $('gPill').__pr) pgGo(P_PRINTER);
       else if (PG.page === P_LAMPS && $('gPill').__all) { $($('gPill').__all).click(); setTimeout(gbarTick, 400); }
     });
-    gbarSync(); setInterval(gbarTick, 15000);
+    gbarSync(); gbarTick(); setInterval(gbarTick, 15000);
   }
-  function gbarSync() { each('#gTabs button', function (b) { var on = +b.getAttribute('data-p') === PG.page; if (b.classList.contains('on') !== on) b.classList.toggle('on', on); }); gbarTick(); }
+  function gbarSync() { each('#gTabs button', function (b) { var on = +b.getAttribute('data-p') === PG.page; if (b.classList.contains('on') !== on) b.classList.toggle('on', on); }); PG.gbarLater = true; }
   function gbarTick() {
+    if (pgBusy()) { PG.gbarLater = true; return; }
     var d = new Date(), hr = d.getHours();
     txt('gHi', (hr < 5 ? 'Gute Nacht' : hr < 11 ? 'Guten Morgen' : hr < 17 ? 'Hallo' : 'Guten Abend') + ', Max');
     txt('gDate', DAYS[d.getDay()].slice(0, 2) + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()] + ' · Werkstatt');
@@ -1755,11 +1776,12 @@
     document.body.classList.toggle('on-home', i === 0);
     document.body.classList.add('pg-moving');
     pgApply(true);
+    if (changed) fpsMeasure();
     each('#dots i', function (d, k) { d.className = k === i ? 'on' : ''; });
     $('dotBar').style.transform = 'translate3d(' + (i * 17) + 'px,0,0)';
     gbarSync();
     clearTimeout(PG.enterT);
-    if (changed) PG.enterT = setTimeout(function () { if (PG.page === i) pgEnter(i); }, THEME === 'glas' ? 500 : 60);   // Arbeit erst nach der Fahrt – nichts stört die Bewegung
+    if (changed) PG.enterT = setTimeout(function () { if (PG.page === i) pgEnter(i); }, THEME === 'glas' ? 560 : 60);   // Arbeit erst nach der Fahrt – nichts stört die Bewegung
   }
   // Überschrift „entschlüsselt“ sich beim Hereinkommen – wie am PC (nur Text, kostet nichts)
   var GLYPHS = '#%&*+=/<>?01ABCDEFKLMNPRSTWXZ';
@@ -1911,12 +1933,15 @@
   }
   function lampKick() { if (!LP.raf) LP.raf = setTimeout(lampFrame, 16); }
   function lampLabels() {
+    if (pgBusy()) return;
     var sum = 0, on = 0;
     LP.list.forEach(function (L, i) {
       var d = LP.data[i] || {};
-      L.el.querySelector('.lamp-name').textContent = d.name || '';
+      var ne = L.el.querySelector('.lamp-name'), nm = d.name || ''; if (ne.textContent !== nm) ne.textContent = nm;
+      var tp = L.el.querySelector('.la-t textPath'); if (tp && tp.textContent !== nm) tp.textContent = nm;
       var st = !d.ready ? 'Nicht eingerichtet' : d.pending ? 'Schaltet …' : !d.online ? 'Offline' : d.state === 1 ? 'An' : 'Aus';
-      L.el.querySelector('.lamp-state').textContent = st;
+      if (THEME === 'glas' && d.ready && d.online && !d.pending) st = '';
+      var se = L.el.querySelector('.lamp-state'); if (se.textContent !== st) se.textContent = st;
       var tt = '--:--:--';
       if (d.state === 1 && d.since > 0) { var s = Math.max(0, (Date.now() - d.since) / 1000 | 0); tt = pad(s / 3600 | 0) + ':' + pad((s / 60 | 0) % 60) + ':' + pad(s % 60); }
       var te = L.el.querySelector('.lamp-time'); if (te.textContent !== tt) te.textContent = tt;
@@ -1952,6 +1977,7 @@
   var PR = { timer: 0, data: null, art: 0, t: 0 };
   var PR_STATES = { RUNNING: 'DRUCKT', PAUSE: 'PAUSE', FINISH: 'FERTIG', IDLE: 'BEREIT', FAILED: 'FEHLER', PREPARE: 'BEREITET VOR', SLICING: 'BEREITET VOR' };
   function prPoll() {
+    if (pgBusy()) return;
     var p = json(call('printer'), null);
     if (!p) p = window.Hub ? {} : { name: 'P2S', connected: true, ready: true, gcode_state: 'RUNNING', mc_percent: 62, mc_remaining_time: 47, subtask_name: 'Gehäuse_v8_Pult', layer_num: 141, total_layer_num: 230, nozzle_temper: 219.6, nozzle_target_temper: 220, bed_temper: 65, bed_target_temper: 65 };
     PR.data = p;
