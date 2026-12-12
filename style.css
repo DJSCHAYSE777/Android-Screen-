@@ -1223,3 +1223,69 @@ body.pg-moving .la-dust i, body:not(.on-home) #hLamps .la-dust i { animation-pla
 .lamp .lamp-name, html.px .lamp .lamp-name { margin-top: 47vh; }
 .hl-n, html.px .hl-n { bottom: 5.6vh; }
 .hl-s, html.px .hl-s { bottom: 2.2vh; }
+
+/* =====================================================================
+   v-12.12. abends: kompaktere Startseite, Apps-Seite, kein Dock,
+   Display-Ausgleich für das TFT (keine Verläufe, tieferes Schwarz)
+   ===================================================================== */
+body.no-dock .dock, body.no-dock .dockbtn { display: none !important; }
+/* Startseite: links große Uhr, rechts Wetter · Drucker · Licht gleich groß */
+.h-clock { left: 3.3vw; top: 12vh; width: 56vw; height: 84.7vh; }
+.hgrid .h-wx, html.px .hgrid .h-wx { left: 61.2vw; top: 12vh; width: 35.5vw !important; height: 26.9vh !important; }
+.h-pr    { left: 61.2vw; top: 40.9vh; width: 35.5vw; height: 26.9vh; }
+.h-light { left: 61.2vw; top: 69.8vh; width: 35.5vw; height: 26.9vh; }
+.h-clock .clock, html.px .h-clock .clock { top: 50%; transform: translateY(-58%) !important; }
+.hsec, html.px .hsec { bottom: 4vh; }
+#home .tbtn, html.px .tbtn { right: calc(3.3vw + 8.2vh); }
+/* Licht-Kachel klein: 3 kleine Lampen */
+.hl, html.px .hl { --u: .74vh; margin: 0 .3vw; }
+.h-lamps { top: 1vh; }
+.hl-n, html.px .hl-n { bottom: 4.6vh; font-size: 2.2vh; }
+.hl-s, html.px .hl-s { bottom: 1.8vh; font-size: 1.7vh; }
+.h-light .h-r { display: none; }
+/* Kein großes Glühen mehr – das TFT zeigt Verläufe als Ringe. Stattdessen klare Formen */
+.la-glow, .la-cone { display: none !important; }
+.la-halo { position: absolute; left: calc(var(--u) * -9); top: calc(var(--u) * 6.4); width: calc(var(--u) * 18); height: calc(var(--u) * 18); border-radius: 50%;
+  background: #ffb454; opacity: 0; transform: scale(.6); transition: opacity .6s ease, transform .6s cubic-bezier(.2,1.4,.4,1); }
+.on .la .la-halo { opacity: .22; transform: scale(1); }
+.la-beam { position: absolute; left: calc(var(--u) * -6.5); top: calc(var(--u) * 15.6); width: calc(var(--u) * 13); height: calc(var(--u) * 9); opacity: 0;
+  background: #ffd9a0; clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); -webkit-clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); transition: opacity .7s ease; }
+.on .la .la-beam { opacity: .16; }
+.ignite .la .la-halo, .ignite .la .la-beam { animation: igniteGlow .8s linear both; }
+/* Lampen-Seite: auch ohne Verlauf */
+.lamp .la { --u: 1.9vh; }
+/* Apps-Seite: große Kacheln */
+.appgrid { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 1vh -.8vw 0; }
+.atile { position: relative; width: calc(25% - 1.6vw); height: 33vh; margin: .8vw; padding: 3vh 2.6vh; text-align: left; border-radius: 3.4vh;
+  background: var(--s1); border: 1px solid rgba(255,255,255,.06); color: var(--ink); transition: transform .18s var(--ease), border-color .3s;
+  animation: tileIn .55s cubic-bezier(.2,.85,.25,1) both; }
+html:not(.dark) .atile { border-color: rgba(0,0,0,.06); }
+.atile:active { transform: scale(.96); border-color: var(--acc, var(--ink)); }
+.at-ic { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
+  width: 9vh; height: 9vh; border-radius: 2.6vh; background: rgba(255,255,255,.07); }
+html:not(.dark) .at-ic { background: rgba(0,0,0,.06); }
+.at-ic svg { width: 4.8vh; height: 4.8vh; fill: var(--ink); stroke: var(--ink); }
+.at-n { position: absolute; left: 2.6vh; bottom: 7vh; font: 600 3.2vh/1 Inter, sans-serif; }
+.at-d { position: absolute; left: 2.6vh; right: 2vh; bottom: 3vh; font: 500 2vh/1.25 Inter, sans-serif; color: var(--ink2); }
+.atile.set { background: var(--acc, var(--ink)); border-color: transparent; }
+.atile.set .at-n, .atile.set .at-d { color: var(--bg); }
+.atile.set .at-ic { background: rgba(0,0,0,.18); }
+.atile.set .at-ic svg { fill: var(--bg); stroke: var(--bg); }
+/* Display-Ausgleich: flache Flächen, echtes Schwarz, hellere Nebentexte, Rot etwas wärmer */
+html.tft.dark { --bg: #000; --s1: #120a0a; --s2: #1d1010; --line: #2a1414; --ink: #ffffff; --ink2: #c4aeae; --ink3: #8a7070; }
+html.tft.px-red { --acc: #ff3014; }
+html.tft .htile, html.tft .lamp, html.tft .atile, html.tft .group .row, html.tft .rule { background: var(--s1) !important; }
+html.tft .htile, html.tft .lamp, html.tft .atile { border-color: var(--line) !important; }
+html.tft .fx { display: none; }
+/* Testbild */
+.testpic { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 80; background: #000; display: none; padding: 4vh 3vw; }
+.testpic.on { display: block; }
+.tp-row { height: 13vh; display: -webkit-flex; display: flex; margin-bottom: 2vh; }
+.tp-row i { -webkit-flex: 1; flex: 1; }
+.tp-steps { display: -webkit-flex; display: flex; height: 18vh; }
+.tp-steps i { -webkit-flex: 1; flex: 1; position: relative; }
+.tp-steps b { position: absolute; left: 0; right: 0; bottom: 1vh; text-align: center; font: 600 2vh/1 Inter, sans-serif; color: #777; }
+.tp-hint { margin-top: 3vh; text-align: center; font: 500 2.2vh/1 Inter, sans-serif; color: #888; }
+html.tft .atile.set, .atile.set { background: var(--acc, var(--ink)) !important; border-color: transparent !important; }
+.la-halo { display: none !important; }
+.h-clock .h-r#hSecL, html.px .h-clock .h-r#hSecL { left: 3vw; right: auto; top: auto; bottom: 10vh; font: 500 3.4vh/1 Inter, sans-serif; color: var(--ink2); }

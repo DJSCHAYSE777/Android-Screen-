@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-12 16:52';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-12 17:02';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -35,6 +35,7 @@
     if (!FEAT.weather) h.push('nowx');
     if (isDark()) h.push('dark');
     if (THEME === 'red' || THEME === 'green') h.push('px', 'px-' + THEME);
+    if (store('tft', true)) h.push('tft');
     document.documentElement.className = h.join(' ');
   }
   function isPx() { return THEME === 'red' || THEME === 'green'; }   // Werkstatt-Look wie am PC
@@ -114,6 +115,23 @@
         launchFirst(it.pkgs, it.label);
       });
       d.appendChild(b);
+    });
+  }
+  var APPDESC = { 'Musik': 'Spotify', 'YouTube': 'Videos über NewPipe', 'SoundCloud': 'Musik über NewPipe', 'Dateien': 'Stick, Speicher, Downloads',
+    'Apps': 'Alle installierten Apps', 'Steuerung': 'Helligkeit & Lautstärke', 'Einstellungen': 'Alles am Hub einstellen' };
+  function buildApps() {
+    var g = $('appGrid'); if (!g) return; g.innerHTML = '';
+    DOCK.forEach(function (it, k) {
+      var b = document.createElement('button'); b.className = 'atile' + (it.action === 'set' ? ' set' : '');
+      b.style.animationDelay = (k * .04).toFixed(2) + 's';
+      b.innerHTML = '<span class="at-ic">' + it.svg + '</span><span class="at-n">' + escH(it.label) + '</span><span class="at-d">' + escH(APPDESC[it.label] || '') + '</span>';
+      b.addEventListener('click', function () {
+        if (it.action) return openSheet(it.action);
+        if (it.install && call('hasApp', it.pkgs[0]) === false) return askInstall(it.install, b);
+        if (it.hint === 'sc' && !store('scHint', false)) return scHint(b, it);
+        launchFirst(it.pkgs, it.label);
+      });
+      g.appendChild(b);
     });
   }
   function launchFirst(pkgs, label) {
@@ -753,6 +771,7 @@
   // ---------- Funktionen-Seite ----------
   var FEAT_JS = ['weather', 'sidebar', 'center', 'autoOff', 'crt', 'bob', 'wotd'];
   function featRender() {
+    if ($('tftOn')) $('tftOn').className = 'switch' + (store('tft', true) ? ' on' : '');
     FEAT_JS.forEach(function (k) { cls($('f_' + k), 'f_' + k, 'switch' + (FEAT[k] ? ' on' : '')); });
     var p = json(call('presenceInfo'), {}), u = json(call('updateInfo'), {});
     cls($('f_cam'), 'f_cam', 'switch' + (p.enabled ? ' on' : ''));
@@ -1416,6 +1435,10 @@
     var d = json(call('deviceInfo'), null), h = '';
     if (!d) { $('devInfo').innerHTML = li('Info', 'Nicht verfügbar'); return; }
     h += li('Android', escH(d.android)) + li('Modell', escH(d.model));
+    if (d.display) h += li('Bildschirm', escH(d.display));
+    if (d.fbBits) h += li('Farbtiefe (Framebuffer)', escH(d.fbBits) + ' Bit');
+    if (d.fbMode) h += li('Anzeigemodus', escH(d.fbMode));
+    if (d.fbName || d.fbDev) h += li('Display-Treiber', escH((d.fbName || '') + (d.fbDev ? ' · ' + d.fbDev : '')));
     h += li('Kopfhörer eingesteckt', d.headset ? 'Ja' : 'Nein');
     h += '<div class="row head"><span>Audio-Eingänge</span></div>';
     (d.inputs.length ? d.inputs : ['keine gefunden']).forEach(function (x) { h += li('', escH(x)); });
@@ -1540,7 +1563,7 @@
   function lampArt() {
     var dust = '';
     for (var k = 0; k < 5; k++) dust += '<i style="left:' + (22 + k * 14) + '%;animation-delay:-' + (k * 1.37).toFixed(2) + 's;animation-duration:' + (5.2 + (k % 3) * 1.3).toFixed(1) + 's"></i>';
-    return '<span class="la"><span class="la-glow"></span><span class="la-cone"></span><span class="la-cord"></span>' +
+    return '<span class="la"><span class="la-glow"></span><span class="la-cone"></span><span class="la-halo"></span><span class="la-beam"></span><span class="la-cord"></span>' +
       '<svg class="la-shade" viewBox="0 0 100 62"><path class="la-body" d="M50 3C31 3 19 19 11 52h78C81 19 69 3 50 3z"/><path class="la-hl" d="M33 13C26 21 21 33 18 46"/>' +
       '<path class="la-rim" d="M9 51h82l-2 5H11z"/><ellipse class="la-bulb" cx="50" cy="57" rx="15" ry="5.5"/></svg>' +
       '<span class="la-dust">' + dust + '</span></span>';
@@ -1610,11 +1633,25 @@
     if (PG.page !== 0 || screenState !== 'on' || openId) return;
     safe('Licht', homeLamps); safe('Drucker', homePrinter);
   }
+  function testPicShow() {
+    closeSheets();
+    each('.tp-row', function (r) {
+      if (r.__done) return; r.__done = true;
+      var c = r.getAttribute('data-c').split(','), h = '';
+      for (var i = 0; i < 64; i++) { var f = i / 63; h += '<i style="background:rgb(' + Math.round(c[0] * f) + ',' + Math.round(c[1] * f) + ',' + Math.round(c[2] * f) + ')"></i>'; }
+      r.innerHTML = h;
+    });
+    var st = '';
+    [0, 8, 16, 24, 32, 48].forEach(function (v) { st += '<i style="background:rgb(' + v + ',' + v + ',' + v + ')"><b>' + v + '</b></i>'; });
+    $('tpSteps').innerHTML = st;
+    setTimeout(function () { $('testpic').className = 'testpic on'; }, 400);
+  }
   function initHome() {
+    document.body.classList.add('no-dock');
     setInterval(function () { if (PG.page === 0 && screenState === 'on') homeTick(); }, 250);
     autoLoad(); homeLoop();
     HOME.t = setInterval(homeLoop, 3000);
-    $('hPr').addEventListener('click', function () { pgGo(2); });
+    $('hPr').addEventListener('click', function () { pgGo(P_PRINTER); });
     // Dock: versteckt, kleiner Knopf unten rechts holt es hervor; nach 8 s Ruhe wieder weg
     var hideT = 0;
     function dockShow(on) {
@@ -1633,10 +1670,11 @@
   // ======================================================================
   //  WERKSTATT – Seiten zum Wischen: Lampen, Drucker, Plattenspieler, Welt
   // ======================================================================
-  var PG = { page: 0, n: 4, drag: false, x0: 0, y0: 0, dx: 0, t0: 0, lock: '', raf: 0, from: 0, hideT: 0 };
-  var PAGE_IDS = [null, 'pgLamps', 'pgPrinter', 'pgDeck'];
+  var PG = { page: 0, n: 5, drag: false, x0: 0, y0: 0, dx: 0, t0: 0, lock: '', raf: 0, from: 0, hideT: 0 };
+  var PAGE_IDS = [null, 'pgApps', 'pgLamps', 'pgPrinter', 'pgDeck'];
+  var P_APPS = 1, P_LAMPS = 2, P_PRINTER = 3, P_DECK = 4;
   var PG_EASE = 'transform .48s cubic-bezier(.22,.9,.28,1)';
-  function pgEls() { if (!PG.els) PG.els = [$('home'), $('pgLamps'), $('pgPrinter'), $('pgDeck')]; return PG.els; }
+  function pgEls() { if (!PG.els) PG.els = [$('home'), $('pgApps'), $('pgLamps'), $('pgPrinter'), $('pgDeck')]; return PG.els; }
   // Jede Seite ist eine eigene, bildschirmgroße Ebene. Nur die aktuelle und ihre Nachbarn
   // werden gezeichnet – alles andere ist unsichtbar und kostet nichts.
   function pgApply(anim) {
@@ -1684,7 +1722,7 @@
   }
   function pgEnter(i) {
     if (i === 0) setTimeout(homeLoop, 60);
-    lampsLoop(i === 1); printerLoop(i === 2); deckLoop(i === 3);
+    lampsLoop(i === P_LAMPS); printerLoop(i === P_PRINTER); deckLoop(i === P_DECK);
     var id = PAGE_IDS[i];
     if (id) { var el = $(id); el.className = 'page'; void el.offsetWidth; el.className = 'page enter'; decode(el.querySelector('.pg-title')); }
   }
@@ -1811,7 +1849,7 @@
   // Pixel-Art braucht keine 60 Bilder: 18 fps beim Schalten, 8 fps wenn nur Staub tanzt
   function lampFrame() {
     LP.raf = 0;
-    if (PG.page !== 1 || screenState !== 'on' || document.body.classList.contains('pg-moving')) { if (PG.page === 1) LP.raf = setTimeout(lampFrame, 200); return; }
+    if (PG.page !== P_LAMPS || screenState !== 'on' || document.body.classList.contains('pg-moving')) { if (PG.page === P_LAMPS) LP.raf = setTimeout(lampFrame, 200); return; }
     var t = Date.now(), busy = lampStep(t);
     var fast = false; LP.list.forEach(function (L) { if (L.press > 0 || L.sparks.length || L.wave >= 0 || Math.abs(L.target - L.glow) > .01) fast = true; });
     if (busy) LP.raf = setTimeout(lampFrame, fast ? 55 : 125);
@@ -1898,7 +1936,7 @@
   var CAM = { shown: '', t: 0 };
   function camWanted() {
     var p = PR.data || {};
-    return PG.page === 2 && !openId && screenState === 'on' && !document.body.classList.contains('pg-moving') && store('cam', true) && !!p.ready && !!window.Hub;
+    return PG.page === P_PRINTER && !openId && screenState === 'on' && !document.body.classList.contains('pg-moving') && store('cam', true) && !!p.ready && !!window.Hub;
   }
   function camSync() {
     if (!camWanted()) { if (CAM.shown) { CAM.shown = ''; call('camHide'); } return; }
@@ -1948,7 +1986,7 @@
   }
   function vizFrame() {
     DK.raf = 0;
-    if (PG.page !== 3 || screenState !== 'on') return;
+    if (PG.page !== P_DECK || screenState !== 'on') return;
     DK.raf = setTimeout(vizFrame, 60);                    // ~16 fps genügt für Pixel-Balken
     if (document.body.classList.contains('pg-moving')) return;
     var t = Date.now();
@@ -2102,7 +2140,7 @@
     $('devSave').addEventListener('click', devsSave);
     initAuto();
     $('pevOk').addEventListener('click', pevClose);
-    $('pevGo').addEventListener('click', function () { pevClose(); pgGo(2); });
+    $('pevGo').addEventListener('click', function () { pevClose(); pgGo(P_PRINTER); });
     $('pev').addEventListener('click', function (e) { if (e.target === $('pev')) pevClose(); });
     $('vaultGo').addEventListener('click', function () {
       var c = $('vaultCode').value;
@@ -2182,6 +2220,10 @@
     safe('Musik', media);
     safe('Werkstatt', initWerkstatt);
     safe('Startseite', initHome);
+    safe('Apps', buildApps);
+    $('testPic').addEventListener('click', testPicShow);
+    $('testpic').addEventListener('click', function () { $('testpic').className = 'testpic'; });
+    $('tftOn').addEventListener('click', function () { save('tft', !store('tft', true)); featApply(); featRender(); });
     $('setBack').addEventListener('click', function () { setOverview(true); });
     startLoops();
     setInterval(weather, 30 * 60 * 1000);

@@ -70,6 +70,10 @@
 
   <!-- Werkstatt-Seiten (wischbar) -->
   <div id="pages">
+    <section class="page" id="pgApps">
+      <div class="pg-head"><span class="pg-title">Apps</span></div>
+      <div class="appgrid" id="appGrid"></div>
+    </section>
     <section class="page" id="pgLamps">
       <div class="pg-head"><span class="pg-title">Lampen</span><span class="pg-sub" id="lampSum"></span>
         <span class="pg-actions"><button class="btn small" id="lampAllOn">Alle an</button><button class="btn small" id="lampAllOff">Alle aus</button></span></div>
@@ -116,6 +120,10 @@
     </section>
   </div>
   <div class="dots" id="dots"></div>
+
+  <!-- Testbild: zeigt, wie viele Farbstufen das Display schafft -->
+  <div class="testpic" id="testpic"><div class="tp-row" data-c="255,255,255"></div><div class="tp-row" data-c="255,0,0"></div><div class="tp-row" data-c="0,255,0"></div><div class="tp-row" data-c="0,0,255"></div>
+    <div class="tp-steps" id="tpSteps"></div><div class="tp-hint">Antippen zum Schließen · Foto davon hilft beim Einstellen</div></div>
 
   <!-- Drucker meldet sich -->
   <div class="pev" id="pev">
@@ -242,6 +250,7 @@
           </div>
           <div class="fhead">Startseite</div>
           <div class="group">
+            <div class="row"><span>Display-Ausgleich <small>Kräftigere Farben und tieferes Schwarz für das TFT – keine Verläufe</small></span><button class="switch" id="tftOn"><i></i></button></div>
             <div class="row"><span>Wetter-Kachel</span><button class="switch" id="f_weather"><i></i></button></div>
             <div class="row"><span>Musik-Seitenleiste <small>wenn nichts läuft, sonst verschwindet die Karte</small></span><button class="switch" id="f_sidebar"><i></i></button></div>
             <div class="row"><span>Uhr rückt in die Mitte <small>wenn die Leiste da ist</small></span><button class="switch" id="f_center"><i></i></button></div>
@@ -351,6 +360,7 @@
             <div class="row"><span>Status</span><b id="micState">–</b></div>
           </div>
           <div class="group" id="devInfo"></div>
+          <div class="btns"><button class="btn" id="testPic">Testbild zeigen</button></div>
           <div class="fhead">Protokoll <small>Starts, Abstürze, Updates</small></div>
           <div class="group"><pre class="log" id="guardLog">–</pre></div>
           <div class="btns"><button class="btn" id="devRefresh">Aktualisieren</button></div>

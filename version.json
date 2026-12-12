@@ -1,7 +1,7 @@
 {
-  "versionCode": 15,
-  "versionName": "1.14",
-  "ui": "2026-12-12 16:52",
-  "apkSha256": "51f8ef10922d69b63de7f8c3b9bff4f012e2929d61f532fa7b19cac10fe638ba",
-  "notes": "• Echte kleine Lampen: Pendelleuchten mit Lichtkegel, Glühen und tanzendem Staub\n• Einschalten mit kurzem Flackern wie eine echte Birne\n• Ruhiger, runder Stil"
+  "versionCode": 16,
+  "versionName": "1.15",
+  "ui": "2026-12-12 17:02",
+  "apkSha256": "8f218d9dece4ddee5dba2e5188ee0049dc52db5d62a77e9fd156a3992c3c50e2",
+  "notes": "• Volle Farbtiefe + Dithering für das TFT, Display-Ausgleich\n• Neue Apps-Seite statt Dock\n• Startseite: große Uhr links, Wetter · Drucker · Licht rechts"
 }
