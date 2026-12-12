@@ -1395,3 +1395,10 @@ html.gl .pr-ico { stroke: #6b6f74 !important; }
 .ignite .la-cone2 { animation: coneOn .8s linear both; }
 @keyframes coneOn { 0% { opacity: 0; } 14% { opacity: .6; } 22% { opacity: .1; } 36% { opacity: .8; } 46% { opacity: .35; } 100% { opacity: 1; } }
 html.gl #hLamps .hl.on, html.gl .lamp.on { background: rgba(48,47,45,.62) !important; border-color: rgba(255,255,255,.14) !important; }
+/* Performance: jede Seite bleibt dauerhaft eine eigene, fertig gezeichnete Ebene → Wischen = nur Verschieben */
+html.gl #home, html.gl .page { will-change: transform; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+html.gl body.pg-moving #home, html.gl body.pg-moving .page { pointer-events: none; }
+/* Status-Pille: Drucker · Kamera */
+html.gl .g-pill .g-sep { display: inline-block; width: 1px; height: 2.6vh; margin: 0 1.2vw; vertical-align: -0.4vh; background: rgba(255,255,255,.18); }
+html.gl .g-pill .g-rec { display: inline-block; width: 1.4vh; height: 1.4vh; margin-right: .8vw; border-radius: 50%; background: #ff3b30; vertical-align: 0.1vh; }
+html.gl .g-pill .g-off { color: #8a8f94; }

@@ -1,7 +1,7 @@
 {
   "versionCode": 16,
   "versionName": "1.15",
-  "ui": "2026-12-12 17:54",
+  "ui": "2026-12-12 19:03",
   "apkSha256": "8f218d9dece4ddee5dba2e5188ee0049dc52db5d62a77e9fd156a3992c3c50e2",
-  "notes": "• Lampen: weicher Lichtkegel nach unten statt Glühen\n• Startseite ohne Lauf-Timer bei den Lampen\n• Glas-Look: monochrom, Drucker auf eigener Seite"
+  "notes": "• Statuspille: Drucker · Kamera an/aus mit rotem Punkt\n• Flüssigeres Wischen: Seiten bleiben fertig gezeichnet, Arbeit erst nach der Fahrt\n• Weniger Last im Hintergrund"
 }

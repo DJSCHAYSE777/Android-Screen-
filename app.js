@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-12 17:54';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-12 19:03';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -763,7 +763,8 @@
 
   // Ohne Kamera: sekundengenau nach x Sekunden ohne Berührung
   var camRunning = false;
-  setInterval(function () { var p = json(call('presenceInfo'), {}); camRunning = !!p.running; }, 3000);
+  var CAMP = {};
+  setInterval(function () { var p = json(call('presenceInfo'), {}); CAMP = p; var r = !!p.running; if (r !== camRunning) { camRunning = r; if (PG.page === 0) gbarTick(); } }, 3000);
   setInterval(function () {
     if (screenState !== 'on' || camRunning || playing || !FEAT.autoOff) return;
     if (openId === 'set' && pane === 'pScr') return;
@@ -1539,6 +1540,7 @@
   var LAMPART_OK = false;
   function lampArtInit() {
     if (LAMPART_OK) return; LAMPART_OK = true;
+    return;   // Glühen/Kegel kommen jetzt als fertige Bilder (cone.png) – nichts mehr beim Start rechnen
     // Licht einmal vorrechnen (mit feinem Rauschen gegen Farbstufen auf dem Board), danach nur noch Ein-/Ausblenden
     function paint(w, h, fn) {
       var c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -1685,16 +1687,20 @@
   function pgApply(anim) {
     var w = window.innerWidth, els = pgEls(), lo = Math.min(PG.page, PG.from) - 1, hi = Math.max(PG.page, PG.from) + 1;
     if (!anim) { lo = PG.page - 1; hi = PG.page + 1; }
+    var keep = THEME === 'glas', tr = anim ? PG_EASE : 'none';
     for (var i = 0; i < els.length; i++) {
-      var e = els[i], vis = i >= lo && i <= hi;
+      var e = els[i], vis = keep || (i >= lo && i <= hi);
       if (vis) {
         if (e.style.visibility !== 'visible') e.style.visibility = 'visible';
-        e.style.transition = anim ? PG_EASE : 'none';
-        e.style.transform = 'translate3d(' + Math.round((i - PG.page) * w + PG.dx) + 'px,0,0)';
-      } else if (e.style.visibility !== 'hidden') { e.style.visibility = 'hidden'; e.style.transition = 'none'; }
+        if (e.__tr !== tr) { e.__tr = tr; e.style.transition = tr; }
+        var x = Math.round((i - PG.page) * w + PG.dx);
+        if (e.__x !== x) { e.__x = x; e.style.transform = 'translate3d(' + x + 'px,0,0)'; }
+      } else if (e.style.visibility !== 'hidden') { e.style.visibility = 'hidden'; e.__tr = 'none'; e.style.transition = 'none'; }
     }
-    $('side').style.opacity = PG.page === 0 && !PG.dx ? '' : '0';
-    var fx = $('fx'); if (fx) { var off = PG.page !== 0 || !!PG.dx; if (fx.classList.contains('pg-off') !== off) fx.classList.toggle('pg-off', off); }
+    if (!keep) {
+      $('side').style.opacity = PG.page === 0 && !PG.dx ? '' : '0';
+      var fx = $('fx'); if (fx) { var off = PG.page !== 0 || !!PG.dx; if (fx.classList.contains('pg-off') !== off) fx.classList.toggle('pg-off', off); }
+    }
     if (anim) {   // nach der Fahrt: Seiten außerhalb wieder ausblenden
       clearTimeout(PG.hideT);
       PG.hideT = setTimeout(function () { PG.from = PG.page; pgApply(false); document.body.classList.remove('pg-moving'); }, 520);
@@ -1717,9 +1723,16 @@
     txt('gDate', DAYS[d.getDay()].slice(0, 2) + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()] + ' · Werkstatt');
     var p = PR.data || {}, pr = PG.page === 0 && p.ready && p.connected && (p.gcode_state === 'RUNNING' || p.gcode_state === 'PAUSE' || p.gcode_state === 'FINISH' || p.gcode_state === 'FAILED');
     var t = '';
-    if (pr) t = '● Drucker ' + (p.gcode_state === 'FINISH' ? 'fertig' : p.gcode_state === 'FAILED' ? 'Fehler' : p.gcode_state === 'PAUSE' ? 'Pause' : (p.mc_percent || 0) + ' %');
-    else if (WX && WX.current) t = Math.round(WX.current.temperature_2m) + '° · ' + (WMO[WX.current.weather_code] || '');
-    $('gPill').__pr = !!pr; txt('gPill', t); $('gPill').style.visibility = t ? '' : 'hidden';
+    if (pr) t = 'Drucker ' + (p.gcode_state === 'FINISH' ? 'fertig' : p.gcode_state === 'FAILED' ? 'Fehler' : p.gcode_state === 'PAUSE' ? 'Pause' : (p.mc_percent || 0) + ' %');
+    else if (PG.page !== 0 && WX && WX.current) t = Math.round(WX.current.temperature_2m) + '° · ' + (WMO[WX.current.weather_code] || '');
+    var h = escH(t);
+    if (PG.page === 0) {   // Kamera-Hinweis: roter Punkt, solange die Kamera gerade benutzt wird
+      var cam = (window.Hub ? camRunning : true);
+      h += (h ? '<span class="g-sep"></span>' : '') + (cam ? '<i class="g-rec"></i>Kamera an' : '<span class="g-off">Kamera aus</span>');
+    }
+    $('gPill').__pr = !!pr;
+    if ($('gPill').__h !== h) { $('gPill').__h = h; $('gPill').innerHTML = h; }
+    $('gPill').style.visibility = h ? '' : 'hidden';
   }
   function pgGo(i) {
     i = Math.max(0, Math.min(PG.n - 1, i));
@@ -1731,7 +1744,8 @@
     each('#dots i', function (d, k) { d.className = k === i ? 'on' : ''; });
     $('dotBar').style.transform = 'translate3d(' + (i * 17) + 'px,0,0)';
     gbarSync();
-    if (changed) setTimeout(function () { pgEnter(i); }, 60);   // Arbeit erst nach dem ersten Bild der Fahrt
+    clearTimeout(PG.enterT);
+    if (changed) PG.enterT = setTimeout(function () { if (PG.page === i) pgEnter(i); }, THEME === 'glas' ? 500 : 60);   // Arbeit erst nach der Fahrt – nichts stört die Bewegung
   }
   // Überschrift „entschlüsselt“ sich beim Hereinkommen – wie am PC (nur Text, kostet nichts)
   var GLYPHS = '#%&*+=/<>?01ABCDEFKLMNPRSTWXZ';
@@ -1751,7 +1765,7 @@
     if (i === 0) setTimeout(homeLoop, 60);
     lampsLoop(i === P_LAMPS); printerLoop(i === P_PRINTER); deckLoop(i === P_DECK);
     var id = PAGE_IDS[i];
-    if (id) { var el = $(id); el.className = 'page'; void el.offsetWidth; el.className = 'page enter'; decode(el.querySelector('.pg-title')); }
+    if (id && THEME !== 'glas') { var el = $(id); el.className = 'page'; void el.offsetWidth; el.className = 'page enter'; decode(el.querySelector('.pg-title')); }
   }
   function initPager() {
     var d = $('dots'), h = '';
@@ -2008,7 +2022,7 @@
     clearInterval(PR.timer); clearInterval(PR.art);
     if (!on) return;
     prPoll(); PR.timer = setInterval(prPoll, 2000);
-    PR.art = setInterval(function () { PR.t++; prDraw(); }, 110);
+    PR.art = setInterval(function () { if (CAM.shown || document.body.classList.contains('pg-moving')) return; PR.t++; prDraw(); }, 110);
   }
 
   // ---------- Plattenspieler + Visualizer ----------
