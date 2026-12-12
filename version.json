@@ -1,7 +1,7 @@
 {
-  "versionCode": 19,
-  "versionName": "1.18",
-  "ui": "2026-12-12 21:54",
-  "apkSha256": "37736c59327b5df78733004d32d2f0ea7d2dd1f45d122fb701af33ed66f41b6f",
-  "notes": "• Von Hand ausgeschaltete Lampe bleibt aus, auch wenn die Kamera dich wieder sieht – bis du länger weg warst\n• Oben rechts: roter Kamera-Punkt + Countdown bis zum Bildschirmschoner\n• Apps: Einstellungen-Kachel weiß"
+  "versionCode": 20,
+  "versionName": "1.19",
+  "ui": "2026-12-12 22:13",
+  "apkSha256": "6dd383f2cba130e49d8b0dd4069d1921139d04ff2534730bec05d8c4e61d04ff",
+  "notes": "• Von Hand ausgeschaltete Lampe bleibt aus – auch nach Bildschirmschoner und Neustart. Erst nach über 1 Stunde Abwesenheit darf die Automatik sie wieder einschalten\n• Oben rechts: roter Kamera-Punkt + Countdown bis zum Bildschirmschoner"
 }
