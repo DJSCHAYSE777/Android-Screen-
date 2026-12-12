@@ -1451,3 +1451,11 @@ html.gl .wtile, html.gl .h-wx { will-change: auto !important; transition: none !
 html.gl .h-wx .wt-side { left: auto !important; right: 2.34vw !important; bottom: 4vh !important; text-align: right; }
 html.gl .h-wx .wt-main { top: 9vh !important; }
 html.gl .h-wx .wt-desc { margin-top: 1.8vh !important; white-space: nowrap; max-width: 22vw; overflow: hidden; text-overflow: ellipsis; }
+/* TFT-Ausgleich: das Panel zieht Grau ins Blau/Lila → Grautöne leicht wärmer, damit sie am Board neutral wirken */
+html.gl.tft body, html.gl.tft #app, html.gl.tft #home, html.gl.tft .page, html.gl.tft .sheet { background: #171513 url(bg-tft.jpg) 0 0 / 100vw 100vh no-repeat !important; background-color: #171513 !important; }
+html.gl.tft .htile, html.gl.tft .hl, html.gl.tft .lamp, html.gl.tft .atile, html.gl.tft .pr-art, html.gl.tft .pr-info, html.gl.tft .group .row, html.gl.tft .rule,
+html.gl.tft .g-tabs, html.gl.tft .g-pill, html.gl.tft .wx-hours, html.gl.tft .wx-days { background: rgba(46,42,37,.62) !important; }
+html.gl.tft .g-pill.act, html.gl.tft .g-tabs button.on { background: #f3efe8 !important; }
+html.gl.tft { --ink: #f3efe8; --ink2: #b0aaa2; --ink3: #8a847c; }
+html.gl.tft .la-sh { fill: #524d47; } html.gl.tft .la-hi { fill: #75706a; } html.gl.tft .la-t { fill: #1f1c19; }
+html.gl.tft #hLamps .hl.on, html.gl.tft .lamp.on { background: rgba(58,52,44,.66) !important; }
