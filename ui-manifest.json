@@ -1,0 +1,22 @@
+{
+ "ui": "2026-12-12 19:15",
+ "versionCode": 17,
+ "files": {
+  "app.js": "b7a4e51f58d6c36b3ac2e9d539317ef0e38733fc91896e97699243153c51fb49",
+  "bg.jpg": "86a33ef9ab3558e44f66642dcc465bc08119311c3238a685284fc6cf5ae197d9",
+  "cone.png": "974ae25bf5299aff322e5ff61bc082c72c82b413bb6880197a336151baecc2ab",
+  "fonts/LICENSE-Inter.txt": "3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345",
+  "fonts/LICENSE-JetBrainsMono.txt": "403581b69dac5cff4079205e01c6b467e56af449ecbd7247693ddb1baafa005b",
+  "fonts/inter-300.woff2": "be0276550393a72b94d673505567dceba801511d5e1ca5a87793190dc5d5a6ca",
+  "fonts/inter-400.woff2": "8909904ab6c872eb994093482a88a28eca2cd95912d7b6fecd72103b0dc07edc",
+  "fonts/inter-500.woff2": "f3779f1efccc4bdcdf9c0a02ab95bf6bd092ed09c48c08cedc725889edd1d19f",
+  "fonts/inter-600.woff2": "f9a06e79cd3a2a20951c0f0e28f66dd0e6d3fda73911d640a2125c8fcb78f21a",
+  "fonts/inter-700.woff2": "6f56409fd3d64bb85f7d070bce20749db2d66b6d63cec586cc22d1c761be2491",
+  "fonts/mono-400.woff2": "14425ba9c695763c1547f48a206b7aa60350a33ae23de09f0407877f3fcd89eb",
+  "fonts/mono-700.woff2": "d0d4e818808f2a0ba39b2b09d1989366f63494e295f003c7ef436697378507e8",
+  "glow.png": "11f5000d8b5a30ed6c918fc1acdafbb00de884a4d95929a5fa9ba4f8e444ab6b",
+  "index.html": "b0c8886de3b1237627b431a4ebe3f1b5290c3cc3d8e47fb00dbca91519d1cc0a",
+  "style.css": "dd1297cf0e44dd796ca2107a59a1e1295e4d9a9c07ba79ee8d2cbca974a3f50e",
+  "version.json": "dafcf39edc4ec431220c704303c3346876535aa5cab6b39c531099dabc9728ff"
+ }
+}

@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-12 19:12';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-12 19:15';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -1237,11 +1237,12 @@
     var appNew = u.remoteCode > u.code, uiNew = u.remoteUi && u.remoteUi !== UI_BUILD;
     if (u.state === 'checking') return { k: 'busy', head: 'Prüfe …', sub: 'Einen Moment', btn: 'Jetzt aktualisieren' };
     if (u.source === 'offline') return { k: 'warn', head: 'Offline-Kopie aktiv', sub: 'Kein Internet beim Start – das aktuelle Design kommt automatisch, sobald Netz da ist', btn: 'Online-Design laden' };
+    if (u.sig && u.sig.indexOf('ungültig') >= 0) return { k: 'warn', head: 'Unterschrift ungültig', sub: 'Neues Design wurde abgelehnt – der letzte geprüfte Stand läuft weiter', btn: 'Nochmal prüfen' };
     if (u.state === 'error') return { k: 'warn', head: 'Prüfen hat nicht geklappt', sub: u.error || 'Internet prüfen', btn: 'Nochmal versuchen' };
     if (appNew) return { k: 'new', head: 'App ' + u.remoteName + ' ist da', sub: 'Tippen → lädt → einmal „Installieren“', btn: 'Jetzt aktualisieren' };
     if (uiNew) return { k: 'new', head: 'Neues Design ist da', sub: 'Tippen → lädt in 2 Sekunden', btn: 'Jetzt aktualisieren' };
     if (!u.lastCheck) return { k: 'busy', head: 'Noch nicht geprüft', sub: 'Tippen zum Prüfen', btn: 'Jetzt prüfen' };
-    return { k: 'ok', head: 'Alles aktuell', sub: 'Neues kommt automatisch', btn: 'Nochmal prüfen' };
+    return { k: 'ok', head: 'Alles aktuell', sub: u.sig ? 'Neues kommt automatisch · Unterschrift geprüft' : 'Neues kommt automatisch', btn: 'Nochmal prüfen' };
   }
   function updRender() {
     var u = json(call('updateInfo'), null), st = updStatus(u);

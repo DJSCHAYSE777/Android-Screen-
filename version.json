@@ -1,7 +1,7 @@
 {
-  "versionCode": 16,
-  "versionName": "1.15",
-  "ui": "2026-12-12 19:12",
-  "apkSha256": "8f218d9dece4ddee5dba2e5188ee0049dc52db5d62a77e9fd156a3992c3c50e2",
-  "notes": "• Licht-Seite: „Alle aus / Alle an“ oben rechts\n• Bildschirmschoner: große ruhige Uhr, nachts gedimmt\n• Wetter-Fenster und Drucker-Meldung im Glas-Look"
+  "versionCode": 17,
+  "versionName": "1.16",
+  "ui": "2026-12-12 19:15",
+  "apkSha256": "99a4e481d2b74e2af4fe41ebc4b642d6e01c6778dc0326175d347a17c0a1c2bc",
+  "notes": "• Unterschriebene Updates: das Board nimmt nur von deinem Mac signierte Oberflächen und Apps an\n• Licht-Seite: „Alle aus / Alle an“ oben rechts\n• Bildschirmschoner: große ruhige Uhr, nachts gedimmt\n• Wetter-Fenster und Drucker-Meldung im Glas-Look"
 }
