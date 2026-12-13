@@ -1,7 +1,7 @@
 {
- "versionCode": 32,
- "versionName": "1.31",
- "ui": "2026-12-13 19:31",
- "apkSha256": "e085e5c0880c23e88fc3fe30623260c296eeccd1c0f672044862c64f7c75d503",
- "notes": "Neue Einstellungen-Kachel mit Zahnrad"
+ "versionCode": 33,
+ "versionName": "1.32",
+ "ui": "2026-12-13 19:41",
+ "apkSha256": "acf11ec23998af0b1c9ff50339aa0666af7d6ae38fe16acfdca8b30e2e74358f",
+ "notes": "Große App-Icons, kleines Geheimnis"
 }
