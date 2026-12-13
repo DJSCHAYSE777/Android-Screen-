@@ -1,7 +1,7 @@
 {
- "versionCode": 36,
- "versionName": "1.35",
+ "versionCode": 37,
+ "versionName": "1.36",
  "ui": "2026-12-13 19:53",
- "apkSha256": "5b8adab4b46d24900528cd7b9c21beb0662490e59622c0b4ea2ca63487e2db1f",
- "notes": "Fundus: Inventar-App fürs Handy + Kachel mit QR-Code unter Apps"
+ "apkSha256": "16129b171336a87a12f8509fc306fffd3e96b23ba7f9aa3293a6c58266ffb787",
+ "notes": "Fundus-Galerie: alle Teile als Karten zum Durchwischen"
 }
