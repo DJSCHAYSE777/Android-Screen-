@@ -1,7 +1,7 @@
 {
-  "versionCode": 20,
-  "versionName": "1.19",
-  "ui": "2026-12-13 14:29",
-  "apkSha256": "6dd383f2cba130e49d8b0dd4069d1921139d04ff2534730bec05d8c4e61d04ff",
-  "notes": "• Neu: Leistungstest (Einstellungen → System)\n• Neu: Bewegte Effekte und Schneller Seitenwechsel abschaltbar (Einstellungen → Funktionen)\n• Von Hand ausgeschaltete Lampe bleibt aus"
+  "versionCode": 21,
+  "versionName": "1.20",
+  "ui": "2026-12-13 14:44",
+  "apkSha256": "770c9ecb367c1d84739bf59badf55f83ce355096e371a743aacd244f91b36315",
+  "notes": "• NEU: Native Oberfläche – Start, Licht, Drucker und Apps zeichnet Android jetzt selbst (viel flüssiger)\n• Einstellungen, Wetter-Fenster und Bildschirmschoner kommen weiter wie gewohnt\n• Zurück zur alten Ansicht: Einstellungen → Funktionen → Native Oberfläche aus"
 }

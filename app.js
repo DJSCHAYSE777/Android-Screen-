@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-13 14:29';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-13 14:44';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -129,14 +129,15 @@
       var b = document.createElement('button'); b.className = 'atile' + (it.action === 'set' ? ' set' : '');
       b.style.animationDelay = (k * .04).toFixed(2) + 's';
       b.innerHTML = '<span class="at-ic">' + it.svg + '</span><span class="at-n">' + escH(it.label) + '</span><span class="at-d">' + escH(APPDESC[it.label] || '') + '</span>';
-      b.addEventListener('click', function () {
-        if (it.action) return openSheet(it.action);
-        if (it.install && call('hasApp', it.pkgs[0]) === false) return askInstall(it.install, b);
-        if (it.hint === 'sc' && !store('scHint', false)) return scHint(b, it);
-        launchFirst(it.pkgs, it.label);
-      });
+      b.addEventListener('click', function () { appClick(it, b); });
       g.appendChild(b);
     });
+  }
+  function appClick(it, b) {
+    if (it.action) return openSheet(it.action);
+    if (it.install && call('hasApp', it.pkgs[0]) === false) return askInstall(it.install, b);
+    if (it.hint === 'sc' && !store('scHint', false)) return scHint(b, it);
+    launchFirst(it.pkgs, it.label);
   }
   function launchFirst(pkgs, label) {
     for (var i = 0; i < pkgs.length; i++) { if (call('launch', pkgs[i]) === true) return; }
@@ -225,7 +226,7 @@
       '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset' +
       '&timezone=Europe%2FBerlin&forecast_days=7')
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (j && j.current) { WX = j; wxTile(); wxRender(); safe('Effekte', fxInit); safe('Wetter-Effekt', wxFx); } })
+      .then(function (j) { if (j && j.current) { WX = j; wxTile(); wxRender(); safe('Effekte', fxInit); safe('Wetter-Effekt', wxFx); if (NATIVE) call('nativeWx', JSON.stringify(j)); } })
       .catch(function () {});
   }
   window.__setWx = function (j) { WX = j; wxTile(); wxRender(); fxInit(); wxFx(); };
@@ -801,6 +802,7 @@
     if ($('tftOn')) $('tftOn').className = 'switch' + (store('tft', true) ? ' on' : '');
     each('#twSeg button', function (b) { b.className = +b.getAttribute('data-v') === store('tw', 2) ? 'on' : ''; });
     $('fxOn').className = 'switch' + (store('fxOn', true) ? ' on' : '');
+    $('natOn').className = 'switch' + (store('nativeUi', true) ? ' on' : '') + (window.Hub && call('nativeAvailable') === true ? '' : ' dim');
     $('fastPg').className = 'switch' + (store('fastPg', false) ? ' on' : '');
     FEAT_JS.forEach(function (k) { cls($('f_' + k), 'f_' + k, 'switch' + (FEAT[k] ? ' on' : '')); });
     var p = json(call('presenceInfo'), {}), u = json(call('updateInfo'), {});
@@ -1787,6 +1789,7 @@
   }
   function initHome() {
     gbarInit();
+    setTimeout(function () { safe('Native', nativeInit); }, 300);
     document.body.classList.add('no-dock');
     setInterval(function () { if (PG.page === 0 && screenState === 'on') homeTick(); }, 250);
     setInterval(function () { rotStep(false); }, 2000); setTimeout(function () { rotStep(true); }, 1500);
@@ -1835,6 +1838,28 @@
   }
   // Klasse am <body> ändern heißt: ganze Seite neu durchrechnen. Im Glas-Look reicht ein Merker.
   function pgMoving(on) { PG.moving = on; if (THEME !== 'glas' && document.body.classList.contains('pg-moving') !== on) document.body.classList.toggle('pg-moving', on); }
+  // ---------- Native Oberfläche (App ≥ 1.20): Start · Licht · Drucker · Apps zeichnet Android selbst ----------
+  var NATIVE = false, NAT_COVER = null, NAT_CFG = '';
+  function nativeInit() {
+    NATIVE = !!window.Hub && call('nativeAvailable') === true && THEME === 'glas' && store('nativeUi', true);
+    if (!NATIVE) { if (window.Hub && call('nativeAvailable') === true) call('nativeState', false, -1); return; }
+    if (WX) call('nativeWx', JSON.stringify(WX));
+    setInterval(nativeSync, 250);
+    nativeSync();
+  }
+  function nativeSync() {
+    if (!NATIVE) return;
+    var pevOn = $('pev').className.indexOf(' on') >= 0, perfOn = $('perfBox').className.indexOf('on') >= 0, tp = $('testpic') && $('testpic').className.indexOf('on') >= 0;
+    var cover = !openId && screenState === 'on' && !pevOn && !perfOn && !tp && !CAM.full;
+    if (cover !== NAT_COVER) { NAT_COVER = cover; call('nativeState', cover, -1); }
+    var cfg = JSON.stringify({ tw: store('tw', 2), fx: store('fxOn', true), fastPg: store('fastPg', false), cam: store('cam', true), autoOff: !!FEAT.autoOff, saverSec: SAVER.sec, playing: !!playing });
+    if (cfg !== NAT_CFG) { NAT_CFG = cfg; call('nativeConfig', cfg); }
+  }
+  window.hubNative = {
+    touch: function () { lastTouch = Date.now(); },
+    open: function (id) { if (id === 'wx') openWx(); else openSheet(id); nativeSync(); },
+    app: function (k) { var it = DOCK[k], g = $('appGrid'); if (!it) return; appClick(it, g && g.children[k] || document.body); setTimeout(nativeSync, 50); }
+  };
   // ---------- Leistungstest: misst Bilder/s im Ruhezustand und beim Wischen, mit und ohne Effekte ----------
   function frames(ms, cb) {
     var t0 = 0, prev = 0, n = 0, worst = 0;
@@ -2507,6 +2532,7 @@
     $('tftOn').addEventListener('click', function () { save('tft', !store('tft', true)); featApply(); featRender(); });
     each('#twSeg button', function (b) { b.addEventListener('click', function () { save('tw', +b.getAttribute('data-v')); featApply(); featRender(); }); });
     $('fxOn').addEventListener('click', function () { save('fxOn', !store('fxOn', true)); featApply(); featRender(); });
+    $('natOn').addEventListener('click', function () { save('nativeUi', !store('nativeUi', true)); featRender(); toast('Wird beim nächsten Start übernommen'); setTimeout(function () { call('uiReload'); }, 900); });
     $('fastPg').addEventListener('click', function () { save('fastPg', !store('fastPg', false)); featRender(); });
     $('setBack').addEventListener('click', function () { setOverview(true); });
     startLoops();
