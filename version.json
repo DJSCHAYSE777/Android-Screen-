@@ -1,7 +1,7 @@
 {
   "versionCode": 20,
   "versionName": "1.19",
-  "ui": "2026-12-12 22:13",
+  "ui": "2026-12-13 14:29",
   "apkSha256": "6dd383f2cba130e49d8b0dd4069d1921139d04ff2534730bec05d8c4e61d04ff",
-  "notes": "• Von Hand ausgeschaltete Lampe bleibt aus – auch nach Bildschirmschoner und Neustart. Erst nach über 1 Stunde Abwesenheit darf die Automatik sie wieder einschalten\n• Oben rechts: roter Kamera-Punkt + Countdown bis zum Bildschirmschoner"
+  "notes": "• Neu: Leistungstest (Einstellungen → System)\n• Neu: Bewegte Effekte und Schneller Seitenwechsel abschaltbar (Einstellungen → Funktionen)\n• Von Hand ausgeschaltete Lampe bleibt aus"
 }

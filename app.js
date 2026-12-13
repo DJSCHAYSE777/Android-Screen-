@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-12 22:13';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-13 14:29';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -38,7 +38,8 @@
     if (THEME === 'red' || THEME === 'green') h.push('px', 'px-' + THEME);
     if (store('tft', true)) h.push('tft');
     if (THEME === 'glas') h.push('gl');
-    if (THEME === 'glas') h.push('tw' + store('tw', 2));   // Farbtemperatur gegen den Blaustich
+    if (THEME === 'glas') h.push('tw' + store('tw', 2));
+    if (!store('fxOn', true)) h.push('nofx');   // Farbtemperatur gegen den Blaustich
     document.documentElement.className = h.join(' ');
   }
   function isPx() { return THEME === 'red' || THEME === 'green'; }   // Werkstatt-Look wie am PC
@@ -799,6 +800,8 @@
   function featRender() {
     if ($('tftOn')) $('tftOn').className = 'switch' + (store('tft', true) ? ' on' : '');
     each('#twSeg button', function (b) { b.className = +b.getAttribute('data-v') === store('tw', 2) ? 'on' : ''; });
+    $('fxOn').className = 'switch' + (store('fxOn', true) ? ' on' : '');
+    $('fastPg').className = 'switch' + (store('fastPg', false) ? ' on' : '');
     FEAT_JS.forEach(function (k) { cls($('f_' + k), 'f_' + k, 'switch' + (FEAT[k] ? ' on' : '')); });
     var p = json(call('presenceInfo'), {}), u = json(call('updateInfo'), {});
     cls($('f_cam'), 'f_cam', 'switch' + (p.enabled ? ' on' : ''));
@@ -1832,11 +1835,51 @@
   }
   // Klasse am <body> ändern heißt: ganze Seite neu durchrechnen. Im Glas-Look reicht ein Merker.
   function pgMoving(on) { PG.moving = on; if (THEME !== 'glas' && document.body.classList.contains('pg-moving') !== on) document.body.classList.toggle('pg-moving', on); }
+  // ---------- Leistungstest: misst Bilder/s im Ruhezustand und beim Wischen, mit und ohne Effekte ----------
+  function frames(ms, cb) {
+    var t0 = 0, prev = 0, n = 0, worst = 0;
+    function f(t) {
+      if (!t0) { t0 = prev = t; } else { n++; worst = Math.max(worst, t - prev); prev = t; }
+      if (t - t0 < ms) requestAnimationFrame(f); else cb(Math.round(n * 1000 / (t - t0)), Math.round(worst));
+    }
+    requestAnimationFrame(f);
+  }
+  function perfTest() {
+    closeSheets();
+    var out = [], fx0 = store('fxOn', true), fast0 = store('fastPg', false), html = document.documentElement;
+    var gl = '–';
+    try { var c = document.createElement('canvas'), g = c.getContext('webgl') || c.getContext('experimental-webgl');
+      if (g) { var di = g.getExtension('WEBGL_debug_renderer_info'); gl = di ? g.getParameter(di.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER); } else gl = 'kein WebGL (Grafik läuft evtl. ohne GPU)'; } catch (e) { gl = 'Fehler'; }
+    var m = /Chrome\/([0-9.]+)/.exec(navigator.userAgent);
+    out.push('WebView: Chrome ' + (m ? m[1] : '?'));
+    out.push('Grafik: ' + gl);
+    out.push('Pixel: ' + screen.width + '×' + screen.height + ' · Faktor ' + (window.devicePixelRatio || 1));
+    var cp = json(call('presenceInfo'), {}); out.push('Kamera-Anwesenheit: ' + (cp.running ? 'läuft' : 'aus'));
+    save('fastPg', false);
+    $('pbHead').textContent = 'Leistungstest läuft … nicht berühren'; $('pbOut').textContent = ''; $('perfBox').className = 'perfbox on run';
+    pgGo(0);
+    var steps = [
+      function (n) { setTimeout(function () { frames(2000, function (f, w) { out.push('Ruhe, Effekte an: ' + f + ' B/s (max ' + w + ' ms)'); n(); }); }, 800); },
+      function (n) { pgGo(1); frames(600, function (f, w) { out.push('Wischen → Licht: ' + f + ' B/s (max ' + w + ' ms)'); setTimeout(n, 400); }); },
+      function (n) { pgGo(0); frames(600, function (f, w) { out.push('Wischen → Start: ' + f + ' B/s (max ' + w + ' ms)'); setTimeout(n, 400); }); },
+      function (n) { if (!html.classList.contains('nofx')) html.classList.add('nofx'); setTimeout(function () { frames(2000, function (f, w) { out.push('Ruhe, Effekte aus: ' + f + ' B/s (max ' + w + ' ms)'); n(); }); }, 500); },
+      function (n) { pgGo(1); frames(600, function (f, w) { out.push('Wischen ohne Effekte: ' + f + ' B/s (max ' + w + ' ms)'); setTimeout(n, 400); }); },
+      function (n) { pgGo(0); setTimeout(n, 700); }
+    ];
+    var i = 0;
+    (function next() {
+      if (i < steps.length) { steps[i++](next); return; }
+      save('fastPg', fast0); if (fx0) html.classList.remove('nofx');
+      out.push('', '60 = perfekt · 30 = ok · unter 20 ruckelt');
+      $('pbHead').textContent = 'Leistungstest – Ergebnis'; $('pbOut').textContent = out.join('\n'); $('perfBox').className = 'perfbox on';
+      save('perfLast', out.join(' | '));
+    })();
+  }
   function pgBusy() { return PG.drag || PG.moving; }
   function pgApply(anim) {
     var w = window.innerWidth, els = pgEls(), lo = Math.min(PG.page, PG.from) - 1, hi = Math.max(PG.page, PG.from) + 1;
     if (!anim) { lo = PG.page - 1; hi = PG.page + 1; }
-    var keep = THEME === 'glas', tr = anim ? PG_EASE : 'none';
+    var keep = THEME === 'glas', tr = anim && !store('fastPg', false) ? PG_EASE : 'none';
     for (var i = 0; i < els.length; i++) {
       var e = els[i], vis = keep || (i >= lo && i <= hi);
       if (vis) {
@@ -2458,9 +2501,13 @@
     safe('Startseite', initHome);
     safe('Apps', buildApps);
     $('testPic').addEventListener('click', testPicShow);
+    $('perfTest').addEventListener('click', perfTest);
+    $('pbOk').addEventListener('click', function () { $('perfBox').className = 'perfbox'; });
     $('testpic').addEventListener('click', function () { $('testpic').className = 'testpic'; });
     $('tftOn').addEventListener('click', function () { save('tft', !store('tft', true)); featApply(); featRender(); });
     each('#twSeg button', function (b) { b.addEventListener('click', function () { save('tw', +b.getAttribute('data-v')); featApply(); featRender(); }); });
+    $('fxOn').addEventListener('click', function () { save('fxOn', !store('fxOn', true)); featApply(); featRender(); });
+    $('fastPg').addEventListener('click', function () { save('fastPg', !store('fastPg', false)); featRender(); });
     $('setBack').addEventListener('click', function () { setOverview(true); });
     startLoops();
     setInterval(weather, 30 * 60 * 1000);

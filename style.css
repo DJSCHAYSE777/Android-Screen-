@@ -1573,3 +1573,16 @@ html.gl .atile.set, html.gl.tft .atile.set { background: #f3f1ee !important; bor
 html.gl .atile.set .at-n, html.gl .atile.set .at-d { color: #111214 !important; opacity: 1 !important; }
 html.gl .atile.set .at-ic { background: rgba(0,0,0,.08) !important; }
 html.gl .atile.set .at-ic svg { fill: #111214 !important; stroke: #111214 !important; }
+/* Effekte aus (Einstellungen → Funktionen → Bewegte Effekte) */
+html.nofx .secrun, html.nofx .la-d, html.nofx .wxfx, html.nofx .g-run { display: none !important; }
+html.nofx .on .la-fil { -webkit-animation: none !important; animation: none !important; }
+/* Leistungstest-Ergebnis */
+.perfbox { display: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 80; background: rgba(10,10,11,.55); }
+.perfbox.on { display: block; }
+.perfbox.run { background: transparent; pointer-events: none; }
+.perfbox .pb-card { position: absolute; left: 50%; top: 50%; width: 62vw; margin-left: -31vw; -webkit-transform: translateY(-50%); transform: translateY(-50%); padding: 3.5vh 2.5vw; border-radius: 4vh; background: #2b2c2f; border: 1px solid rgba(255,255,255,.12); color: #eef0f2; }
+.perfbox.run .pb-card { top: 4vh; -webkit-transform: none; transform: none; padding: 1.6vh 2vw; }
+.perfbox .pb-card b { display: block; font: 600 3.6vh/1.2 Inter, sans-serif; }
+.perfbox pre { margin: 2vh 0; font: 500 2.6vh/1.5 Inter, sans-serif; white-space: pre-wrap; color: #d6dade; }
+.perfbox.run pre, .perfbox.run .btn { display: none; }
+.perfbox .btn { border-radius: 99px; background: #eef0f2; color: #111214; border: 0; }

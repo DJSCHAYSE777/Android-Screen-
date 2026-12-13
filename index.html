@@ -260,6 +260,8 @@
           </div>
           <div class="fhead">Startseite</div>
           <div class="group">
+            <div class="row"><span>Bewegte Effekte <small>Lichtpunkt, Staub, Regen, Glühfaden</small></span><button class="switch" id="fxOn"><i></i></button></div>
+            <div class="row"><span>Schneller Seitenwechsel <small>Seiten springen sofort statt zu gleiten</small></span><button class="switch" id="fastPg"><i></i></button></div>
             <div class="row"><span>Farbtemperatur <small>Gleicht den Blaustich des Displays aus – nach Auge einstellen</small></span><span class="seg" id="twSeg"><button data-v="0">Neutral</button><button data-v="1">Warm</button><button data-v="2">Wärmer</button><button data-v="3">Sehr warm</button></span></div>
             <div class="row"><span>Display-Ausgleich <small>Kräftigere Farben und tieferes Schwarz für das TFT – keine Verläufe</small></span><button class="switch" id="tftOn"><i></i></button></div>
             <div class="row"><span>Wetter-Kachel</span><button class="switch" id="f_weather"><i></i></button></div>
@@ -372,7 +374,7 @@
             <div class="row"><span>Status</span><b id="micState">–</b></div>
           </div>
           <div class="group" id="devInfo"></div>
-          <div class="btns"><button class="btn" id="testPic">Testbild zeigen</button></div>
+          <div class="btns"><button class="btn" id="testPic">Testbild zeigen</button><button class="btn" id="perfTest">Leistungstest</button></div>
           <div class="fhead">Protokoll <small>Starts, Abstürze, Updates</small></div>
           <div class="group"><pre class="log" id="guardLog">–</pre></div>
           <div class="btns"><button class="btn" id="devRefresh">Aktualisieren</button></div>
@@ -429,5 +431,6 @@
 <div id="glow"></div>
 <div id="saver"><div class="sv-box" id="svBox"><div class="sv-clock" id="svClock"></div><div class="sv-date" id="svDate"></div><div class="sv-wx" id="svWx"></div></div></div>
 <script>document.write('<script src="app.js' + HUB_V + '"><\/script>');</script>
+<div class="perfbox" id="perfBox"><div class="pb-card"><b id="pbHead">Leistungstest</b><pre id="pbOut"></pre><button class="btn" id="pbOk">OK</button></div></div>
 </body>
 </html>
