@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-13 14:52';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-13 15:03';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -491,7 +491,8 @@
     screenTimer = setTimeout(function () {
       screenState = 'off';
       stopLoops();
-      if (SAVER.mode === 'clock') { document.body.className = 'off saver'; saverStart(); }
+      if (SAVER.mode === 'clock' && NATIVE) { document.body.className = 'off'; nativeSync(); }   // Schoner zeichnet die native Oberfläche
+      else if (SAVER.mode === 'clock') { document.body.className = 'off saver'; saverStart(); }
       else { document.body.className = 'off'; call('screen', false); }
     }, OFF_MS);
   }
@@ -1850,14 +1851,24 @@
   function nativeSync() {
     if (!NATIVE) return;
     var pevOn = $('pev').className.indexOf(' on') >= 0, perfOn = $('perfBox').className.indexOf('on') >= 0, tp = $('testpic') && $('testpic').className.indexOf('on') >= 0;
-    var cover = !openId && screenState === 'on' && !pevOn && !perfOn && !tp && !CAM.full;
+    var cover = !openId && !pevOn && !perfOn && !tp && !CAM.full;   // Schoner, Wetter, Druck-Meldung zeichnet die native Oberfläche selbst
     if (cover !== NAT_COVER) { NAT_COVER = cover; document.documentElement.classList.toggle('natcover', cover); call('nativeState', cover, -1); }
-    var cfg = JSON.stringify({ tw: store('tw', 2), fx: store('fxOn', true), fastPg: store('fastPg', false), cam: store('cam', true), autoOff: !!FEAT.autoOff, saverSec: SAVER.sec, playing: !!playing });
+    var sv = screenState === 'off' || screenState === 'goingOff' ? (SAVER.mode === 'clock' ? 'clock' : 'black') : '';
+    var cfg = JSON.stringify({ tw: store('tw', 2), fx: store('fxOn', true), fastPg: store('fastPg', false), cam: store('cam', true), autoOff: !!FEAT.autoOff, saverSec: SAVER.sec, playing: !!playing, saver: sv });
     if (cfg !== NAT_CFG) { NAT_CFG = cfg; call('nativeConfig', cfg); }
   }
   window.hubNative = {
-    touch: function () { lastTouch = Date.now(); },
-    open: function (id) { if (id === 'wx') openWx(); else openSheet(id); nativeSync(); },
+    touch: function () { lastTouch = Date.now(); if (screenState !== 'on' && screenState !== 'waking') wake(); },
+    open: function (id, arg) {
+      if (id === 'wx') openWx();
+      else if (id === 'auto') { openSheet('set'); setTimeout(function () { var b = document.querySelector('[data-pane="pAuto"]'); if (b) b.click(); }, 60); }
+      else openSheet(id);
+      nativeSync();
+    },
+    failed: function (msg) {   // native Oberfläche hatte einen Fehler → zurück zur Web-Ansicht, Hinweis zeigen
+      save('nativeUi', false); NATIVE = false; NAT_COVER = null; document.documentElement.classList.remove('natcover');
+      toast('Native Oberfläche hatte einen Fehler – alte Ansicht ist aktiv'); showErr('Native Oberfläche', { message: String(msg) });
+    },
     app: function (k) { var it = DOCK[k], g = $('appGrid'); if (!it) return; appClick(it, g && g.children[k] || document.body); setTimeout(nativeSync, 50); }
   };
   // ---------- Leistungstest: misst Bilder/s im Ruhezustand und beim Wischen, mit und ohne Effekte ----------
