@@ -1,7 +1,7 @@
 {
- "versionCode": 37,
- "versionName": "1.36",
+ "versionCode": 38,
+ "versionName": "1.37",
  "ui": "2026-12-13 19:53",
- "apkSha256": "16129b171336a87a12f8509fc306fffd3e96b23ba7f9aa3293a6c58266ffb787",
- "notes": "Fundus-Galerie: alle Teile als Karten zum Durchwischen"
+ "apkSha256": "46dccd7ac78b182e2a8b2d1057e353d1c9002fa42f5d560c6d45e8f0e66992c8",
+ "notes": "Fundus: Live-Kamera, Ein-Tipp-Foto, neuer Look"
 }
