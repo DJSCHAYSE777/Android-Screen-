@@ -1586,3 +1586,5 @@ html.nofx .on .la-fil { -webkit-animation: none !important; animation: none !imp
 .perfbox pre { margin: 2vh 0; font: 500 2.6vh/1.5 Inter, sans-serif; white-space: pre-wrap; color: #d6dade; }
 .perfbox.run pre, .perfbox.run .btn { display: none; }
 .perfbox .btn { border-radius: 99px; background: #eef0f2; color: #111214; border: 0; }
+/* Native Oberfläche liegt drüber: Web-Seiten nicht zeichnen (spart Rechenzeit), Herzschlag läuft weiter */
+html.natcover #home, html.natcover #pages, html.natcover .gbar, html.natcover .dots, html.natcover #side { display: none !important; }

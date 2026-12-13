@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-13 14:44';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-13 14:52';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -1851,7 +1851,7 @@
     if (!NATIVE) return;
     var pevOn = $('pev').className.indexOf(' on') >= 0, perfOn = $('perfBox').className.indexOf('on') >= 0, tp = $('testpic') && $('testpic').className.indexOf('on') >= 0;
     var cover = !openId && screenState === 'on' && !pevOn && !perfOn && !tp && !CAM.full;
-    if (cover !== NAT_COVER) { NAT_COVER = cover; call('nativeState', cover, -1); }
+    if (cover !== NAT_COVER) { NAT_COVER = cover; document.documentElement.classList.toggle('natcover', cover); call('nativeState', cover, -1); }
     var cfg = JSON.stringify({ tw: store('tw', 2), fx: store('fxOn', true), fastPg: store('fastPg', false), cam: store('cam', true), autoOff: !!FEAT.autoOff, saverSec: SAVER.sec, playing: !!playing });
     if (cfg !== NAT_CFG) { NAT_CFG = cfg; call('nativeConfig', cfg); }
   }
@@ -1900,7 +1900,7 @@
       save('perfLast', out.join(' | '));
     })();
   }
-  function pgBusy() { return PG.drag || PG.moving; }
+  function pgBusy() { return PG.drag || PG.moving || NAT_COVER === true; }   // native Oberfläche liegt drüber → Web-Seiten ruhen
   function pgApply(anim) {
     var w = window.innerWidth, els = pgEls(), lo = Math.min(PG.page, PG.from) - 1, hi = Math.max(PG.page, PG.from) + 1;
     if (!anim) { lo = PG.page - 1; hi = PG.page + 1; }

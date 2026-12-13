@@ -1,7 +1,7 @@
 {
-  "versionCode": 21,
-  "versionName": "1.20",
-  "ui": "2026-12-13 14:44",
-  "apkSha256": "770c9ecb367c1d84739bf59badf55f83ce355096e371a743aacd244f91b36315",
-  "notes": "• NEU: Native Oberfläche – Start, Licht, Drucker und Apps zeichnet Android jetzt selbst (viel flüssiger)\n• Einstellungen, Wetter-Fenster und Bildschirmschoner kommen weiter wie gewohnt\n• Zurück zur alten Ansicht: Einstellungen → Funktionen → Native Oberfläche aus"
+  "versionCode": 22,
+  "versionName": "1.21",
+  "ui": "2026-12-13 14:52",
+  "apkSha256": "c0805b600a757ccb8947cac87db437fbcedb9a78d44ceb561585d66a21fde775",
+  "notes": "• Native Oberfläche: Web-Teil darunter ruht jetzt (spart Rechenzeit, kein Neuladen durch den Wächter)\n• Drucker-Kamera startet zuverlässig, Zurück-Taste führt zur Startseite"
 }
