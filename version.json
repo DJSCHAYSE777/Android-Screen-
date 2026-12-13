@@ -1,7 +1,7 @@
 {
- "versionCode": 30,
- "versionName": "1.29",
- "ui": "2026-12-13 19:11",
- "apkSha256": "2aa26a47c9774473e4a8f5d22dd341bee74d36bce943e5ebba78a4c053af1e25",
- "notes": "Uhren kompakter – kein Überlappen mehr mit Sonne/Datum"
+ "versionCode": 31,
+ "versionName": "1.30",
+ "ui": "2026-12-13 19:21",
+ "apkSha256": "51f4aebabf6f2e82ec7d53384a274e7066343368920ab4c8815b40fb57cfcd97",
+ "notes": "Tageszeit-Licht, Wetter auf dem Glas, neue Apps-Seite, Temperatur-Verlauf, warme Lampenschirme"
 }
