@@ -1,7 +1,7 @@
 {
- "versionCode": 26,
- "versionName": "1.25",
- "ui": "2026-12-13 18:16",
- "apkSha256": "95f11e3608a4c2e0d2851d2205860c855f48da7cb5c155dfdd9eafbd0261e033",
- "notes": "Einstellungen neu: Licht, Bildschirm, Updates, Mehr – Automatik als Ablauf-Bild"
+ "versionCode": 27,
+ "versionName": "1.26",
+ "ui": "2026-12-13 18:24",
+ "apkSha256": "a3c63ea7ed1af8cfe4eb3654d2c18fa879fad5586259149461d0a7591fce0bc8",
+ "notes": "Licht-Einstellungen: alle Lampen zusammen, einzeln aufklappbar"
 }
