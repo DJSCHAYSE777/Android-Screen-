@@ -1,6 +1,6 @@
 {
  "ui": "2026-12-13 19:53",
- "versionCode": 38,
+ "versionCode": 39,
  "files": {
   "app.js": "5e75f30457aa4cf88a7548b60798d337df28fb9a8ad10477f13ae555ee834fc0",
   "bg-tft.jpg": "35b811ae28b7ebac5ba507fb535b637bfb868cff00da01010dd5af023b4b37a2",
@@ -25,6 +25,6 @@
   "index.html": "41caf72af841a072995ea4e197b833ce7fbccb91503ffe11041b29c0bd8efcf1",
   "spark.png": "c048f0024c65b8557f982da221da5b4c2bb491a8e4b9a6615fe8d14e64b5b8bd",
   "style.css": "98c24814d1c5f30df9beb8a3b1bd914ccf44966930500a1a6cc00203e9d2d874",
-  "version.json": "513bd4980991b9e8e7e47b582c9e7783d0a403b2cd869c3bceb6f74ab354dcde"
+  "version.json": "788388e2cff589162e0af887975c5a2ac5d6f9af2cd9a66efcf6d53816b94243"
  }
 }

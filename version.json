@@ -1,7 +1,7 @@
 {
- "versionCode": 38,
- "versionName": "1.37",
+ "versionCode": 39,
+ "versionName": "1.38",
  "ui": "2026-12-13 19:53",
- "apkSha256": "46dccd7ac78b182e2a8b2d1057e353d1c9002fa42f5d560c6d45e8f0e66992c8",
- "notes": "Fundus: Live-Kamera, Ein-Tipp-Foto, neuer Look (neu veröffentlicht)"
+ "apkSha256": "4531a2ae4176e3bc266ad7ab268b1c0953f6323cd6ac783df064548f5bca9c1e",
+ "notes": "Fundus-Galerie: Wischen springt nicht mehr zum Drucker"
 }
