@@ -1,7 +1,7 @@
 {
- "versionCode": 31,
- "versionName": "1.30",
- "ui": "2026-12-13 19:21",
- "apkSha256": "51f4aebabf6f2e82ec7d53384a274e7066343368920ab4c8815b40fb57cfcd97",
- "notes": "Tageszeit-Licht, Wetter auf dem Glas, neue Apps-Seite, Temperatur-Verlauf, warme Lampenschirme"
+ "versionCode": 32,
+ "versionName": "1.31",
+ "ui": "2026-12-13 19:31",
+ "apkSha256": "e085e5c0880c23e88fc3fe30623260c296eeccd1c0f672044862c64f7c75d503",
+ "notes": "Neue Einstellungen-Kachel mit Zahnrad"
 }
