@@ -1,7 +1,7 @@
 {
- "versionCode": 28,
- "versionName": "1.27",
- "ui": "2026-12-13 18:32",
- "apkSha256": "78cf700fd28f71af6b558e7692c5cff0d69c4100efa1e137dfd41624f51f44e0",
- "notes": "Einstellungen: ruhigerer Hintergrund, keine Überlappungen mehr"
+ "versionCode": 29,
+ "versionName": "1.28",
+ "ui": "2026-12-13 18:53",
+ "apkSha256": "78ef5f523af7b67329a54c0f93e2261be0688bc24c2f98179435f98c1bcae995",
+ "notes": "Effekte-Knopf: Komet, Uhren zum Durchwischen, Lampen pendeln + Stromfunke"
 }
