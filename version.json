@@ -1,7 +1,7 @@
 {
- "versionCode": 24,
- "versionName": "1.23",
- "ui": "2026-12-13 16:48",
- "apkSha256": "73cc45aceae49eac0bfbc36b5234fb2133301cea05199bd90830577f40a83f6f",
- "notes": "Native Einstellungen, flüssigere Drucker-Kamera, Timer-Pille mit Kamera an/aus"
+ "versionCode": 25,
+ "versionName": "1.24",
+ "ui": "2026-12-13 17:12",
+ "apkSha256": "0c943dbc5239dee1953523a2b11e9b898e96f3f1ad02c92f8fcec0289a338453",
+ "notes": "Lampe am PC/Handy ausgeschaltet bleibt aus – Automatik schaltet sie nicht wieder an"
 }
