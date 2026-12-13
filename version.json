@@ -1,7 +1,7 @@
 {
- "versionCode": 33,
- "versionName": "1.32",
- "ui": "2026-12-13 19:41",
- "apkSha256": "acf11ec23998af0b1c9ff50339aa0666af7d6ae38fe16acfdca8b30e2e74358f",
- "notes": "Große App-Icons, kleines Geheimnis"
+ "versionCode": 34,
+ "versionName": "1.33",
+ "ui": "2026-12-13 19:53",
+ "apkSha256": "3a29d409951e23ee82893c4ae19f5e638855d7e34f9634281c8cb88502a26af3",
+ "notes": "Welle langsamer und flüssiger"
 }
