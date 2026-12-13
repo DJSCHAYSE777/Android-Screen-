@@ -1,7 +1,7 @@
 {
- "versionCode": 25,
- "versionName": "1.24",
- "ui": "2026-12-13 17:12",
- "apkSha256": "0c943dbc5239dee1953523a2b11e9b898e96f3f1ad02c92f8fcec0289a338453",
- "notes": "Lampe am PC/Handy ausgeschaltet bleibt aus – Automatik schaltet sie nicht wieder an"
+ "versionCode": 26,
+ "versionName": "1.25",
+ "ui": "2026-12-13 18:16",
+ "apkSha256": "95f11e3608a4c2e0d2851d2205860c855f48da7cb5c155dfdd9eafbd0261e033",
+ "notes": "Einstellungen neu: Licht, Bildschirm, Updates, Mehr – Automatik als Ablauf-Bild"
 }
