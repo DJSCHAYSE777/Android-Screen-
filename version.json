@@ -1,7 +1,7 @@
 {
- "versionCode": 23,
- "versionName": "1.22",
- "ui": "2026-12-13 15:03",
- "apkSha256": "8f281824eba789c27ded77d3222980d3494b42ed2f5980914ca0b196d33b66c6",
- "notes": "Native: Wetter-Fenster, Schoner, Drucker-Meldung, weiche Lampen, lange drücken = Automatik, Selbstheilung"
+ "versionCode": 24,
+ "versionName": "1.23",
+ "ui": "2026-12-13 16:48",
+ "apkSha256": "73cc45aceae49eac0bfbc36b5234fb2133301cea05199bd90830577f40a83f6f",
+ "notes": "Native Einstellungen, flüssigere Drucker-Kamera, Timer-Pille mit Kamera an/aus"
 }

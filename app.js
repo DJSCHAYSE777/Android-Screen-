@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-13 15:03';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-13 16:48';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -1869,8 +1869,48 @@
       save('nativeUi', false); NATIVE = false; NAT_COVER = null; document.documentElement.classList.remove('natcover');
       toast('Native Oberfläche hatte einen Fehler – alte Ansicht ist aktiv'); showErr('Native Oberfläche', { message: String(msg) });
     },
-    app: function (k) { var it = DOCK[k], g = $('appGrid'); if (!it) return; appClick(it, g && g.children[k] || document.body); setTimeout(nativeSync, 50); }
+    app: function (k) { var it = DOCK[k], g = $('appGrid'); if (!it) return; appClick(it, g && g.children[k] || document.body); setTimeout(nativeSync, 50); },
+    settings: function () { call('nativeSettings', natState()); },
+    set: function (k, v) {   // Änderung aus den nativen Einstellungen – gleiche Wege wie die Web-Schalter
+      try {
+        if (k === 'tw') { save('tw', v); featApply(); }
+        else if (k === 'fx') { save('fxOn', !!v); featApply(); }
+        else if (k === 'fast') save('fastPg', !!v);
+        else if (k === 'tft') { save('tft', !!v); featApply(); }
+        else if (k === 'feat') { FEAT[v.k] = !!v.v; save('feat', FEAT); featApply(); }
+        else if (k === 'fxMode') { FX.mode = v; save('fxMode', v); FX.kind = 'x'; fxInit(); }
+        else if (k === 'saverSec') { setSaverSec(+v); save('saverSec', SAVER.sec); call('setHold', SAVER.sec); }
+        else if (k === 'saverMode') { SAVER.mode = v; save('saverMode', v); }
+        else if (k === 'cam') save('cam', !!v);
+        else if (k === 'pres') call('setPresence', !!v);
+        else if (k === 'face') call('setFace', !!v);
+        else if (k === 'motion') call('setMotion', !!v);
+        else if (k === 'sens') call('setMotionSens', +v);
+        else if (k === 'autoUpd') call('setAutoUpdate', !!v);
+        else if (k === 'rule') { autoLoad(); var r = ruleOf(v.i); r.on = !!v.on; r.off = +v.off; r.dark = !!v.dark; autoPush(); }
+        else if (k === 'blink') { autoLoad(); AUTO.blink = +v; autoPush(); }
+        else if (k === 'notify') { autoLoad(); AUTO.notify = !!v; autoPush(); }
+        else if (k === 'blinkTest') call('blinkTest');
+        else if (k === 'update') { var g = json(call('guardInfo'), null); if (g && g.safe) call('leaveSafeMode'); else runUpdate($('uGo')); }
+        else if (k === 'saverTest') setTimeout(sleep, 300);
+        else if (k === 'web') { openSheet('set'); if (v) setTimeout(function () { var b = document.querySelector('[data-pane="' + v + '"]'); if (b) b.click(); }, 60); }
+      } catch (e) { showErr('Einstellung ' + k, e); }
+      setTimeout(function () { call('nativeSettings', natState()); nativeSync(); }, 120);
+    }
   };
+  function natState() {
+    var u = json(call('updateInfo'), null), p = json(call('presenceInfo'), {}), a = autoLoad(), st = updStatus(u), d = json(call('deviceInfo'), null), g = json(call('guardInfo'), null);
+    return JSON.stringify({
+      upd: { k: st.k, head: st.head, sub: st.sub, btn: st.btn, app: u ? u.version + (u.remoteCode > u.code ? '  →  ' + u.remoteName : '') : '–',
+             ui: buildLabel(UI_BUILD), last: u ? ago(u.lastCheck) : '–', notes: u && u.notes || '', auto: !!(u && u.auto) },
+      tw: store('tw', 2), fx: store('fxOn', true), fast: store('fastPg', false), tft: store('tft', true), feat: FEAT, fxMode: FX.mode,
+      saverSec: SAVER.sec, saverMode: SAVER.mode, cam: store('cam', true),
+      pres: { enabled: !!p.enabled, face: p.faceOn !== false, motion: p.motionOn !== false, sens: p.sens == null ? 1 : p.sens, running: !!p.running },
+      auto: { rules: a.rules || [], active: a.active || [], blink: a.blink, notify: a.notify !== false, dark: !!a.isDark, present: !!a.present, note: a.note ? a.note + ' · ' + ago(a.at) : '–' },
+      lamps: lampNames(),
+      sys: d ? { android: d.android, model: d.model, display: d.display || '', log: g && g.log ? String(g.log).split('\n').slice(-6).join('\n') : '' } : null
+    });
+  }
   // ---------- Leistungstest: misst Bilder/s im Ruhezustand und beim Wischen, mit und ohne Effekte ----------
   function frames(ms, cb) {
     var t0 = 0, prev = 0, n = 0, worst = 0;
