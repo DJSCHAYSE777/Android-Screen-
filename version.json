@@ -1,7 +1,7 @@
 {
- "versionCode": 27,
- "versionName": "1.26",
- "ui": "2026-12-13 18:24",
- "apkSha256": "a3c63ea7ed1af8cfe4eb3654d2c18fa879fad5586259149461d0a7591fce0bc8",
- "notes": "Licht-Einstellungen: alle Lampen zusammen, einzeln aufklappbar"
+ "versionCode": 28,
+ "versionName": "1.27",
+ "ui": "2026-12-13 18:32",
+ "apkSha256": "78cf700fd28f71af6b558e7692c5cff0d69c4100efa1e137dfd41624f51f44e0",
+ "notes": "Einstellungen: ruhigerer Hintergrund, keine Überlappungen mehr"
 }
