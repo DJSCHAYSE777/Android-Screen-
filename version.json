@@ -1,7 +1,7 @@
 {
- "versionCode": 40,
- "versionName": "1.39",
+ "versionCode": 41,
+ "versionName": "1.40",
  "ui": "2026-12-13 19:53",
- "apkSha256": "c15d11acceac8d2f35e724fefc22a694a3d28103eec60d2b068e0d298f237059",
- "notes": "Fundus: Serienfotos, Kleinanzeigen-Paket mit Preis-Recherche"
+ "apkSha256": "35112a668dc60607ea5b1c01866b009ac339808ecb531c8f8bc327846336c720",
+ "notes": "Fundus: Apple-Look, Vollbild-Kamera"
 }
