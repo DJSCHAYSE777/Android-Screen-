@@ -1,7 +1,7 @@
 {
- "versionCode": 42,
- "versionName": "1.41",
- "ui": "2026-12-14 21:57",
- "apkSha256": "a77e70ffe86417d104f96207456b49b5ab8e0094c19d2b6ba069c43449fa5c4f",
- "notes": "Welle schneller und ohne Ruckler, verständliche Licht-Automatik, Licht bei Dämmerung"
+ "versionCode": 43,
+ "versionName": "1.42",
+ "ui": "2026-12-14 22:18",
+ "apkSha256": "55ad7d1667c858c5ee7d0d9c9bc0660649078f1859b1542cffb270f3a4aa1c54",
+ "notes": "Rote Ausschalten-Kachel bei den Apps"
 }

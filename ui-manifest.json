@@ -1,8 +1,8 @@
 {
- "ui": "2026-12-14 21:57",
- "versionCode": 42,
+ "ui": "2026-12-14 22:18",
+ "versionCode": 43,
  "files": {
-  "app.js": "7ff39233df1eca964cb69018107a71c30dec85e2ff59fc00e6507d154ed6e852",
+  "app.js": "733f9ac150712985bd296982eed972ec36630803f0e8ab363f376f28b96e7822",
   "bg-tft.jpg": "35b811ae28b7ebac5ba507fb535b637bfb868cff00da01010dd5af023b4b37a2",
   "bg-tw1.jpg": "9f361dd2abb7fed09e20329e35d0fec8d3ba8e8f88e56b5fc645de1ff7b25541",
   "bg-tw2.jpg": "caccd662050d523e21b1b61d0b48320e6d524fcd73374d1c0aa04bfe0608a8cc",
@@ -25,6 +25,6 @@
   "index.html": "41caf72af841a072995ea4e197b833ce7fbccb91503ffe11041b29c0bd8efcf1",
   "spark.png": "c048f0024c65b8557f982da221da5b4c2bb491a8e4b9a6615fe8d14e64b5b8bd",
   "style.css": "98c24814d1c5f30df9beb8a3b1bd914ccf44966930500a1a6cc00203e9d2d874",
-  "version.json": "434ba7a672f97f2e99f44866a83a1fda658721b59bffc8e5aafaf7104bee8bbf"
+  "version.json": "9a0e55c4c2a2abfeba8898cbe6063be16c3b45d438e50fcfb50eb40e59469891"
  }
 }
