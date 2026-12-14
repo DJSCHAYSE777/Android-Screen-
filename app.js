@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-13 19:53';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-14 21:57';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -1906,7 +1906,7 @@
       tw: store('tw', 2), fx: store('fxOn', true), fast: store('fastPg', false), tft: store('tft', true), feat: FEAT, fxMode: FX.mode,
       saverSec: SAVER.sec, saverMode: SAVER.mode, cam: store('cam', true),
       pres: { enabled: !!p.enabled, face: p.faceOn !== false, motion: p.motionOn !== false, sens: p.sens == null ? 1 : p.sens, running: !!p.running },
-      auto: { rules: a.rules || [], active: a.active || [], blink: a.blink, notify: a.notify !== false, dark: !!a.isDark, present: !!a.present, note: a.note ? a.note + ' · ' + ago(a.at) : '–' },
+      auto: { rules: a.rules || [], active: a.active || [], blink: a.blink, notify: a.notify !== false, dark: !!a.isDark, darkFrom: a.darkFrom || '', darkTo: a.darkTo || '', present: !!a.present, note: a.note ? a.note + ' · ' + ago(a.at) : '–' },
       lamps: lampNames(),
       sys: d ? { android: d.android, model: d.model, display: d.display || '', log: g && g.log ? String(g.log).split('\n').slice(-6).join('\n') : '' } : null
     });

@@ -1,8 +1,9 @@
 {
- "ui": "2026-12-13 19:53",
- "versionCode": 41,
+ "ui": "2026-12-14 21:57",
+ "versionCode": 42,
  "files": {
-  "app.js": "5e75f30457aa4cf88a7548b60798d337df28fb9a8ad10477f13ae555ee834fc0",
+  "app.js": "7ff39233df1eca964cb69018107a71c30dec85e2ff59fc00e6507d154ed6e852",
+  "app.js.restore": "5e75f30457aa4cf88a7548b60798d337df28fb9a8ad10477f13ae555ee834fc0",
   "bg-tft.jpg": "35b811ae28b7ebac5ba507fb535b637bfb868cff00da01010dd5af023b4b37a2",
   "bg-tw1.jpg": "9f361dd2abb7fed09e20329e35d0fec8d3ba8e8f88e56b5fc645de1ff7b25541",
   "bg-tw2.jpg": "caccd662050d523e21b1b61d0b48320e6d524fcd73374d1c0aa04bfe0608a8cc",
@@ -22,9 +23,10 @@
   "fonts/mono-400.woff2": "14425ba9c695763c1547f48a206b7aa60350a33ae23de09f0407877f3fcd89eb",
   "fonts/mono-700.woff2": "d0d4e818808f2a0ba39b2b09d1989366f63494e295f003c7ef436697378507e8",
   "glow.png": "11f5000d8b5a30ed6c918fc1acdafbb00de884a4d95929a5fa9ba4f8e444ab6b",
+  "hub.apk.restore": "35112a668dc60607ea5b1c01866b009ac339808ecb531c8f8bc327846336c720",
   "index.html": "41caf72af841a072995ea4e197b833ce7fbccb91503ffe11041b29c0bd8efcf1",
   "spark.png": "c048f0024c65b8557f982da221da5b4c2bb491a8e4b9a6615fe8d14e64b5b8bd",
   "style.css": "98c24814d1c5f30df9beb8a3b1bd914ccf44966930500a1a6cc00203e9d2d874",
-  "version.json": "33664a22fceca7d02bc5ddf8b8533bb2db503a124233952c3f4026315795a81e"
+  "version.json": "434ba7a672f97f2e99f44866a83a1fda658721b59bffc8e5aafaf7104bee8bbf"
  }
 }
