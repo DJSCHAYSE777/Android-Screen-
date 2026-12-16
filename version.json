@@ -1,7 +1,7 @@
 {
- "versionCode": 43,
- "versionName": "1.42",
- "ui": "2026-12-14 22:18",
- "apkSha256": "55ad7d1667c858c5ee7d0d9c9bc0660649078f1859b1542cffb270f3a4aa1c54",
- "notes": "Rote Ausschalten-Kachel bei den Apps"
+ "versionCode": 44,
+ "versionName": "1.43",
+ "ui": "2026-12-16 19:17",
+ "apkSha256": "b03dba093c7240a3ac543f5f244c35b0a44613189d91f9cd2aa19295434f1bb0",
+ "notes": "Musik-Freigabe vom USB-Stick mit Link + Passwort"
 }
