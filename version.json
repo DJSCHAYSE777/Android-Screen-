@@ -1,7 +1,7 @@
 {
- "versionCode": 44,
- "versionName": "1.43",
- "ui": "2026-12-16 19:17",
- "apkSha256": "b03dba093c7240a3ac543f5f244c35b0a44613189d91f9cd2aa19295434f1bb0",
- "notes": "Musik-Freigabe vom USB-Stick mit Link + Passwort"
+ "versionCode": 45,
+ "versionName": "1.44",
+ "ui": "2026-12-16 20:13",
+ "apkSha256": "a758112b2c272998657534913f51c563c4dbb69e1de107fd1de3d8b0b2bf0e64",
+ "notes": "Flackernde Beschriftungen behoben"
 }
