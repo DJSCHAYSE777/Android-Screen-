@@ -1,7 +1,7 @@
 {
- "versionCode": 45,
- "versionName": "1.44",
- "ui": "2026-12-16 20:13",
- "apkSha256": "a758112b2c272998657534913f51c563c4dbb69e1de107fd1de3d8b0b2bf0e64",
- "notes": "Flackernde Beschriftungen behoben"
+ "versionCode": 46,
+ "versionName": "1.45",
+ "ui": "2026-12-16 20:30",
+ "apkSha256": "0257b220e64e5123f774a360365aac334f3388ff7547d2ab92eb71603902c858",
+ "notes": "Neue Teilen-Seite: Ordner vom USB-Stick freigeben, Name + Passwort, QR-Code"
 }
