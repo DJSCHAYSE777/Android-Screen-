@@ -1,7 +1,7 @@
 {
- "versionCode": 46,
- "versionName": "1.45",
- "ui": "2026-12-16 20:30",
- "apkSha256": "0257b220e64e5123f774a360365aac334f3388ff7547d2ab92eb71603902c858",
- "notes": "Neue Teilen-Seite: Ordner vom USB-Stick freigeben, Name + Passwort, QR-Code"
+ "versionCode": 47,
+ "versionName": "1.46",
+ "ui": "2026-12-18 21:09",
+ "apkSha256": "3a9351dacbb015ee9577de32854cb6e4553399f93b310b18eee1d9e0fd065261",
+ "notes": "Tapo-Kamera (über go2rtc) als Kachel auf der Startseite"
 }
