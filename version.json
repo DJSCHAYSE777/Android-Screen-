@@ -1,7 +1,7 @@
 {
- "versionCode": 47,
- "versionName": "1.46",
- "ui": "2026-12-18 21:09",
- "apkSha256": "3a9351dacbb015ee9577de32854cb6e4553399f93b310b18eee1d9e0fd065261",
- "notes": "Tapo-Kamera (über go2rtc) als Kachel auf der Startseite"
+ "versionCode": 48,
+ "versionName": "1.47",
+ "ui": "2026-12-18 21:18",
+ "apkSha256": "f15168552f2f21c1802c4dc6c191193aae5bd8fdc4958e1cb8ebf2c4331bcb3a",
+ "notes": "Tapo-Kamera direkt im WLAN mit Kamerakonto"
 }
