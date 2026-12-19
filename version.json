@@ -1,7 +1,7 @@
 {
- "versionCode": 48,
- "versionName": "1.47",
- "ui": "2026-12-18 21:18",
- "apkSha256": "f15168552f2f21c1802c4dc6c191193aae5bd8fdc4958e1cb8ebf2c4331bcb3a",
- "notes": "Tapo-Kamera direkt im WLAN mit Kamerakonto"
+ "versionCode": 49,
+ "versionName": "1.48",
+ "ui": "2026-12-19 10:23",
+ "apkSha256": "4e73a8cdfbff4532ff575fccb3c79c204759bcf063eaf00657475ca36c2eedb9",
+ "notes": "Kamera-Einstellungen: Tapo-Kamerakonto, IP, Name, Qualität"
 }
