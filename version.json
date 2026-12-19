@@ -1,7 +1,7 @@
 {
- "versionCode": 49,
- "versionName": "1.48",
- "ui": "2026-12-19 10:23",
- "apkSha256": "4e73a8cdfbff4532ff575fccb3c79c204759bcf063eaf00657475ca36c2eedb9",
- "notes": "Kamera-Einstellungen: Tapo-Kamerakonto, IP, Name, Qualität"
+ "versionCode": 50,
+ "versionName": "1.49",
+ "ui": "2026-12-19 11:19",
+ "apkSha256": "f20613a15a4523cd970f84547f816ba77988eb2834192d3c8e7a17eeda602dab",
+ "notes": "Kamera: Verbindung testen, sofort neu verbinden, bessere Tapo-Anmeldung"
 }
