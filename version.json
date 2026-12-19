@@ -1,7 +1,7 @@
 {
- "versionCode": 51,
- "versionName": "1.50",
- "ui": "2026-12-19 11:35",
- "apkSha256": "43c20e760fd263c77303236395d3cbc624824982e795ca905c9956bcf1538666",
- "notes": "Kamera: kein Dauer-Neuversuch bei falschem Konto, Test mit mehreren Anmelde-Varianten"
+ "versionCode": 52,
+ "versionName": "1.51",
+ "ui": "2026-12-19 17:03",
+ "apkSha256": "459e15595ae2a0b800726e89c5628b31c8b682aadfde811d66cad5463a369ec0",
+ "notes": "Pinch-Zoom im Kamera-Vollbild, Kamera im Bildschirmschoner, Scharf-Schutz, schnelleres Zeichnen"
 }
