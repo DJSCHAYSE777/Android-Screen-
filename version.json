@@ -1,7 +1,7 @@
 {
- "versionCode": 52,
- "versionName": "1.51",
- "ui": "2026-12-19 17:03",
- "apkSha256": "459e15595ae2a0b800726e89c5628b31c8b682aadfde811d66cad5463a369ec0",
- "notes": "Pinch-Zoom im Kamera-Vollbild, Kamera im Bildschirmschoner, Scharf-Schutz, schnelleres Zeichnen"
+ "versionCode": 54,
+ "versionName": "1.53",
+ "ui": "2026-12-19 20:04",
+ "apkSha256": "f5d278f45dd5850a3b59f4328db11a8745640ab2bb98c221166b294425fd7a8d",
+ "notes": "Neu-starten-Kachel, Kamera-Vollbild scharf + ohne Beschnitt"
 }
