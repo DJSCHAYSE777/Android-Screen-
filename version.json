@@ -1,7 +1,7 @@
 {
- "versionCode": 50,
- "versionName": "1.49",
- "ui": "2026-12-19 11:19",
- "apkSha256": "f20613a15a4523cd970f84547f816ba77988eb2834192d3c8e7a17eeda602dab",
- "notes": "Kamera: Verbindung testen, sofort neu verbinden, bessere Tapo-Anmeldung"
+ "versionCode": 51,
+ "versionName": "1.50",
+ "ui": "2026-12-19 11:35",
+ "apkSha256": "43c20e760fd263c77303236395d3cbc624824982e795ca905c9956bcf1538666",
+ "notes": "Kamera: kein Dauer-Neuversuch bei falschem Konto, Test mit mehreren Anmelde-Varianten"
 }
