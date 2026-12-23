@@ -166,12 +166,31 @@
   // ---------- Crawler: Fahrdaten vom Spiel auf dem PC ----------
   // Der PC liefert die Seite selbst aus (http, Port 8090). Dort gibt es "Zum Hub", das ruft Hub.uiReload auf.
   // Ist der PC nicht erreichbar, lädt die App von selbst wieder den Hub. Dann fragt die Kachel beim nächsten Mal nach der Adresse.
-  var CR = { ip: '', ask: Date.now() - store('crTry', 0) < 4 * 60000 };
+  // Mit Hub.probe (App) merkt der Hub selbst, wann das Spiel startet, und öffnet die Seite. Nur beim Wechsel von aus auf an,
+  // sonst käme man mit "Zum Hub" nicht zurück, solange das Spiel läuft.
+  var CR = { ip: '', ask: Date.now() - store('crTry', 0) < 4 * 60000, on: false };
+  function crawlerAuto() { return !!(window.Hub && H.probe); }
+  function crawlerWatch() {
+    var ip = store('crIp', '');
+    // In einer anderen App oder bei offenem Fenster wird gewartet, der Start zählt dann danach.
+    if (!crawlerAuto() || document.hidden || openId || updPhase || !crawlerValid(ip)) return;
+    call('probe', ip);
+  }
+  window.hubProbed = function (on) {
+    var was = store('crOn', false);
+    CR.on = on === true;
+    if (CR.on && !was && store('crAuto', true)) {
+      if (document.hidden || openId || updPhase) return;
+      call('screen', true); call('poke');
+      return crawlerGo(store('crIp', ''));
+    }
+    if (CR.on !== was) save('crOn', CR.on);
+  };
   function crawlerTile() {
     var b = document.createElement('button'); b.className = 'app';
     b.innerHTML = '<div class="icon cr-ic"><svg viewBox="0 0 24 24"><path d="M3 13.5l2-4h4l2-3.5h5l2.5 4.5 2.5 1v3z"/><circle cx="6.5" cy="16.5" r="3.6"/><circle cx="17.5" cy="16.5" r="3.6"/><circle class="cr-hub" cx="6.5" cy="16.5" r="1.4"/><circle class="cr-hub" cx="17.5" cy="16.5" r="1.4"/></svg></div><div class="label">Crawler</div>';
     b.addEventListener('click', function () {
-      if (crawlerValid(store('crIp', '')) && !CR.ask) return crawlerGo(store('crIp', ''));
+      if (crawlerValid(store('crIp', '')) && (crawlerAuto() ? CR.on : !CR.ask)) return crawlerGo(store('crIp', ''));
       closeSheets(); crawlerOpen();
     });
     return b;
@@ -181,7 +200,7 @@
     return p.length === 4 && p.every(function (n) { return /^\d{1,3}$/.test(n) && +n < 256; });
   }
   function crawlerGo(ip) {
-    save('crIp', ip); save('crTry', Date.now()); CR.ask = true;
+    save('crIp', ip); save('crTry', Date.now()); save('crOn', true); CR.ask = true;
     toast('Verbinde mit dem Spiel …');
     location.href = 'http://' + ip + ':8090/';
   }
@@ -189,10 +208,12 @@
     // Der Anfang der Adresse ist im Heimnetz meist derselbe wie bei Lampe oder Drucker.
     var cfg = json(call('getConfig'), {}) || {}, known = (cfg.lamps || []).concat(cfg.printers || []).filter(function (o) { return crawlerValid(o.ip); })[0];
     CR.ip = store('crIp', '') || (known ? known.ip.replace(/\d+$/, '') : '192.168.');
+    $('crAuto').style.display = crawlerAuto() ? '' : 'none';
     crawlerShow(); openSheet('crawler');
   }
   function crawlerShow() {
     $('crIp').textContent = CR.ip || ' ';
+    $('crAutoSw').className = 'switch' + (store('crAuto', true) ? ' on' : '');
     $('crGo').className = 'close cr-go' + (crawlerValid(CR.ip) ? '' : ' off');
   }
   function crawlerInit() {
@@ -204,6 +225,8 @@
       pad.appendChild(b);
     });
     $('crGo').addEventListener('click', function () { if (crawlerValid(CR.ip)) crawlerGo(CR.ip); });
+    $('crAuto').addEventListener('click', function () { save('crAuto', !store('crAuto', true)); crawlerShow(); });
+    setTimeout(crawlerWatch, 1500); setInterval(crawlerWatch, 5000);
   }
 
   // ---------- Uhr ----------

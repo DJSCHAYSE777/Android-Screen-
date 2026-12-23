@@ -1602,3 +1602,4 @@ html.natcover #home, html.natcover #pages, html.natcover .gbar, html.natcover .d
 .cr-pad { width: 66vh; display: flex; flex-wrap: wrap; }
 .cr-pad button { width: 20vh; height: 15vh; margin: 1vh; border-radius: 3vh; background: rgba(128,128,128,.22); font-size: 5vh; font-weight: 600; }
 .cr-pad button:active { transform: scale(.94); }
+.cr-auto { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 4vh; font-size: 2.8vh; text-align: left; }
