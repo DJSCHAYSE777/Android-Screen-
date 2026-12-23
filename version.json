@@ -1,7 +1,7 @@
 {
- "versionCode": 54,
- "versionName": "1.53",
- "ui": "2026-12-23 20:42",
- "apkSha256": "f5d278f45dd5850a3b59f4328db11a8745640ab2bb98c221166b294425fd7a8d",
- "notes": "Neue Kachel „Crawler“ unter Alle Apps (Fahrdaten vom Spiel am PC)"
+ "versionCode": 55,
+ "versionName": "1.54",
+ "ui": "2026-12-23 20:52",
+ "apkSha256": "cb62b93b84385a03135c24b986c25aa953226b98bcbeef2d961bfbd9088862a8",
+ "notes": "Crawler öffnet sich von selbst, wenn das Spiel am PC startet"
 }
