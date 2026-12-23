@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-19 20:04';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-23 20:42';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -150,6 +150,7 @@
     appsLoaded = true;
     var list = json(call('apps'), []), g = $('grid'), frag = document.createDocumentFragment();
     g.innerHTML = '';
+    frag.appendChild(crawlerTile());
     list.forEach(function (a) {
       if (a.pkg === 'de.maxmakes.hub') return;
       var b = document.createElement('button'); b.className = 'app';
@@ -160,6 +161,49 @@
       frag.appendChild(b);
     });
     g.appendChild(frag);
+  }
+
+  // ---------- Crawler: Fahrdaten vom Spiel auf dem PC ----------
+  // Der PC liefert die Seite selbst aus (http, Port 8090). Dort gibt es "Zum Hub", das ruft Hub.uiReload auf.
+  // Ist der PC nicht erreichbar, lädt die App von selbst wieder den Hub. Dann fragt die Kachel beim nächsten Mal nach der Adresse.
+  var CR = { ip: '', ask: Date.now() - store('crTry', 0) < 4 * 60000 };
+  function crawlerTile() {
+    var b = document.createElement('button'); b.className = 'app';
+    b.innerHTML = '<div class="icon cr-ic"><svg viewBox="0 0 24 24"><path d="M3 13.5l2-4h4l2-3.5h5l2.5 4.5 2.5 1v3z"/><circle cx="6.5" cy="16.5" r="3.6"/><circle cx="17.5" cy="16.5" r="3.6"/><circle class="cr-hub" cx="6.5" cy="16.5" r="1.4"/><circle class="cr-hub" cx="17.5" cy="16.5" r="1.4"/></svg></div><div class="label">Crawler</div>';
+    b.addEventListener('click', function () {
+      if (crawlerValid(store('crIp', '')) && !CR.ask) return crawlerGo(store('crIp', ''));
+      closeSheets(); crawlerOpen();
+    });
+    return b;
+  }
+  function crawlerValid(ip) {
+    var p = String(ip).split('.');
+    return p.length === 4 && p.every(function (n) { return /^\d{1,3}$/.test(n) && +n < 256; });
+  }
+  function crawlerGo(ip) {
+    save('crIp', ip); save('crTry', Date.now()); CR.ask = true;
+    toast('Verbinde mit dem Spiel …');
+    location.href = 'http://' + ip + ':8090/';
+  }
+  function crawlerOpen() {
+    // Der Anfang der Adresse ist im Heimnetz meist derselbe wie bei Lampe oder Drucker.
+    var cfg = json(call('getConfig'), {}) || {}, known = (cfg.lamps || []).concat(cfg.printers || []).filter(function (o) { return crawlerValid(o.ip); })[0];
+    CR.ip = store('crIp', '') || (known ? known.ip.replace(/\d+$/, '') : '192.168.');
+    crawlerShow(); openSheet('crawler');
+  }
+  function crawlerShow() {
+    $('crIp').textContent = CR.ip || ' ';
+    $('crGo').className = 'close cr-go' + (crawlerValid(CR.ip) ? '' : ' off');
+  }
+  function crawlerInit() {
+    var pad = $('crPad');
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].forEach(function (k) {
+      var b = document.createElement('button'); b.textContent = k;
+      if (k === '⌫') b.setAttribute('aria-label', 'Löschen');
+      b.addEventListener('click', function () { CR.ip = k === '⌫' ? CR.ip.slice(0, -1) : (CR.ip + k).slice(0, 15); crawlerShow(); });
+      pad.appendChild(b);
+    });
+    $('crGo').addEventListener('click', function () { if (crawlerValid(CR.ip)) crawlerGo(CR.ip); });
   }
 
   // ---------- Uhr ----------
@@ -449,7 +493,7 @@
     if (openId === 'tm') clearInterval(TM.ui);
     fxPause(false);
     openId = null;
-    ['drawer', 'cc', 'set', 'tm'].forEach(function (id) { $(id).className = 'sheet'; });
+    ['drawer', 'cc', 'set', 'tm', 'crawler'].forEach(function (id) { $(id).className = 'sheet'; });
     $('wx').className = 'sheet wx';
   }
   window.hubBack = function () { closeSheets(); wake(); };
@@ -2576,6 +2620,7 @@
     safe('Werkstatt', initWerkstatt);
     safe('Startseite', initHome);
     safe('Apps', buildApps);
+    safe('Crawler', crawlerInit);
     $('testPic').addEventListener('click', testPicShow);
     $('perfTest').addEventListener('click', perfTest);
     $('pbOk').addEventListener('click', function () { $('perfBox').className = 'perfbox'; });

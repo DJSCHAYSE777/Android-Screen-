@@ -1588,3 +1588,17 @@ html.nofx .on .la-fil { -webkit-animation: none !important; animation: none !imp
 .perfbox .btn { border-radius: 99px; background: #eef0f2; color: #111214; border: 0; }
 /* Native Oberfläche liegt drüber: Web-Seiten nicht zeichnen (spart Rechenzeit), Herzschlag läuft weiter */
 html.natcover #home, html.natcover #pages, html.natcover .gbar, html.natcover .dots, html.natcover #side { display: none !important; }
+
+/* ---------- Crawler ---------- */
+.grid .cr-ic { background: #28a0ff; }
+.grid .cr-ic svg { width: 62%; height: 62%; fill: #f5f2ec; stroke: none; }
+.cr-ic .cr-hub { fill: #28a0ff; }
+.cr-body { flex: 1; display: flex; align-items: center; margin-top: 2vh; }
+.cr-left { flex: 1; min-width: 0; padding-right: 6vw; }
+.cr-left p { font-size: 3vh; line-height: 1.45; }
+.cr-ip { margin: 4vh 0; font-size: 7.4vh; font-weight: 600; white-space: pre; font-variant-numeric: tabular-nums; border-bottom: 2px solid currentColor; }
+.sheet .cr-go { font-size: 3.2vh; padding: 2vh 5vh; }
+.cr-go.off { opacity: .35; }
+.cr-pad { width: 66vh; display: flex; flex-wrap: wrap; }
+.cr-pad button { width: 20vh; height: 15vh; margin: 1vh; border-radius: 3vh; background: rgba(128,128,128,.22); font-size: 5vh; font-weight: 600; }
+.cr-pad button:active { transform: scale(.94); }
