@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-23 20:52';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-27 14:32';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -555,15 +555,17 @@
   function sleep() {
     if (screenState !== 'on') return;
     screenState = 'goingOff';
-    document.body.className = 'anim going-off';
     clearTimeout(screenTimer);
+    var nat = NATIVE && NAT_COVER;                 // native Oberfläche liegt darüber: keine unsichtbare Röhren-Animation, sofort sperren
+    if (!nat) document.body.className = 'anim going-off';
+    else nativeSync();
     screenTimer = setTimeout(function () {
       screenState = 'off';
       stopLoops();
       if (SAVER.mode === 'clock' && NATIVE) { document.body.className = 'off'; nativeSync(); }   // Schoner zeichnet die native Oberfläche
       else if (SAVER.mode === 'clock') { document.body.className = 'off saver'; saverStart(); }
       else { document.body.className = 'off'; call('screen', false); }
-    }, OFF_MS);
+    }, nat && SAVER.mode === 'clock' ? 0 : OFF_MS);
   }
 
   function wake() {
@@ -573,12 +575,14 @@
     saverStop();
     call('screen', true);
     screenState = 'waking';
-    document.body.className = 'anim waking';
+    var nat = NATIVE && NAT_COVER;
+    document.body.className = nat ? '' : 'anim waking';
+    if (nat) nativeSync();                         // sofort entsperren statt auf den nächsten Takt zu warten
     startLoops(); tick(); media();
     screenTimer = setTimeout(function () {
       screenState = 'on';
       document.body.className = '';
-    }, ON_MS);
+    }, nat ? 0 : ON_MS);
   }
 
   // ================= Uhren für den Bildschirmschoner =================
@@ -835,7 +839,8 @@
   function startLoops() {
     if (loops.length) return;
     loops.push(setInterval(tick, 5000));
-    loops.push(setInterval(media, 1000));
+    var mn = 0;
+    loops.push(setInterval(function () { if (!NAT_COVER || (++mn % 4) === 0) media(); }, 1000));   // unter der nativen Oberfläche reicht alle 4 s
   }
   function stopLoops() { loops.forEach(clearInterval); loops = []; }
 
@@ -1923,7 +1928,7 @@
     var cover = !openId && !pevOn && !perfOn && !tp && !CAM.full;   // Schoner, Wetter, Druck-Meldung zeichnet die native Oberfläche selbst
     if (cover !== NAT_COVER) { NAT_COVER = cover; document.documentElement.classList.toggle('natcover', cover); call('nativeState', cover, -1); }
     var sv = screenState === 'off' || screenState === 'goingOff' ? (SAVER.mode === 'clock' ? 'clock' : 'black') : '';
-    var cfg = JSON.stringify({ tw: store('tw', 2), fx: store('fxOn', true), fastPg: store('fastPg', false), cam: store('cam', true), autoOff: !!FEAT.autoOff, saverSec: SAVER.sec, playing: !!playing, saver: sv });
+    var cfg = JSON.stringify({ tw: store('tw', 2), fx: store('fxOn', true), fastPg: store('fastPg', false), cam: store('cam', true), autoOff: !!FEAT.autoOff, saverSec: SAVER.sec, playing: !!playing, saver: sv, sm: SAVER.mode });
     if (cfg !== NAT_CFG) { NAT_CFG = cfg; call('nativeConfig', cfg); }
   }
   window.hubNative = {

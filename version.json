@@ -1,7 +1,7 @@
 {
- "versionCode": 55,
- "versionName": "1.54",
- "ui": "2026-12-23 20:52",
- "apkSha256": "cb62b93b84385a03135c24b986c25aa953226b98bcbeef2d961bfbd9088862a8",
- "notes": "Crawler öffnet sich von selbst, wenn das Spiel am PC startet"
+ "versionCode": 56,
+ "versionName": "1.55",
+ "ui": "2026-12-27 14:32",
+ "apkSha256": "8e8100752d0e7293299762fb334327265be25c5205bca1cd46dffd4298be5d3c",
+ "notes": "Neuer Sperrbildschirm (3 Stile, eigener Menüpunkt), Kamera gleitet ohne Neuverbinden, Bewegung im Bild, mehr Tempo"
 }
