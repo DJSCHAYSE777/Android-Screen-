@@ -1,7 +1,7 @@
 {
- "versionCode": 57,
- "versionName": "1.56",
- "ui": "2026-12-27 21:05",
- "apkSha256": "551053773145f780100ca8ea0f664843ab39f8dbedc149bb5a5129b805b7d107",
- "notes": "Druckerkamera repariert, zweiter Drucker (A1) mit Umschalter, neuer Menüpunkt Drucker mit Suche, klare Meldung statt Schwarz"
+ "versionCode": 58,
+ "versionName": "1.57",
+ "ui": "2026-12-27 21:23",
+ "apkSha256": "9cefc1c71a73d8f28ede2010d61bf3c6f00e4581f684d5ea0c27d512574c1638",
+ "notes": "P2S-Kamera: Anmeldung mit allen Verfahren, sauberes Abmelden, ehrliche Meldung wenn der Drucker ablehnt"
 }
