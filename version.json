@@ -1,7 +1,7 @@
 {
- "versionCode": 56,
- "versionName": "1.55",
- "ui": "2026-12-27 14:32",
- "apkSha256": "8e8100752d0e7293299762fb334327265be25c5205bca1cd46dffd4298be5d3c",
- "notes": "Neuer Sperrbildschirm (3 Stile, eigener Menüpunkt), Kamera gleitet ohne Neuverbinden, Bewegung im Bild, mehr Tempo"
+ "versionCode": 57,
+ "versionName": "1.56",
+ "ui": "2026-12-27 21:05",
+ "apkSha256": "551053773145f780100ca8ea0f664843ab39f8dbedc149bb5a5129b805b7d107",
+ "notes": "Druckerkamera repariert, zweiter Drucker (A1) mit Umschalter, neuer Menüpunkt Drucker mit Suche, klare Meldung statt Schwarz"
 }

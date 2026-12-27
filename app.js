@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-27 14:32';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-27 21:05';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -2556,7 +2556,8 @@
       if (o.ip || o.id) lamps.push(o);
     }
     var p = {}; PR_F.forEach(function (f) { p[f[0]] = $('dp0_' + f[0]).value.trim(); });
-    var cfg = { lamps: lamps, printers: p.ip ? [p] : [] };
+    var old = (json(call('getConfig'), {}) || {}).printers || [];        // weitere Drucker (am Hub eingerichtet) bleiben erhalten
+    var cfg = { lamps: lamps, printers: (p.ip ? [p] : []).concat(old.slice(1)) };
     toast(call('setConfig', JSON.stringify(cfg)) ? 'Gespeichert – Geräte verbinden sich neu' : 'Speichern fehlgeschlagen');
   }
 
