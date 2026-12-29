@@ -1,0 +1,109 @@
+# Hub-Server auf Windows einrichten. Aufruf in PowerShell:
+#   $env:HUB='192.168.0.204';irm https://djschayse777.github.io/Android-Screen-/server-win.txt|iex
+# Legt den Ordner "Hub-Server" im Benutzerordner an und gleicht ihn im Heimnetz mit dem Hub ab.
+# Programm: Syncthing (offiziell, mit Pruefsumme). Deine Dateien gehen nie ins Internet. Nochmal ausfuehren schadet nicht.
+& {
+$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
+$ue = [string][char]252
+$V = '2.2.0'
+$SUM = 'b1d231de3656f3f0160f0cac88c6652da8e568827971a7b418b2c07de3184315'
+function Pick($a, $b) { if ($a) { $a } else { $b } }
+function X($s) { [System.Security.SecurityElement]::Escape($s) }
+$HubIp = $env:HUB
+$Name = Pick $env:HS_NAME $env:COMPUTERNAME
+$Dir = Pick $env:HS_DIR (Join-Path $HOME 'Hub-Server')
+$H = Pick $env:HS_HOME (Join-Path "$env:LOCALAPPDATA" 'Hub-Server')
+$Bin = Pick $env:HS_BIN (Join-Path $H 'hub-server.exe')
+$Gui = Pick $env:HS_GUI '8396'; $Lis = Pick $env:HS_LISTEN '22012'; $PP = Pick $env:HS_PAIR '8096'
+try {
+  Write-Host ''; Write-Host 'Hub-Server einrichten'; Write-Host ''
+  if ("$HubIp" -notmatch '^(10|127|192\.168|172\.(1[6-9]|2[0-9]|3[01]))\.[0-9.]+$') { throw 'Adresse des Hubs fehlt oder liegt nicht im Heimnetz.' }
+  $base = "http://${HubIp}:$PP"
+  try { $info = Invoke-RestMethod "$base/info" -TimeoutSec 8 } catch { throw ('Der Hub antwortet nicht. Ist dort "Rechner hinzuf' + $ue + 'gen" offen?') }
+  $hid = "$($info.id)"; $hp = "$($info.port)"
+  if ($hid -cnotmatch '^[A-Z2-7]{7}(-[A-Z2-7]{7}){7}$' -or $hp -notmatch '^[0-9]+$') { throw 'Der Hub ist noch nicht bereit.' }
+
+  $conf = Join-Path $H 'conf'; $data = Join-Path $H 'data'
+  New-Item -ItemType Directory -Force -Path $conf, $data, $Dir | Out-Null
+
+  if (-not $env:HS_NOAUTO) {
+    Get-Process 'hub-server' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Bin } | Stop-Process -Force
+    Start-Sleep 1
+  }
+  if (-not (Test-Path $Bin)) {
+    Write-Host 'Programm laden (15 MB) ...'
+    $t = Join-Path ([IO.Path]::GetTempPath()) ('hub-' + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory $t | Out-Null
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    Invoke-WebRequest "https://github.com/syncthing/syncthing/releases/download/v$V/syncthing-windows-amd64-v$V.zip" -OutFile "$t\s.zip" -UseBasicParsing
+    if ((Get-FileHash "$t\s.zip" -Algorithm SHA256).Hash -ne $SUM) { throw ('Die Pr' + $ue + 'fsumme stimmt nicht.') }
+    Expand-Archive "$t\s.zip" $t -Force
+    Copy-Item "$t\syncthing-windows-amd64-v$V\syncthing.exe" $Bin -Force
+    Remove-Item $t -Recurse -Force -ErrorAction SilentlyContinue
+  }
+
+  $ErrorActionPreference = 'Continue'
+  if (-not (Test-Path (Join-Path $conf 'cert.pem'))) { & $Bin generate "--config=$conf" "--data=$data" 2>&1 | Out-Null }
+  $out = (& $Bin device-id "--config=$conf" "--data=$data" 2>&1 | Out-String)
+  $ErrorActionPreference = 'Stop'
+  $m = [regex]::Matches($out, '[A-Z2-7]{7}(-[A-Z2-7]{7}){7}')
+  if ($m.Count -eq 0) { throw 'Die Kennung fehlt. Hat der Virenschutz das Programm blockiert?' }
+  $id = $m[$m.Count - 1].Value
+  $kf = Join-Path $H 'key'
+  if (-not (Test-Path $kf)) { [IO.File]::WriteAllText($kf, ([guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')).Substring(0, 40)) }
+  $key = [IO.File]::ReadAllText($kf).Trim()
+  $utf = New-Object System.Text.UTF8Encoding($false)
+
+  $ign = @('// Diese Dinge gleicht der Hub-Server nicht ab: Sie entstehen auf jedem Rechner neu.',
+    '(?d).DS_Store', '(?d)._*', '(?d)Thumbs.db', '(?d)desktop.ini', '(?d)~$*', '(?d)node_modules', '(?d)__pycache__', '(?d).venv', '(?d).gradle',
+    '(?d)DerivedDataCache', '(?d)Intermediate', '(?d)Saved/Cooked', '(?d)Saved/StagedBuilds', '(?d)Saved/Logs', '(?d)Saved/Crashes', '(?d)DerivedData')
+  [IO.File]::WriteAllText((Join-Path $Dir '.stignore'), ($ign -join "`n") + "`n", $utf)
+
+  $cfg = @"
+<configuration version="37">
+  <folder id="hub-server" label="Hub-Server" path="$(X $Dir)" type="sendreceive" rescanIntervalS="3600" fsWatcherEnabled="true" fsWatcherDelayS="5" ignorePerms="false" autoNormalize="true">
+    <device id="$id"></device>
+    <device id="$hid"></device>
+    <maxConflicts>10</maxConflicts>
+  </folder>
+  <device id="$id" name="$(X $Name)"><address>dynamic</address></device>
+  <device id="$hid" name="Hub"><address>tcp://${HubIp}:$hp</address></device>
+  <gui enabled="true" tls="false"><address>127.0.0.1:$Gui</address><apikey>$key</apikey></gui>
+  <options>
+    <listenAddress>tcp://127.0.0.1:$Lis</listenAddress>
+    <globalAnnounceEnabled>false</globalAnnounceEnabled>
+    <localAnnounceEnabled>false</localAnnounceEnabled>
+    <relaysEnabled>false</relaysEnabled>
+    <natEnabled>false</natEnabled>
+    <reconnectionIntervalS>20</reconnectionIntervalS>
+    <urAccepted>-1</urAccepted>
+    <crashReportingEnabled>false</crashReportingEnabled>
+    <startBrowser>false</startBrowser>
+    <autoUpgradeIntervalH>24</autoUpgradeIntervalH>
+  </options>
+</configuration>
+"@
+  [IO.File]::WriteAllText((Join-Path $conf 'config.xml'), $cfg, $utf)
+
+  $body = $utf.GetBytes((@{ id = $id; name = $Name } | ConvertTo-Json -Compress))
+  try { $r = Invoke-RestMethod "$base/pair" -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 8 } catch { throw 'Am Hub wartet gerade ein anderer Rechner, oder das Fenster dort ist zu.' }
+  Write-Host ''; Write-Host 'Jetzt am Hub auf "Erlauben" tippen.' -ForegroundColor Yellow
+  Write-Host "Dort muss dieselbe Zahl stehen:  $($r.code)"; Write-Host ''
+  $s = 'frage'
+  for ($i = 0; $i -lt 300 -and $s -eq 'frage'; $i++) { Start-Sleep 1; try { $s = "$((Invoke-RestMethod "$base/wait?id=$id" -TimeoutSec 5).state)" } catch { } }
+  if ($s -ne 'ja') { throw 'Am Hub wurde nicht erlaubt.' }
+  if ($env:HS_NOAUTO) { Write-Host "FERTIG $id"; return }
+
+  $arg = "serve --no-console --no-browser --no-restart `"--config=$conf`" `"--data=$data`""
+  Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' 'Hub-Server' "`"$Bin`" $arg"
+  Start-Process $Bin $arg -WindowStyle Hidden
+  $on = $false
+  for ($i = 0; $i -lt 40 -and -not $on; $i++) { Start-Sleep 1; try { $c = Invoke-RestMethod "http://127.0.0.1:$Gui/rest/system/connections" -Headers @{ 'X-API-Key' = $key } -TimeoutSec 3; $on = [bool]$c.connections.$hid.connected } catch { } }
+  try {
+    $w = New-Object -ComObject WScript.Shell; $l = $w.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Hub-Server.lnk')); $l.TargetPath = $Dir; $l.Save()
+    (New-Object -ComObject Shell.Application).Namespace($Dir).Self.InvokeVerb('pintohome')
+  } catch { }
+  Invoke-Item $Dir
+  if ($on) { Write-Host 'Fertig. Alles im Ordner "Hub-Server" landet ab jetzt auch auf dem anderen Rechner.' -ForegroundColor Green }
+  else { Write-Host 'Eingerichtet, aber noch nicht verbunden. Schau am Hub im Reiter "Server" nach.' -ForegroundColor Yellow }
+} catch { Write-Host ''; Write-Host "Hat nicht geklappt: $($_.Exception.Message)" -ForegroundColor Red }
+}

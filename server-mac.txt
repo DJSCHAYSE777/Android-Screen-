@@ -1,0 +1,117 @@
+#!/bin/sh
+# Hub-Server auf dem Mac einrichten. Aufruf:  HUB=192.168.0.204 sh server-mac.txt
+# Legt den Ordner "Hub-Server" im Benutzerordner an und gleicht ihn im Heimnetz mit dem Hub ab.
+# Programm: Syncthing (offiziell, mit Prüfsumme). Deine Dateien gehen nie ins Internet. Nochmal ausführen schadet nicht.
+set -u
+main() {     # erst ausführen, wenn alles geladen ist
+V=2.2.0
+SUM=1bba6d628e0a5598aa24422ab9ccd0045f2bbfdd136468995991848085e3ea08
+HUB="${HUB:-}"; NAME="${HS_NAME:-$(scutil --get ComputerName 2>/dev/null || hostname)}"
+DIR="${HS_DIR:-$HOME/Hub-Server}"; H="${HS_HOME:-$HOME/Library/Application Support/Hub-Server}"
+BIN="${HS_BIN:-$H/syncthing}"; GUI="${HS_GUI:-8396}"; LIS="${HS_LISTEN:-22012}"; PP="${HS_PAIR:-8096}"
+AG="$HOME/Library/LaunchAgents/de.maxmakes.hubserver.plist"
+say() { printf '%s\n' "$*"; }
+die() { say ""; say "Hat nicht geklappt: $*"; exit 1; }
+json() { sed -n 's/.*"'"$1"'":"\{0,1\}\([^",}]*\).*/\1/p'; }
+xml() { printf '%s' "$1" | sed 's/&/\&amp;/g;s/</\&lt;/g;s/>/\&gt;/g;s/"/\&quot;/g'; }
+
+say ""; say "Hub-Server einrichten"; say ""
+printf '%s' "$HUB" | grep -Eq '^(10|127|192\.168|172\.(1[6-9]|2[0-9]|3[01]))\.[0-9.]+$' || die "Adresse des Hubs fehlt oder liegt nicht im Heimnetz."
+INFO=$(curl -s -m 8 "http://$HUB:$PP/info") || die "Der Hub antwortet nicht. Ist dort \"Rechner hinzufügen\" offen? Falls macOS nach dem lokalen Netzwerk fragt: Erlauben und nochmal starten."
+HID=$(printf '%s' "$INFO" | json id); HP=$(printf '%s' "$INFO" | json port)
+printf '%s' "$HID" | grep -Eq '^[A-Z2-7]{7}(-[A-Z2-7]{7}){7}$' || die "Der Hub ist noch nicht bereit."
+printf '%s' "$HP" | grep -Eq '^[0-9]+$' || die "Der Hub ist noch nicht bereit."
+
+mkdir -p "$H/conf" "$H/data" "$DIR" || die "Ordner lässt sich nicht anlegen."
+if [ -z "${HS_BIN:-}" ] && ! "$BIN" --version 2>/dev/null | grep -q '^syncthing v2'; then
+  say "Programm laden (28 MB) ..."
+  T=$(mktemp -d) || die "Kein Platz."
+  curl -fL -# -m 600 -o "$T/s.zip" "https://github.com/syncthing/syncthing/releases/download/v$V/syncthing-macos-universal-v$V.zip" || die "Laden abgebrochen."
+  [ "$(shasum -a 256 "$T/s.zip" | cut -d' ' -f1)" = "$SUM" ] || die "Die Prüfsumme stimmt nicht."
+  unzip -q -o "$T/s.zip" -d "$T" || die "Auspacken ging nicht."
+  mv -f "$T/syncthing-macos-universal-v$V/syncthing" "$BIN" && chmod 755 "$BIN" || die "Programm lässt sich nicht ablegen."
+  rm -rf "$T"
+fi
+
+[ -z "${HS_NOAUTO:-}" ] && launchctl bootout "gui/$(id -u)/de.maxmakes.hubserver" 2>/dev/null && sleep 2
+[ -f "$H/conf/cert.pem" ] || "$BIN" generate --config="$H/conf" --data="$H/data" >/dev/null 2>&1 || die "Kennung lässt sich nicht erzeugen."
+ID=$("$BIN" device-id --config="$H/conf" --data="$H/data" 2>/dev/null | grep -Eo '[A-Z2-7]{7}(-[A-Z2-7]{7}){7}' | tail -1)
+[ -n "$ID" ] || die "Kennung fehlt."
+[ -f "$H/key" ] || (umask 077; LC_ALL=C tr -dc 'a-zA-Z0-9' </dev/urandom | head -c 32 >"$H/key")
+KEY=$(cat "$H/key")
+
+cat >"$DIR/.stignore" <<'I'
+// Diese Dinge gleicht der Hub-Server nicht ab: Sie entstehen auf jedem Rechner neu.
+(?d).DS_Store
+(?d)._*
+(?d)Thumbs.db
+(?d)desktop.ini
+(?d)~$*
+(?d)node_modules
+(?d)__pycache__
+(?d).venv
+(?d).gradle
+(?d)DerivedDataCache
+(?d)Intermediate
+(?d)Saved/Cooked
+(?d)Saved/StagedBuilds
+(?d)Saved/Logs
+(?d)Saved/Crashes
+(?d)DerivedData
+I
+(umask 077; cat >"$H/conf/config.xml" <<C
+<configuration version="37">
+  <folder id="hub-server" label="Hub-Server" path="$(xml "$DIR")" type="sendreceive" rescanIntervalS="3600" fsWatcherEnabled="true" fsWatcherDelayS="5" ignorePerms="false" autoNormalize="true">
+    <device id="$ID"></device>
+    <device id="$HID"></device>
+    <maxConflicts>10</maxConflicts>
+  </folder>
+  <device id="$ID" name="$(xml "$NAME")"><address>dynamic</address></device>
+  <device id="$HID" name="Hub"><address>tcp://$HUB:$HP</address><address>dynamic</address></device>
+  <gui enabled="true" tls="false"><address>127.0.0.1:$GUI</address><apikey>$KEY</apikey></gui>
+  <options>
+    <listenAddress>tcp://127.0.0.1:$LIS</listenAddress>
+    <globalAnnounceEnabled>false</globalAnnounceEnabled>
+    <localAnnounceEnabled>true</localAnnounceEnabled>
+    <relaysEnabled>false</relaysEnabled>
+    <natEnabled>false</natEnabled>
+    <reconnectionIntervalS>20</reconnectionIntervalS>
+    <urAccepted>-1</urAccepted>
+    <crashReportingEnabled>false</crashReportingEnabled>
+    <startBrowser>false</startBrowser>
+    <autoUpgradeIntervalH>24</autoUpgradeIntervalH>
+  </options>
+</configuration>
+C
+)
+
+R=$(curl -s -m 8 -H 'Content-Type: application/json' -d "{\"id\":\"$ID\",\"name\":\"$(printf '%s' "$NAME" | tr -d '"\\')\"}" "http://$HUB:$PP/pair") || die "Der Hub antwortet nicht mehr."
+[ "$(printf '%s' "$R" | json state)" = belegt ] && die "Am Hub wartet gerade ein anderer Rechner."
+CODE=$(printf '%s' "$R" | json code); [ -n "$CODE" ] || die "Der Hub hat abgelehnt."
+say ""; say "Jetzt am Hub auf \"Erlauben\" tippen."; say "Dort muss dieselbe Zahl stehen:  $CODE"; say ""
+S=frage; i=0
+while [ "$S" = frage ] && [ $i -lt 300 ]; do sleep 1; i=$((i+1)); S=$(curl -s -m 5 "http://$HUB:$PP/wait?id=$ID" | json state); [ -n "$S" ] || S=frage; done
+[ "$S" = ja ] || die "Am Hub wurde nicht erlaubt."
+
+[ -n "${HS_NOAUTO:-}" ] && { say "FERTIG $ID"; exit 0; }
+mkdir -p "$HOME/Library/LaunchAgents"
+cat >"$AG" <<P
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>de.maxmakes.hubserver</string>
+<key>ProgramArguments</key><array><string>$(xml "$BIN")</string><string>serve</string><string>--no-browser</string><string>--no-restart</string><string>--config=$(xml "$H")/conf</string><string>--data=$(xml "$H")/data</string></array>
+<key>RunAtLoad</key><true/><key>KeepAlive</key><true/><key>LowPriorityIO</key><true/>
+<key>StandardOutPath</key><string>$(xml "$H")/log.txt</string><key>StandardErrorPath</key><string>$(xml "$H")/log.txt</string>
+</dict></plist>
+P
+: >"$H/log.txt"
+launchctl bootstrap "gui/$(id -u)" "$AG" || die "Autostart lässt sich nicht einschalten."
+i=0; ON=""
+while [ $i -lt 40 ]; do sleep 1; i=$((i+1)); ON=$(curl -s -m 3 -H "X-API-Key: $KEY" "http://127.0.0.1:$GUI/rest/system/connections" | tr -d ' \n' | grep -o '"connected":true' | head -1); [ -n "$ON" ] && break; done
+[ -e "$HOME/Desktop/Hub-Server" ] || ln -s "$DIR" "$HOME/Desktop/Hub-Server" 2>/dev/null
+open "$DIR"
+if [ -n "$ON" ]; then say "Fertig. Alles im Ordner \"Hub-Server\" landet ab jetzt auch auf dem anderen Rechner."
+else say "Eingerichtet, aber noch nicht verbunden. Fragt macOS nach dem lokalen Netzwerk: Erlauben."; fi
+}
+main
