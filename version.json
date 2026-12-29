@@ -1,7 +1,7 @@
 {
- "versionCode": 64,
- "versionName": "1.63",
- "ui": "2026-12-29 17:52",
- "apkSha256": "b33d16d89947a3f0ac941d10dbe7c244a04e19eca14777ac7ac26ae0c94aa8aa",
- "notes": "Direktleitung: große Dateien gehen direkt zwischen Mac und Windows"
+ "versionCode": 65,
+ "versionName": "1.64",
+ "ui": "2026-12-29 18:25",
+ "apkSha256": "5518935f3645217cd5c5c4c1b182cd29de9d00e255309064a008638697374d5c",
+ "notes": "USB-Stick oder SSD am Hub als gemeinsames Laufwerk für Mac und Windows"
 }

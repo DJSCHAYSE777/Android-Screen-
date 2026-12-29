@@ -1,0 +1,71 @@
+# Laufwerk "Hub" auf Windows einrichten. Aufruf in PowerShell:
+#   $env:HUB='192.168.0.204';irm https://djschayse777.github.io/Android-Screen-/laufwerk-win.txt|iex
+# Bindet den Speicher am Hub im Heimnetz als Laufwerk ein (nur Windows-Bordmittel). Nochmal ausfuehren schadet nicht.
+& {
+$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
+$ue = [string][char]252; $ae = [string][char]228
+$HubIp = $env:HUB; $PP = '8096'
+$H = Join-Path "$env:LOCALAPPDATA" 'Hub-Laufwerk'
+try {
+  Write-Host ''; Write-Host 'Laufwerk "Hub" einrichten'; Write-Host ''
+  if ("$HubIp" -notmatch '^(10|127|192\.168|172\.(1[6-9]|2[0-9]|3[01]))\.[0-9.]+$') { throw 'Adresse des Hubs fehlt oder liegt nicht im Heimnetz.' }
+  $wc = Get-Service WebClient -ErrorAction SilentlyContinue
+  if (-not $wc) { throw 'Diesem Windows fehlt der Dienst "WebClient". Schick Claude ein Foto davon.' }
+
+  # Einmalig als Administrator: grosse Dateien (bis 4 GB) erlauben und den Dienst mit Windows starten
+  $k = 'HKLM:\SYSTEM\CurrentControlSet\Services\WebClient\Parameters'
+  $gr = (Get-ItemProperty $k -ErrorAction SilentlyContinue).FileSizeLimitInBytes
+  if ([uint32]::MaxValue -ne [uint32]([int64]$gr -band 0xFFFFFFFFL) -or $wc.StartType -ne 'Automatic' -or $wc.Status -ne 'Running') {
+    Write-Host ('Windows fragt gleich, ob ' + [char]0xC4 + 'nderungen erlaubt sind: Ja.')
+    $adm = @'
+$p = 'HKLM\SYSTEM\CurrentControlSet\Services\WebClient\Parameters'
+reg add $p /v FileSizeLimitInBytes /t REG_DWORD /d 4294967295 /f
+reg add $p /v FileAttributesLimitInBytes /t REG_DWORD /d 100000000 /f
+reg add $p /v SendReceiveTimeoutInSec /t REG_DWORD /d 300 /f
+Set-Service WebClient -StartupType Automatic
+Restart-Service WebClient -Force
+'@
+    $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($adm))
+    try { Start-Process powershell -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList '-NoProfile', '-EncodedCommand', $enc } catch { throw 'Ohne "Ja" bei der Windows-Frage geht es nicht.' }
+    if ((Get-Service WebClient).Status -ne 'Running') { throw 'Der Windows-Dienst "WebClient" startet nicht.' }
+  }
+
+  New-Item -ItemType Directory -Force $H | Out-Null
+  $kf = Join-Path $H 'id.txt'
+  if (-not (Test-Path $kf)) { [IO.File]::WriteAllText($kf, [guid]::NewGuid().ToString('N')) }
+  $id = [IO.File]::ReadAllText($kf).Trim()
+  $base = "http://${HubIp}:$PP"
+  $body = (New-Object System.Text.UTF8Encoding($false)).GetBytes((@{ drive = 1; id = $id; name = $env:COMPUTERNAME; os = 'win' } | ConvertTo-Json -Compress))
+  try { $r = Invoke-RestMethod "$base/pair" -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 8 } catch { throw ('Der Hub antwortet nicht. Ist dort "Rechner hinzuf' + $ue + 'gen" offen?') }
+  $s = "$($r.state)"
+  if ($s -eq 'zu') { throw ('Am Hub zuerst auf "Rechner hinzuf' + $ue + 'gen" tippen.') }
+  if ($s -eq 'frage') { Write-Host 'Jetzt am Hub auf "Erlauben" tippen.' -ForegroundColor Yellow; Write-Host "Dort muss dieselbe Zahl stehen:  $($r.code)"; Write-Host '' }
+  for ($i = 0; $i -lt 300 -and $s -eq 'frage'; $i++) { Start-Sleep 1; try { $r = Invoke-RestMethod "$base/wait?id=$id" -TimeoutSec 5; $s = "$($r.state)" } catch { } }
+  if ($s -ne 'ja') { throw 'Am Hub wurde nicht erlaubt.' }
+  $p = "$($r.path)"; $po = "$($r.port)"
+  if ($p -notmatch '^/[a-f0-9]{20,64}/Hub$' -or $po -notmatch '^[0-9]+$') { throw 'Der Hub hat keine Adresse geschickt.' }
+  $key = $p.Split('/')[1]; $url = "http://${HubIp}:$po$p"; $unc = "\\$HubIp@$po\$key\Hub"
+
+  # Adresse als Heimnetz kennzeichnen, sonst warnt Windows bei jeder Datei
+  $z = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings\ZoneMap\Ranges\HubLaufwerk'
+  New-Item $z -Force | Out-Null; Set-ItemProperty $z ':Range' $HubIp; New-ItemProperty $z '*' -PropertyType DWord -Value 1 -Force | Out-Null
+
+  # Alte Verbindung loesen, freien Buchstaben nehmen (am liebsten H:)
+  $d = ''
+  foreach ($n in (Get-ChildItem 'HKCU:\Network' -ErrorAction SilentlyContinue)) { if ((Get-ItemProperty $n.PSPath).RemotePath -like "*$HubIp@$po*") { $d = $n.PSChildName.ToUpper() + ':'; cmd /c "net use $d /delete /y >nul 2>&1" } }
+  if (-not $d) { $frei = @('H', 'X', 'Y', 'Z', 'W', 'V', 'U') | Where-Object { -not (Test-Path "${_}:\") -and -not (Test-Path "HKCU:\Network\$_") }; if (-not $frei) { throw 'Kein Laufwerksbuchstabe frei.' }; $d = @($frei)[0] + ':' }
+  $out = cmd /c "net use $d $url /persistent:yes 2>&1"
+  if ($LASTEXITCODE -ne 0) { $out = cmd /c "net use $d $unc /persistent:yes 2>&1" }
+  if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$d\")) { throw ('Windows kann das Laufwerk nicht verbinden: ' + ($out -join ' ')) }
+
+  # Name im Explorer, nach dem Anmelden gleich verbinden (damit Claude das Laufwerk sofort sieht)
+  $mp = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\MountPoints2\' + $unc.Replace('\', '#')
+  New-Item $mp -Force | Out-Null; Set-ItemProperty $mp '_LabelFromReg' 'Hub'
+  $vb = Join-Path $H 'verbinden.ps1'
+  [IO.File]::WriteAllText($vb, "for (`$i = 0; `$i -lt 90; `$i++) {`r`n  if (Test-Path '$d\') { break }`r`n  cmd /c 'net use $d $url /persistent:yes >nul 2>&1'`r`n  Start-Sleep 5`r`n}`r`n")
+  Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' 'Hub-Laufwerk' "powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$vb`""
+  try { $w = New-Object -ComObject WScript.Shell; $l = $w.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Hub.lnk')); $l.TargetPath = "$d\"; $l.IconLocation = "$env:SystemRoot\System32\imageres.dll,28"; $l.Save() } catch { }
+  Invoke-Item "$d\"
+  Write-Host "Fertig. Das Laufwerk `"Hub`" ($d) ist da und verbindet sich nach jedem Neustart von selbst." -ForegroundColor Green
+} catch { Write-Host ''; Write-Host "Hat nicht geklappt: $($_.Exception.Message)" -ForegroundColor Red }
+}

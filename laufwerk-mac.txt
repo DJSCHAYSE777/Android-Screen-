@@ -1,0 +1,76 @@
+#!/bin/sh
+# Laufwerk "Hub" auf dem Mac einrichten. Aufruf:  HUB=192.168.0.204 sh laufwerk-mac.txt
+# Bindet den Speicher am Hub im Heimnetz als Ordner "Hub" ein und verbindet ihn nach jedem Neustart von selbst. Nochmal ausfuehren schadet nicht.
+set -u
+main() {     # erst ausführen, wenn alles geladen ist
+HUB="${HUB:-}"; PP="${HL_PAIR:-8096}"; NAME="${HL_NAME:-$(scutil --get ComputerName 2>/dev/null || hostname)}"
+H="${HL_HOME:-$HOME/Library/Application Support/Hub-Laufwerk}"; MP="${HL_DIR:-$HOME/Hub}"; AG="$HOME/Library/LaunchAgents/de.maxmakes.hublaufwerk.plist"
+say() { printf '%s\n' "$*"; }
+die() { say ""; say "Hat nicht geklappt: $*"; exit 1; }
+json() { sed -n 's/.*"'"$1"'":"\{0,1\}\([^",}]*\).*/\1/p' | sed 's#\\/#/#g'; }
+xml() { printf '%s' "$1" | sed 's/&/\&amp;/g;s/</\&lt;/g;s/>/\&gt;/g;s/"/\&quot;/g'; }
+
+say ""; say "Laufwerk \"Hub\" einrichten"; say ""
+printf '%s' "$HUB" | grep -Eq '^(10|127|192\.168|172\.(1[6-9]|2[0-9]|3[01]))\.[0-9.]+$' || die "Adresse des Hubs fehlt oder liegt nicht im Heimnetz."
+mkdir -p "$H" || die "Ordner laesst sich nicht anlegen."
+[ -s "$H/id" ] || (umask 077; LC_ALL=C tr -dc 'a-f0-9' </dev/urandom | head -c 32 >"$H/id")
+ID=$(cat "$H/id"); printf '%s' "$ID" | grep -Eq '^[a-f0-9]{32}$' || die "Kennung kaputt. Loesch den Ordner $H und starte nochmal."
+R=$(curl -s -m 8 -H 'Content-Type: application/json' -d "{\"drive\":1,\"id\":\"$ID\",\"name\":\"$(printf '%s' "$NAME" | tr -d '"\\')\",\"os\":\"mac\"}" "http://$HUB:$PP/pair") || die "Der Hub antwortet nicht. Ist dort \"Rechner hinzufuegen\" offen? Fragt macOS nach dem lokalen Netzwerk: Erlauben und nochmal starten."
+S=$(printf '%s' "$R" | json state)
+[ "$S" = belegt ] && die "Am Hub wartet gerade ein anderer Rechner."
+[ "$S" = zu ] && die "Am Hub zuerst auf \"Rechner hinzufuegen\" tippen."
+[ "$S" = nein ] && die "Der Hub hat abgelehnt. Hat er schon App 1.64?"
+[ "$S" = ja ] || { say "Jetzt am Hub auf \"Erlauben\" tippen."; say "Dort muss dieselbe Zahl stehen:  $(printf '%s' "$R" | json code)"; say ""; }
+i=0
+while [ "$S" = frage ] && [ $i -lt 300 ]; do sleep 1; i=$((i+1)); R=$(curl -s -m 5 "http://$HUB:$PP/wait?id=$ID"); S=$(printf '%s' "$R" | json state); [ -n "$S" ] || S=frage; done
+[ "$S" = ja ] || die "Am Hub wurde nicht erlaubt."
+P=$(printf '%s' "$R" | json path); PO=$(printf '%s' "$R" | json port)
+printf '%s' "$P" | grep -Eq '^/[a-f0-9]{20,64}/Hub$' || die "Der Hub hat keine Adresse geschickt."
+printf '%s' "$PO" | grep -Eq '^[0-9]+$' || die "Der Hub hat keine Adresse geschickt."
+
+# kleiner Helfer: verbindet, sobald der Hub da ist, und trennt sauber, wenn er weg ist
+(umask 077; cat >"$H/verbinden.sh" <<V
+#!/bin/sh
+U="http://$HUB:$PO$P/"; G="http://$HUB:$PO${P%/Hub}"; MP="$MP"; F="$H/weg"
+V
+cat >>"$H/verbinden.sh" <<'V'
+an() { /sbin/mount | grep -qF " on $MP ("; }
+da() { [ "$(/usr/bin/curl -s -m 6 -o /dev/null -w '%{http_code}' "$G")" = 200 ]; }
+if da; then
+  rm -f "$F"; an && exit 0
+  [ -d "$MP" ] || mkdir "$MP"
+  # liegt schon etwas Eigenes in dem Ordner, nichts verdecken
+  [ -z "$(ls -A "$MP" 2>/dev/null)" ] || { echo "Ordner $MP ist nicht leer"; exit 2; }
+  chmod 700 "$MP"; /sbin/mount_webdav -S -v Hub "$U" "$MP"; R=$?
+  an || chmod 500 "$MP"          # ohne Hub kann dort nichts versehentlich landen
+  exit $R
+fi
+an || exit 1
+echo x >>"$F"
+[ "$(wc -l <"$F")" -ge 3 ] || exit 1
+/sbin/umount -f "$MP"; rm -f "$F"; chmod 500 "$MP" 2>/dev/null; exit 1
+V
+)
+[ -n "${HL_NOAUTO:-}" ] && { /bin/sh "$H/verbinden.sh"; say "FERTIG $?"; exit 0; }
+launchctl bootout "gui/$(id -u)/de.maxmakes.hublaufwerk" 2>/dev/null
+mkdir -p "$HOME/Library/LaunchAgents"
+cat >"$AG" <<P
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>de.maxmakes.hublaufwerk</string>
+<key>ProgramArguments</key><array><string>/bin/sh</string><string>$(xml "$H")/verbinden.sh</string></array>
+<key>RunAtLoad</key><true/><key>StartInterval</key><integer>20</integer>
+<key>StandardOutPath</key><string>$(xml "$H")/log.txt</string><key>StandardErrorPath</key><string>$(xml "$H")/log.txt</string>
+</dict></plist>
+P
+: >"$H/log.txt"
+launchctl bootstrap "gui/$(id -u)" "$AG" || die "Autostart laesst sich nicht einschalten."
+i=0; while [ $i -lt 25 ]; do sleep 1; i=$((i+1)); mount | grep -qF " on $MP (" && break; done
+mount | grep -qF " on $MP (" || { say "Fragt der Mac nach dem lokalen Netzwerk: Erlauben."; /bin/sh "$H/verbinden.sh"; }
+mount | grep -qF " on $MP (" || die "Das Laufwerk laesst sich nicht verbinden. $(tail -2 "$H/log.txt")"
+[ -e "$HOME/Desktop/Hub" ] || ln -s "$MP" "$HOME/Desktop/Hub" 2>/dev/null
+open "$MP"
+say "Fertig. Das Laufwerk \"Hub\" liegt auf dem Schreibtisch und verbindet sich nach jedem Neustart von selbst."
+}
+main
