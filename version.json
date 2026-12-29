@@ -1,7 +1,7 @@
 {
- "versionCode": 60,
- "versionName": "1.59",
- "ui": "2026-12-29 15:28",
- "apkSha256": "5f43f42117fb90993aa0e6190c91f342acdb9f9c33c67da94275021e753cb687",
- "notes": "Neuer Reiter Server statt Licht: gemeinsamer Ordner für Mac und Windows, jeder USB-Stick wird von selbst Serverspeicher"
+ "versionCode": 61,
+ "versionName": "1.60",
+ "ui": "2026-12-29 15:40",
+ "apkSha256": "6099e0e01c38a58662c5c1d9925e68caf99c875e49d8c063eed1746607f29c18",
+ "notes": "Server erkennt USB-Sticks auf mehreren Wegen, Knopf zum Nachsehen, falls ein Stick nicht erkannt wird"
 }
