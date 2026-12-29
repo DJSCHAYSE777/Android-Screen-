@@ -1,7 +1,7 @@
 {
- "versionCode": 62,
- "versionName": "1.61",
- "ui": "2026-12-29 17:15",
- "apkSha256": "f5612f723c9691e66527c748a4bdc0861683d641212a02eae02580803e6296e8",
- "notes": "Server läuft jetzt auch ohne Stick auf dem internen Speicher"
+ "versionCode": 63,
+ "versionName": "1.62",
+ "ui": "2026-12-29 17:43",
+ "apkSha256": "5439804bbc1678edbd2a620e5cd38204ed8a026d6e56cc9e690c9084e0c9189e",
+ "notes": "Neue Serverseite: Speicher-Kugel, fliegende Dateien, Dateien ansehen und abspielen"
 }
