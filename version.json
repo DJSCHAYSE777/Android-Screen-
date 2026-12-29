@@ -1,7 +1,7 @@
 {
- "versionCode": 61,
- "versionName": "1.60",
- "ui": "2026-12-29 15:40",
- "apkSha256": "6099e0e01c38a58662c5c1d9925e68caf99c875e49d8c063eed1746607f29c18",
- "notes": "Server erkennt USB-Sticks auf mehreren Wegen, Knopf zum Nachsehen, falls ein Stick nicht erkannt wird"
+ "versionCode": 62,
+ "versionName": "1.61",
+ "ui": "2026-12-29 17:15",
+ "apkSha256": "f5612f723c9691e66527c748a4bdc0861683d641212a02eae02580803e6296e8",
+ "notes": "Server läuft jetzt auch ohne Stick auf dem internen Speicher"
 }
