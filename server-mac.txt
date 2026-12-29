@@ -11,7 +11,7 @@ DIR="${HS_DIR:-$HOME/Hub-Server}"; H="${HS_HOME:-$HOME/Library/Application Suppo
 BIN="${HS_BIN:-$H/syncthing}"; GUI="${HS_GUI:-8396}"; LIS="${HS_LISTEN:-22012}"; PP="${HS_PAIR:-8096}"
 AG="$HOME/Library/LaunchAgents/de.maxmakes.hubserver.plist"
 say() { printf '%s\n' "$*"; }
-die() { say ""; say "Hat nicht geklappt: $*"; exit 1; }
+die() { say ""; say "Hat nicht geklappt: $*"; [ -z "${HS_NOAUTO:-}" ] && [ -f "$AG" ] && launchctl bootstrap "gui/$(id -u)" "$AG" 2>/dev/null; exit 1; }   # vorhandener Abgleich läuft weiter
 json() { sed -n 's/.*"'"$1"'":"\{0,1\}\([^",}]*\).*/\1/p'; }
 xml() { printf '%s' "$1" | sed 's/&/\&amp;/g;s/</\&lt;/g;s/>/\&gt;/g;s/"/\&quot;/g'; }
 
@@ -21,6 +21,8 @@ INFO=$(curl -s -m 8 "http://$HUB:$PP/info") || die "Der Hub antwortet nicht. Ist
 HID=$(printf '%s' "$INFO" | json id); HP=$(printf '%s' "$INFO" | json port)
 printf '%s' "$HID" | grep -Eq '^[A-Z2-7]{7}(-[A-Z2-7]{7}){7}$' || die "Der Hub ist noch nicht bereit."
 printf '%s' "$HP" | grep -Eq '^[0-9]+$' || die "Der Hub ist noch nicht bereit."
+DEVS=$(curl -s -m 8 "http://$HUB:$PP/devices"); printf '%s' "$DEVS" | head -1 | grep -q '^hub-server 2' || die "Der Hub braucht zuerst das Update auf App 1.63."
+HOST="$(scutil --get LocalHostName 2>/dev/null || hostname -s 2>/dev/null | tr -cd 'A-Za-z0-9-')"; [ -n "$HOST" ] && HOST="$HOST.local"
 
 mkdir -p "$H/conf" "$H/data" "$DIR" || die "Ordner lässt sich nicht anlegen."
 if [ -z "${HS_BIN:-}" ] && ! "$BIN" --version 2>/dev/null | grep -q '^syncthing v2'; then
@@ -59,18 +61,33 @@ cat >"$DIR/.stignore" <<'I'
 (?d)Saved/Crashes
 (?d)DerivedData
 I
+# andere Rechner: Mac und Windows sprechen auch direkt miteinander, wenn beide an sind
+XF=""; XD=""
+while IFS='|' read -r pid pos pv pname paddr; do
+  printf '%s' "$pid" | grep -Eq '^[A-Z2-7]{7}(-[A-Z2-7]{7}){7}$' || continue
+  [ "$pid" = "$ID" ] && continue
+  XF="$XF<device id=\"$pid\" introducedBy=\"$HID\"></device>"
+  XD="$XD<device id=\"$pid\" name=\"$(xml "$pname")\" introducedBy=\"$HID\">"
+  for u in $(printf '%s' "$paddr" | tr ',' ' '); do XD="$XD<address>$(xml "$u")</address>"; done
+  XD="$XD</device>"
+done <<L
+$DEVS
+L
 (umask 077; cat >"$H/conf/config.xml" <<C
 <configuration version="37">
   <folder id="hub-server" label="Hub-Server" path="$(xml "$DIR")" type="sendreceive" rescanIntervalS="3600" fsWatcherEnabled="true" fsWatcherDelayS="5" ignorePerms="false" autoNormalize="true">
     <device id="$ID"></device>
     <device id="$HID"></device>
+    $XF
+    <versioning type="trashcan"><param key="cleanoutDays" val="14"></param><cleanupIntervalS>3600</cleanupIntervalS></versioning>
     <maxConflicts>10</maxConflicts>
   </folder>
   <device id="$ID" name="$(xml "$NAME")"><address>dynamic</address></device>
-  <device id="$HID" name="Hub"><address>tcp://$HUB:$HP</address><address>dynamic</address></device>
+  $XD
+  <device id="$HID" name="Hub" introducer="true"><address>tcp://$HUB:$HP</address><address>dynamic</address></device>
   <gui enabled="true" tls="false"><address>127.0.0.1:$GUI</address><apikey>$KEY</apikey></gui>
   <options>
-    <listenAddress>tcp://127.0.0.1:$LIS</listenAddress>
+    <listenAddress>tcp://0.0.0.0:$LIS</listenAddress>
     <globalAnnounceEnabled>false</globalAnnounceEnabled>
     <localAnnounceEnabled>true</localAnnounceEnabled>
     <relaysEnabled>false</relaysEnabled>
@@ -85,11 +102,13 @@ I
 C
 )
 
-R=$(curl -s -m 8 -H 'Content-Type: application/json' -d "{\"id\":\"$ID\",\"name\":\"$(printf '%s' "$NAME" | tr -d '"\\')\"}" "http://$HUB:$PP/pair") || die "Der Hub antwortet nicht mehr."
+R=$(curl -s -m 8 -H 'Content-Type: application/json' -d "{\"id\":\"$ID\",\"name\":\"$(printf '%s' "$NAME" | tr -d '"\\')\",\"os\":\"mac\",\"v\":2,\"host\":\"$HOST\",\"port\":$LIS}" "http://$HUB:$PP/pair") || die "Der Hub antwortet nicht mehr."
 [ "$(printf '%s' "$R" | json state)" = belegt ] && die "Am Hub wartet gerade ein anderer Rechner."
+[ "$(printf '%s' "$R" | json state)" = zu ] && die "Am Hub zuerst auf \"Rechner hinzufügen\" tippen."
+S=$(printf '%s' "$R" | json state)
 CODE=$(printf '%s' "$R" | json code); [ -n "$CODE" ] || die "Der Hub hat abgelehnt."
-say ""; say "Jetzt am Hub auf \"Erlauben\" tippen."; say "Dort muss dieselbe Zahl stehen:  $CODE"; say ""
-S=frage; i=0
+[ "$S" = ja ] || { say ""; say "Jetzt am Hub auf \"Erlauben\" tippen."; say "Dort muss dieselbe Zahl stehen:  $CODE"; say ""; }
+i=0
 while [ "$S" = frage ] && [ $i -lt 300 ]; do sleep 1; i=$((i+1)); S=$(curl -s -m 5 "http://$HUB:$PP/wait?id=$ID" | json state); [ -n "$S" ] || S=frage; done
 [ "$S" = ja ] || die "Am Hub wurde nicht erlaubt."
 

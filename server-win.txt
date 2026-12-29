@@ -23,6 +23,12 @@ try {
   $hid = "$($info.id)"; $hp = "$($info.port)"
   if ($hid -cnotmatch '^[A-Z2-7]{7}(-[A-Z2-7]{7}){7}$' -or $hp -notmatch '^[0-9]+$') { throw 'Der Hub ist noch nicht bereit.' }
 
+  $devs = @("$(Invoke-RestMethod "$base/devices" -TimeoutSec 8)" -split "`n")
+  if ($devs[0] -notlike 'hub-server 2*') { throw 'Der Hub braucht zuerst das Update auf App 1.63.' }
+
+  $alt = 0; foreach ($z in $devs) { $q = $z.Trim() -split '\|'; if ($q.Count -ge 5 -and [int]$q[2] -lt 2) { $alt++; if ($q[1] -eq 'mac') { $alt++ } } }
+  if ($alt -ge 2) { throw 'Bitte zuerst am Mac "Hub-Server einrichten" starten, dann hier nochmal.' }
+
   $conf = Join-Path $H 'conf'; $data = Join-Path $H 'data'
   New-Item -ItemType Directory -Force -Path $conf, $data, $Dir | Out-Null
 
@@ -56,17 +62,30 @@ try {
   $ign = @('// Diese Dinge gleicht der Hub-Server nicht ab: Sie entstehen auf jedem Rechner neu.',
     '(?d).DS_Store', '(?d)._*', '(?d)Thumbs.db', '(?d)desktop.ini', '(?d)~$*', '(?d)node_modules', '(?d)__pycache__', '(?d).venv', '(?d).gradle',
     '(?d)DerivedDataCache', '(?d)Intermediate', '(?d)Saved/Cooked', '(?d)Saved/StagedBuilds', '(?d)Saved/Logs', '(?d)Saved/Crashes', '(?d)DerivedData')
-  [IO.File]::WriteAllText((Join-Path $Dir '.stignore'), ($ign -join "`n") + "`n", $utf)
+  $si = Join-Path $Dir '.stignore'; if (Test-Path $si) { (Get-Item $si -Force).Attributes = 'Normal' }
+  [IO.File]::WriteAllText($si, ($ign -join "`n") + "`n", $utf)
+
+  # andere Rechner: Mac und Windows sprechen auch direkt miteinander, wenn beide an sind
+  $xf = ''; $xd = ''
+  foreach ($z in $devs) {
+    $q = $z.Trim() -split '\|'
+    if ($q.Count -lt 5 -or $q[0] -cnotmatch '^[A-Z2-7]{7}(-[A-Z2-7]{7}){7}$' -or $q[0] -eq $id) { continue }
+    $xf += "<device id=`"$($q[0])`" introducedBy=`"$hid`"></device>"
+    $xd += "<device id=`"$($q[0])`" name=`"$(X $q[3])`" introducedBy=`"$hid`">" + (($q[4] -split ',' | ForEach-Object { "<address>$(X $_)</address>" }) -join '') + '</device>'
+  }
 
   $cfg = @"
 <configuration version="37">
   <folder id="hub-server" label="Hub-Server" path="$(X $Dir)" type="sendreceive" rescanIntervalS="3600" fsWatcherEnabled="true" fsWatcherDelayS="5" ignorePerms="false" autoNormalize="true">
     <device id="$id"></device>
     <device id="$hid"></device>
+    $xf
+    <versioning type="trashcan"><param key="cleanoutDays" val="14"></param><cleanupIntervalS>3600</cleanupIntervalS></versioning>
     <maxConflicts>10</maxConflicts>
   </folder>
   <device id="$id" name="$(X $Name)"><address>dynamic</address></device>
-  <device id="$hid" name="Hub"><address>tcp://${HubIp}:$hp</address></device>
+  $xd
+  <device id="$hid" name="Hub" introducer="true"><address>tcp://${HubIp}:$hp</address></device>
   <gui enabled="true" tls="false"><address>127.0.0.1:$Gui</address><apikey>$key</apikey></gui>
   <options>
     <listenAddress>tcp://127.0.0.1:$Lis</listenAddress>
@@ -84,15 +103,19 @@ try {
 "@
   [IO.File]::WriteAllText((Join-Path $conf 'config.xml'), $cfg, $utf)
 
-  $body = $utf.GetBytes((@{ id = $id; name = $Name } | ConvertTo-Json -Compress))
+  $body = $utf.GetBytes((@{ id = $id; name = $Name; os = 'win'; v = 2; host = ''; port = 0 } | ConvertTo-Json -Compress))
   try { $r = Invoke-RestMethod "$base/pair" -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 8 } catch { throw 'Am Hub wartet gerade ein anderer Rechner, oder das Fenster dort ist zu.' }
-  Write-Host ''; Write-Host 'Jetzt am Hub auf "Erlauben" tippen.' -ForegroundColor Yellow
-  Write-Host "Dort muss dieselbe Zahl stehen:  $($r.code)"; Write-Host ''
-  $s = 'frage'
+  $s = "$($r.state)"
+  if ($s -eq 'zu') { throw ('Am Hub zuerst auf "Rechner hinzuf' + $ue + 'gen" tippen.') }
+  if ($s -ne 'ja') {
+    Write-Host ''; Write-Host 'Jetzt am Hub auf "Erlauben" tippen.' -ForegroundColor Yellow
+    Write-Host "Dort muss dieselbe Zahl stehen:  $($r.code)"; Write-Host ''
+  }
   for ($i = 0; $i -lt 300 -and $s -eq 'frage'; $i++) { Start-Sleep 1; try { $s = "$((Invoke-RestMethod "$base/wait?id=$id" -TimeoutSec 5).state)" } catch { } }
   if ($s -ne 'ja') { throw 'Am Hub wurde nicht erlaubt.' }
   if ($env:HS_NOAUTO) { Write-Host "FERTIG $id"; return }
 
+  try { $sv = Join-Path $Dir '.stversions'; New-Item -ItemType Directory -Force $sv | Out-Null; (Get-Item $sv -Force).Attributes = 'Hidden'; (Get-Item (Join-Path $Dir '.stignore') -Force).Attributes = 'Hidden' } catch { }
   $arg = "serve --no-console --no-browser --no-restart `"--config=$conf`" `"--data=$data`""
   Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' 'Hub-Server' "`"$Bin`" $arg"
   Start-Process $Bin $arg -WindowStyle Hidden
@@ -105,5 +128,8 @@ try {
   Invoke-Item $Dir
   if ($on) { Write-Host 'Fertig. Alles im Ordner "Hub-Server" landet ab jetzt auch auf dem anderen Rechner.' -ForegroundColor Green }
   else { Write-Host 'Eingerichtet, aber noch nicht verbunden. Schau am Hub im Reiter "Server" nach.' -ForegroundColor Yellow }
-} catch { Write-Host ''; Write-Host "Hat nicht geklappt: $($_.Exception.Message)" -ForegroundColor Red }
+} catch {
+  # nichts kaputt hinterlassen: war der Abgleich schon eingerichtet, laeuft er weiter
+  try { $old = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Hub-Server' -ErrorAction Stop).'Hub-Server'; if ($old -and -not $env:HS_NOAUTO -and -not (Get-Process 'hub-server' -ErrorAction SilentlyContinue)) { Start-Process $Bin "serve --no-console --no-browser --no-restart `"--config=$conf`" `"--data=$data`"" -WindowStyle Hidden } } catch { }
+  Write-Host ''; Write-Host "Hat nicht geklappt: $($_.Exception.Message)" -ForegroundColor Red }
 }

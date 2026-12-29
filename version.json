@@ -1,7 +1,7 @@
 {
- "versionCode": 63,
- "versionName": "1.62",
- "ui": "2026-12-29 17:43",
- "apkSha256": "5439804bbc1678edbd2a620e5cd38204ed8a026d6e56cc9e690c9084e0c9189e",
- "notes": "Neue Serverseite: Speicher-Kugel, fliegende Dateien, Dateien ansehen und abspielen"
+ "versionCode": 64,
+ "versionName": "1.63",
+ "ui": "2026-12-29 17:52",
+ "apkSha256": "b33d16d89947a3f0ac941d10dbe7c244a04e19eca14777ac7ac26ae0c94aa8aa",
+ "notes": "Direktleitung: große Dateien gehen direkt zwischen Mac und Windows"
 }
