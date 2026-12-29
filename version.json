@@ -1,7 +1,7 @@
 {
- "versionCode": 66,
- "versionName": "1.65",
- "ui": "2026-12-29 18:44",
- "apkSha256": "3c45f4e9057180edfda4b8177fc867ba26c7b0bf8e7d4b4d23ef4642776c6750",
- "notes": "Serverseite im Vollbild: größere Kugel zum Drehen, Projekte als Monde, Druckwelle und Sternenstaub"
+ "versionCode": 67,
+ "versionName": "1.66",
+ "ui": "2026-12-29 20:10",
+ "apkSha256": "879294ea8510c6a6ce93dad3c2a44af6c53efa6320ae46ead64dd3869feae2cd",
+ "notes": "Laufwerk Hub am Mac: Dateien werden jetzt immer fehlerfrei gelesen"
 }
