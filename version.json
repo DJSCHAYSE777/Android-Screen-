@@ -1,7 +1,7 @@
 {
- "versionCode": 58,
- "versionName": "1.57",
- "ui": "2026-12-27 21:23",
- "apkSha256": "9cefc1c71a73d8f28ede2010d61bf3c6f00e4581f684d5ea0c27d512574c1638",
- "notes": "P2S-Kamera: Anmeldung mit allen Verfahren, sauberes Abmelden, ehrliche Meldung wenn der Drucker ablehnt"
+ "versionCode": 59,
+ "versionName": "1.58",
+ "ui": "2026-12-29 14:55",
+ "apkSha256": "683383a20a0a812a8cc9ceca98d3e97756d0e0f33add3ea571bf0838d335d703",
+ "notes": "Kachel 3D Chaos, Spielanzeige öffnet sich wieder zuverlässig, PC-Adresse in den Einstellungen"
 }

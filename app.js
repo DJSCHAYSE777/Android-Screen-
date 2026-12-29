@@ -13,7 +13,7 @@
   }
 
   // ---------- Bridge (mit Vorschau-Attrappe für den Browser) ----------
-  var UI_BUILD = '2026-12-27 21:23';   // wird beim Veröffentlichen gestempelt
+  var UI_BUILD = '2026-12-29 14:55';   // wird beim Veröffentlichen gestempelt
   var H = window.Hub || makeMock();
   function call(name) {
     try { var a = Array.prototype.slice.call(arguments, 1); return H[name].apply(H, a); }
@@ -173,10 +173,11 @@
   function crawlerWatch() {
     var ip = store('crIp', '');
     // In einer anderen App oder bei offenem Fenster wird gewartet, der Start zählt dann danach.
-    if (!crawlerAuto() || document.hidden || openId || updPhase || !crawlerValid(ip)) return;
+    if (H.gameOpen || !crawlerAuto() || document.hidden || openId || updPhase || !crawlerValid(ip)) return;
     call('probe', ip);
   }
   window.hubProbed = function (on) {
+    if (H.gameOpen) return;                         // ab App 1.58 fragt und öffnet die App selbst
     var was = store('crOn', false);
     CR.on = on === true;
     if (CR.on && !was && store('crAuto', true)) {
@@ -188,8 +189,9 @@
   };
   function crawlerTile() {
     var b = document.createElement('button'); b.className = 'app';
-    b.innerHTML = '<div class="icon cr-ic"><svg viewBox="0 0 24 24"><path d="M3 13.5l2-4h4l2-3.5h5l2.5 4.5 2.5 1v3z"/><circle cx="6.5" cy="16.5" r="3.6"/><circle cx="17.5" cy="16.5" r="3.6"/><circle class="cr-hub" cx="6.5" cy="16.5" r="1.4"/><circle class="cr-hub" cx="17.5" cy="16.5" r="1.4"/></svg></div><div class="label">Crawler</div>';
+    b.innerHTML = '<div class="icon cr-ic"><svg viewBox="0 0 24 24"><path d="M3 13.5l2-4h4l2-3.5h5l2.5 4.5 2.5 1v3z"/><circle cx="6.5" cy="16.5" r="3.6"/><circle cx="17.5" cy="16.5" r="3.6"/><circle class="cr-hub" cx="6.5" cy="16.5" r="1.4"/><circle class="cr-hub" cx="17.5" cy="16.5" r="1.4"/></svg></div><div class="label">' + (H.gameOpen ? '3D Chaos' : 'Crawler') + '</div>';
     b.addEventListener('click', function () {
+      if (H.gameOpen) { closeSheets(); nativeSync(); return call('gameOpen'); }
       if (crawlerValid(store('crIp', '')) && (crawlerAuto() ? CR.on : !CR.ask)) return crawlerGo(store('crIp', ''));
       closeSheets(); crawlerOpen();
     });
@@ -219,6 +221,7 @@
     $('crGo').className = 'close cr-go' + (crawlerValid(CR.ip) ? '' : ' off');
   }
   function crawlerInit() {
+    if (H.gameSeed) call('gameSeed', String(store('crIp', '')), !!store('crAuto', true));
     var pad = $('crPad');
     ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].forEach(function (k) {
       var b = document.createElement('button'); b.textContent = k;
