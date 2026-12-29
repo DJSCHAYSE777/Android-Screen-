@@ -1,7 +1,7 @@
 {
- "versionCode": 65,
- "versionName": "1.64",
- "ui": "2026-12-29 18:25",
- "apkSha256": "5518935f3645217cd5c5c4c1b182cd29de9d00e255309064a008638697374d5c",
- "notes": "USB-Stick oder SSD am Hub als gemeinsames Laufwerk für Mac und Windows"
+ "versionCode": 66,
+ "versionName": "1.65",
+ "ui": "2026-12-29 18:44",
+ "apkSha256": "3c45f4e9057180edfda4b8177fc867ba26c7b0bf8e7d4b4d23ef4642776c6750",
+ "notes": "Serverseite im Vollbild: größere Kugel zum Drehen, Projekte als Monde, Druckwelle und Sternenstaub"
 }
